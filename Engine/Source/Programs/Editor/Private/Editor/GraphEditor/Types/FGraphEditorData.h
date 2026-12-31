@@ -61,6 +61,9 @@ struct FGraphEditorData final
     /** What modules add at the left */
     TArray<FGraphEditorPane> Panes;
 
+    /** How many of them have a panel; these come first */
+    int32 PanelCount = 0;
+
     /** The one that shows, false in bShowPane while all are hidden, and their width in UI pixels */
     int32 Pane = 0;
     bool bShowPane = true;

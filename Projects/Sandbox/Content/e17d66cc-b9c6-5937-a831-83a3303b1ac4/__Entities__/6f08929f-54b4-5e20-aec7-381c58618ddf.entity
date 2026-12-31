@@ -1,0 +1,23 @@
+[Object]
+Id = "6f08929f-54b4-5e20-aec7-381c58618ddf"
+Name = "Radio"
+Format = 1
+Folder = "Hut"
+
+[Components.Transform]
+Local.Location = [690.0, 1150.0, 75.0]
+Local.Scale = [0.3, 0.6, 0.35]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#A83A2EFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.Sound]
+Sound.Sound = "9272f65e-3b5f-5cf2-ba7f-4513dfb31b01"
+Sound.Volume = 0.8
+Sound.Reach.Near = 250.0
+Sound.Reach.Far = 2500.0

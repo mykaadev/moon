@@ -87,6 +87,27 @@ void LAssetCommandsLibrary::Register(MCommandRegistry& Commands, const FAuthorin
     Move.Run = MCommandRegistry::Bind(&LAssetFilesLibrary::Move, Context);
     Commands.Register(MoveTemp(Move));
 
+    FCommandDesc Table("table.make", "Make Data Table");
+    Table.Category = "Asset";
+    Table.Description = "Puts data assets of one type into a new table, one file with a row for each. Each row stays an asset with its id, so every "
+        "reference still leads there. Move a row to a folder and it is a file of its own again.";
+    Table.Inputs = {
+        FCommandInput::MakeOptional("folder", "folder in Content", "The data assets right in this folder; the table takes its place and name"),
+        FCommandInput::MakeOptional("asset", "assets", "These assets instead, with commas between them"),
+        FCommandInput::MakeOptional("name", "text", "The table's name; left out, that of the folder"),
+    };
+    LAuthoringCommandsLibrary::RunOnlyInEditing(Table, Context);
+    Table.Run = MCommandRegistry::Bind(&LAssetFilesLibrary::MakeTable, Context);
+    Commands.Register(MoveTemp(Table));
+
+    FCommandDesc Split("table.split", "Turn Table into Files");
+    Split.Category = "Asset";
+    Split.Description = "Makes each row of a table a file of its own, in a folder with the table's name. The rows keep their ids, so every reference still leads there.";
+    Split.Inputs = {FCommandInput::MakeRequired("asset", "table", "The data table"), FCommandInput::MakeOptional("force", "bool", "Also when something points at the table itself")};
+    LAuthoringCommandsLibrary::RunOnlyInEditing(Split, Context);
+    Split.Run = MCommandRegistry::Bind(&LAssetFilesLibrary::SplitTable, Context);
+    Commands.Register(MoveTemp(Split));
+
     FCommandDesc Delete("asset.delete", "Delete Asset");
     Delete.Category = "Asset";
     Delete.Description = "Moves an asset's files to the project's Saved/Deleted folder, from where Undo File Change "
@@ -102,9 +123,9 @@ void LAssetCommandsLibrary::Register(MCommandRegistry& Commands, const FAuthorin
     Undo.Description = "Takes back the latest import, copy, rename, move or delete of assets or folders. The scene's own "
         "history is apart: Undo.";
     Undo.RunsWhen = "while the game is stopped and there is a file change to take back";
-    Undo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
+    Undo.CanRun = [CanEdit = Context.CanEdit, History = Context.FileHistory]()
     {
-        return History != nullptr && !History->Done.IsEmpty() && (!CanEdit || CanEdit());
+        return History != nullptr && History->CanUndo() && (!CanEdit || CanEdit());
     };
     Undo.Run = MCommandRegistry::Bind(&LAssetMovesLibrary::Undo, Context);
     Commands.Register(MoveTemp(Undo));
@@ -113,9 +134,9 @@ void LAssetCommandsLibrary::Register(MCommandRegistry& Commands, const FAuthorin
     Redo.Category = "Asset";
     Redo.Description = "Does again the last file change that was undone.";
     Redo.RunsWhen = "while the game is stopped and a file change was just taken back";
-    Redo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
+    Redo.CanRun = [CanEdit = Context.CanEdit, History = Context.FileHistory]()
     {
-        return History != nullptr && !History->Undone.IsEmpty() && (!CanEdit || CanEdit());
+        return History != nullptr && History->CanRedo() && (!CanEdit || CanEdit());
     };
     Redo.Run = MCommandRegistry::Bind(&LAssetMovesLibrary::Redo, Context);
     Commands.Register(MoveTemp(Redo));

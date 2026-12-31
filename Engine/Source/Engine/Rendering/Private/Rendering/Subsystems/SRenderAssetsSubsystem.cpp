@@ -29,6 +29,9 @@
 
 static constexpr FLogCategory LogRenderAssets = FLogCategory("Assets");
 
+// How long nothing loads until a scene is taken to be there with all that it shows
+static constexpr float SecondsUntilQuiet = 2.0f;
+
 // What a texture's decoding job hands back: the image, or why it failed
 struct FTextureDecode final
 {
@@ -67,6 +70,76 @@ SRenderAssetsSubsystem::~SRenderAssetsSubsystem()
     }
 }
 
+void SRenderAssetsSubsystem::ReleaseUnused()
+{
+    QuietSeconds = 0.0f;
+    for (const auto& [Id, Loaded] : Materials)
+    {
+        Unasked.Add(Id);
+    }
+    for (const auto& [Id, Mesh] : Meshes)
+    {
+        Unasked.Add(Id);
+    }
+    for (const auto& [Key, Texture] : KeptTextures)
+    {
+        Unasked.Add(Key.Id);
+    }
+}
+
+void SRenderAssetsSubsystem::FreeUnused(float DeltaTime)
+{
+    if (Unasked.IsEmpty())
+    {
+        return;
+    }
+    QuietSeconds = IsLoading() ? 0.0f : QuietSeconds + DeltaTime;
+    if (QuietSeconds < SecondsUntilQuiet)
+    {
+        return;
+    }
+
+    // Materials and meshes go first, as they hold the textures that they show
+    for (const FAssetId Id : Unasked)
+    {
+        const FLoadedMaterial* const Loaded = Materials.Find(Id);
+        if (Loaded != nullptr && Loaded->bHasFile && !Loaded->bTried && Loaded->Material.GetOwnerCount() <= 1)
+        {
+            Materials.Remove(Id);
+        }
+        const TSharedPtr<AStaticMeshAsset>* const Mesh = Meshes.Find(Id);
+        if (Mesh != nullptr && Mesh->GetOwnerCount() <= 1)
+        {
+            Meshes.Remove(Id);
+        }
+    }
+    for (const FAssetId Id : Unasked)
+    {
+        for (const ETextureUse Use : AllUses)
+        {
+            const TSharedPtr<ATextureAsset>* const Texture = KeptTextures.Find(FTextureKey(Id, Use));
+            if (Texture != nullptr && Texture->GetOwnerCount() <= 1)
+            {
+                KeptTextures.Remove(FTextureKey(Id, Use));
+            }
+        }
+    }
+    Unasked.Clear();
+
+    TSet<FAssetId> UsedGraphs;
+    for (const auto& [Id, Loaded] : Materials)
+    {
+        UsedGraphs.Add(Loaded.Values.Graph);
+    }
+    for (const FAssetId Id : Graphs.GetKeys())
+    {
+        if (!UsedGraphs.Contains(Id) && !Graphs.FindChecked(Id).bTried)
+        {
+            Graphs.Remove(Id);
+        }
+    }
+}
+
 TResult<TSharedPtr<ATextureAsset>> SRenderAssetsSubsystem::LoadTexture(FAssetId Id)
 {
     if (const TSharedPtr<ATextureAsset> Loaded = FindTexture(Id))
@@ -81,7 +154,7 @@ TResult<TSharedPtr<ATextureAsset>> SRenderAssetsSubsystem::LoadTexture(FAssetId 
             const FJobHandle Job = Pending.Job;
             const TSharedPtr<FTextureDecode> Result = Pending.Result;
             Jobs->WaitOwn(Job);
-            FinishTextures();
+            FinishTextures(true);
             if (const TSharedPtr<ATextureAsset> Loaded = FindTexture(Id))
             {
                 return Loaded;
@@ -107,12 +180,19 @@ TResult<TSharedPtr<ATextureAsset>> SRenderAssetsSubsystem::LoadTexture(FAssetId 
 
     TResult<FImage> Image = LImageFileLibrary::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Image);
-    Image->bSharpPixels = LAssetFileLibrary::LoadMetaOf(SourcePath.GetValue()).TextureImport.bSharpPixels;
+    ReadSettings(SourcePath.GetValue(), Image.GetValue());
     TResult<TUniquePtr<ATextureAsset>> Loaded = Renderer->CreateTexture(Image.GetValue(), GetDebugName(Id));
     ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<ATextureAsset> Texture(Loaded.StealValue());
     Textures.Add(Id, TWeakPtr<ATextureAsset>(Texture));
     return Texture;
+}
+
+void SRenderAssetsSubsystem::ReadSettings(const FString& File, FImage& OutImage)
+{
+    const FAssetMeta Meta = LAssetFileLibrary::LoadMetaOf(File);
+    OutImage.bSharpPixels = Meta.TextureImport.bSharpPixels;
+    OutImage.NormalMap = Meta.Sprites.NormalMap;
 }
 
 bool SRenderAssetsSubsystem::RequestTexture(FAssetId Id)
@@ -163,7 +243,7 @@ void SRenderAssetsSubsystem::StartDecode(FAssetId Id, FStringView Path, ETexture
             Result->Error = Image.GetError().Message;
             return;
         }
-        Image->bSharpPixels = LAssetFileLibrary::LoadMetaOf(File).TextureImport.bSharpPixels;
+        ReadSettings(File, Image.GetValue());
         if (Use != ETextureUse::Sprite)
         {
             Image->bSrgb = Use != ETextureUse::MeshLinear;
@@ -255,6 +335,7 @@ SRenderAssetsSubsystem::ETextureUse SRenderAssetsSubsystem::GetUse(EMaterialImag
 
 TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindMeshTexture(FAssetId Id, EMaterialImage Read) const
 {
+    Unasked.Remove(Id);
     const TSharedPtr<ATextureAsset>* const Found = KeptTextures.Find(FTextureKey(Id, GetUse(Read)));
     return Found != nullptr ? *Found : TSharedPtr<ATextureAsset>();
 }
@@ -273,6 +354,7 @@ TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::TakeSceneTexture(FAssetId Id)
 
 TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindTexture(FAssetId Id) const
 {
+    Unasked.Remove(Id);
     if (const TSharedPtr<ATextureAsset>* const Requested = KeptTextures.Find(FTextureKey(Id, ETextureUse::Sprite)))
     {
         return *Requested;
@@ -284,7 +366,7 @@ TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindTexture(FAssetId Id) const
     return {};
 }
 
-void SRenderAssetsSubsystem::OnFrame([[maybe_unused]] float DeltaTime)
+void SRenderAssetsSubsystem::OnFrame(float DeltaTime)
 {
     if (!Registry->GetChangedAssets().IsEmpty())
     {
@@ -306,9 +388,10 @@ void SRenderAssetsSubsystem::OnFrame([[maybe_unused]] float DeltaTime)
     }
     ShowImageChanges();
     Shaders->Update();
-    FinishTextures();
+    FinishTextures(false);
     Loader->Update();
     FinishMeshes();
+    FreeUnused(DeltaTime);
 }
 
 bool SRenderAssetsSubsystem::TakeCodeImage(FAssetId Id, ETextureUse Use)
@@ -369,13 +452,14 @@ void SRenderAssetsSubsystem::ShowImageChanges()
     }
 }
 
-void SRenderAssetsSubsystem::FinishTextures()
+void SRenderAssetsSubsystem::FinishTextures(bool bAll)
 {
-    for (int32 Index = PendingTextures.Num() - 1; Index >= 0; --Index)
+    for (int32 Index = 0; Index < PendingTextures.Num() && (bAll || Renderer->HasUploadRoom());)
     {
         const FPendingTexture& Pending = PendingTextures[Index];
         if (!MJobSystem::IsDone(Pending.Job))
         {
+            ++Index;
             continue;
         }
         TResult<TUniquePtr<ATextureAsset>> Created = Pending.Result->Image.IsSet()
@@ -441,6 +525,7 @@ void SRenderAssetsSubsystem::RequestMesh(FAssetId Id)
 
 TSharedPtr<AStaticMeshAsset> SRenderAssetsSubsystem::FindMesh(FAssetId Id) const
 {
+    Unasked.Remove(Id);
     if (const TSharedPtr<AStaticMeshAsset>* const Loaded = Meshes.Find(Id))
     {
         return *Loaded;
@@ -450,12 +535,14 @@ TSharedPtr<AStaticMeshAsset> SRenderAssetsSubsystem::FindMesh(FAssetId Id) const
 
 void SRenderAssetsSubsystem::FinishMeshes()
 {
-    for (int32 Index = PendingMeshes.Num() - 1; Index >= 0; --Index)
+    for (int32 Index = 0; Index < PendingMeshes.Num() && Renderer->HasUploadRoom();)
     {
         if (FinishMesh(PendingMeshes[Index]))
         {
             PendingMeshes.RemoveAt(Index);
+            continue;
         }
+        ++Index;
     }
 }
 
@@ -504,11 +591,12 @@ TResult<TUniquePtr<AStaticMeshAsset>> SRenderAssetsSubsystem::MakeMesh(
         Data, Images, [this](FAssetId Image, EMaterialImage Read)
     {
         return FindMeshTexture(Image, Read);
-    }, GetDebugName(Id));
+    }, GetDebugName(Id), Loader->GetShape(Id));
 }
 
 TSharedPtr<AMaterialAsset> SRenderAssetsSubsystem::FindMaterial(FAssetId Id)
 {
+    Unasked.Remove(Id);
     if (const FLoadedMaterial* const Known = Materials.Find(Id))
     {
         return Known->Material;
@@ -527,13 +615,18 @@ void SRenderAssetsSubsystem::ShowMaterial(FAssetId Id, const FMaterial& Values)
 {
     FLoadedMaterial& Loaded = Materials.FindOrAdd(Id);
     Loaded.bHasFile = Registry->FindAsset(Id) != nullptr;
+    Loaded.bTried = true;
     Reloads += SetMaterial(Loaded, Values) ? 1 : 0;
 }
 
 void SRenderAssetsSubsystem::ShowGraph(FAssetId Id, const FMaterialGraph& Graph)
 {
+    ShowGraphCode(Id, MMaterialWriter::Write(Graph));
+}
+
+void SRenderAssetsSubsystem::ShowGraphCode(FAssetId Id, FMaterialCode Code)
+{
     // One that is not whole, such as while its links are made, keeps the last look
-    FMaterialCode Code = MMaterialWriter::Write(Graph);
     if (!Code.Problems.IsEmpty())
     {
         return;
@@ -544,6 +637,7 @@ void SRenderAssetsSubsystem::ShowGraph(FAssetId Id, const FMaterialGraph& Graph)
         return;
     }
     Loaded.Code = MoveTemp(Code);
+    Loaded.bTried = true;
     Loaded.Shader = Shaders->Request(Loaded.Code);
     PlaceGraph(Id);
 }
@@ -569,7 +663,7 @@ bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
     TArray<FAssetId> Images = RequestImages(TArrayView<const FMeshMaterial>(&Surface, 1));
     FMaterialGraphUse Use;
     bool bMaking = false;
-    if (Loaded.Values.Graph.IsValid() && Loaded.Values.Kind != EMaterialKind::Water)
+    if (Loaded.Values.Graph.IsValid() && LMaterialsLibrary::GetRules(Loaded.Values.Kind).bGraphs)
     {
         const FLoadedGraph& Graph = TakeGraph(Loaded.Values.Graph);
         for (const FMaterialSlot& Slot : Graph.Code.Slots)
@@ -605,6 +699,12 @@ bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
     Loaded.Material = TSharedPtr<AMaterialAsset>(Created.StealValue());
     Loaded.Error.Clear();
     return true;
+}
+
+FString SRenderAssetsSubsystem::GetGraphError(FAssetId Id) const
+{
+    const FLoadedGraph* const Known = Graphs.Find(Id);
+    return Known != nullptr && Known->Shader.IsValid() ? Known->Shader->GetError() : FString();
 }
 
 const SRenderAssetsSubsystem::FLoadedGraph& SRenderAssetsSubsystem::TakeGraph(FAssetId Id)
@@ -713,6 +813,7 @@ void SRenderAssetsSubsystem::ReloadMaterials()
     {
         if (Loaded.bHasFile)
         {
+            Loaded.bTried = false;
             Reloads += SetMaterial(Loaded, LMaterialsLibrary::Load(*Registry, Id)) ? 1 : 0;
         }
     }

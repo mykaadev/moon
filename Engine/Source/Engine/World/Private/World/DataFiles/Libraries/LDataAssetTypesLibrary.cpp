@@ -18,6 +18,7 @@ FName LDataAssetTypesLibrary::Register(MAssetTypeRegistry& AssetTypes, const FFi
     Look.Name = FName::FromRuntime(Form.Key);
     Look.Struct = &Form.Struct;
     Look.bTextReferences = true;
+    Look.bInTables = true;
     if (Look.Label.IsEmpty())
     {
         Look.Label = Form.Struct.DisplayName;

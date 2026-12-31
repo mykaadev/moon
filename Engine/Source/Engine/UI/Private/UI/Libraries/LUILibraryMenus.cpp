@@ -1,6 +1,7 @@
 #include "UI/Libraries/LUILibrary.h"
 
 #include "UI/Libraries/LUIDrawLibrary.h"
+#include "UI/Libraries/LUIGlyphsLibrary.h"
 #include "UI/Libraries/LUIImGuiLibrary.h"
 #include "UI/Libraries/LUILayoutsLibrary.h"
 #include "UI/Objects/MUIContext.h"
@@ -8,6 +9,22 @@
 #include "UI/Types/FUIRecordScope.h"
 
 #include <imgui_internal.h>
+
+/** The sides of the icon and of the arrow of a menu button, and the room beside them, in pixels at the normal size */
+static constexpr float MenuButtonIcon = 15.0f;
+static constexpr float MenuButtonArrow = 11.0f;
+static constexpr float MenuButtonGap = 5.0f;
+
+/** The least width of a menu with folds, and how far their rows are to the right, in pixels at the normal size */
+static constexpr float MenuFoldWidth = 184.0f;
+static constexpr float MenuFoldIndent = 14.0f;
+
+// The room inside the edges of a menu, in pixels
+static ImVec2 GetMenuPadding()
+{
+    const FVector2 Padding = LUILibrary::GetStyle().Metrics.MenuPadding;
+    return ImVec2(LUILibrary::Scaled(Padding.X), LUILibrary::Scaled(Padding.Y));
+}
 
 void LUILibrary::ClosePopup()
 {
@@ -44,7 +61,8 @@ static bool BeginViewportBar(FStringView Id, float Height, EUISurface Surface, I
     ImGui::PushStyleColor(ImGuiCol_MenuBarBg, LUIImGuiLibrary::ToVec4(LUIStylesLibrary::GetSurfaceColor(LUILibrary::GetStyle(), Surface)));
     ImGui::PushStyleColor(ImGuiCol_Border, LUIImGuiLibrary::ToVec4(Colors.Line));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, Padding);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+    // One at the bottom has a line above it, and one at the top is part of the bar over it
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, Side == ImGuiDir_Down ? 1.0f : 0.0f);
     const FString Name = FString::Format("##{}", Id);
     const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse;
     const bool bOpen = ImGui::BeginViewportSideBar(Name.GetCStr(), ImGui::GetMainViewport(), Side, LUILibrary::Scaled(Height), Flags);
@@ -81,27 +99,14 @@ void LUILibrary::MenuBarBrand(FStringView Name)
 
 bool LUILibrary::BeginMenu(FStringView Label, bool bEnabled, FUISite Site)
 {
-    // The menu window takes the border while it begins
+    // The menu window takes the border and the padding while it begins
     const FString Text(Label);
-    const bool bInMenu = ImGui::GetCurrentWindow()->DC.LayoutType == ImGuiLayoutType_Vertical;
-    const float Indent = Scaled(12.0f) + Scaled(8.0f);
-    if (bInMenu)
-    {
-        ImGui::Indent(Indent);
-    }
     ImGui::PushStyleColor(ImGuiCol_Border, LUIImGuiLibrary::ToVec4(GetStyle().Colors.PopupLine));
-    const bool bOpen = ImGui::BeginMenu(Text.GetCStr(), bEnabled);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, GetMenuPadding());
+    const bool bInMenu = ImGui::GetCurrentWindow()->DC.LayoutType == ImGuiLayoutType_Vertical;
+    const bool bOpen = bInMenu ? LUIDrawLibrary::BeginSubmenu(Label, bEnabled) : ImGui::BeginMenu(Text.GetCStr(), bEnabled);
+    ImGui::PopStyleVar();
     ImGui::PopStyleColor();
-    if (bInMenu)
-    {
-        // The indent belongs to the outer menu; the submenu's own window starts without it
-        ImGuiWindow* const Outer = bOpen ? ImGui::GetCurrentWindow()->ParentWindow : ImGui::GetCurrentWindow();
-        if (Outer != nullptr)
-        {
-            Outer->DC.Indent.x -= Indent;
-            Outer->DC.CursorPos.x = Outer->Pos.x + Outer->DC.Indent.x + Outer->DC.ColumnsOffset.x;
-        }
-    }
 
     // The menu's title is the last item, in the window that holds it
     if (MUIWidgetRecorder* const Recorder = FindRecording())
@@ -131,7 +136,9 @@ bool LUILibrary::BeginPopupMenu(FStringView Id, FUISite Site)
 {
     const FString Name(Id);
     ImGui::PushStyleColor(ImGuiCol_Border, LUIImGuiLibrary::ToVec4(GetStyle().Colors.PopupLine));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, GetMenuPadding());
     const bool bOpen = ImGui::BeginPopup(Name.GetCStr());
+    ImGui::PopStyleVar();
     ImGui::PopStyleColor();
     if (bOpen)
     {
@@ -141,6 +148,62 @@ bool LUILibrary::BeginPopupMenu(FStringView Id, FUISite Site)
         PushZoom(1.0f);
     }
     return bOpen;
+}
+
+bool LUILibrary::BeginMenuButton(FStringView Id, FStringView Label, FUIIcon Icon, FStringView Tooltip, bool bOn, FUISite Site)
+{
+    const FUIColors& Colors = GetStyle().Colors;
+    const FString Name(Id);
+    const ImVec2 Size(GetMenuButtonWidth(Label, Icon), ImGui::GetFrameHeight());
+    ImVec2 Min;
+    ImVec2 Max;
+    {
+        const FUIRecordScope Record("MenuButton", Id, "Accent, Hover, TextCode, TextFaint, Rounding", Site);
+        if (ImGui::InvisibleButton(Name.GetCStr(), Size))
+        {
+            ImGui::OpenPopup(Name.GetCStr());
+        }
+        Min = ImGui::GetItemRectMin();
+        Max = ImGui::GetItemRectMax();
+    }
+    const bool bOpen = ImGui::IsPopupOpen(Name.GetCStr());
+    const bool bHovered = ImGui::IsItemHovered();
+    ImDrawList& DrawList = *ImGui::GetWindowDrawList();
+    if (bOn || bOpen || bHovered)
+    {
+        const FColor Fill = bOn ? Colors.Accent.WithAlpha(bOpen || bHovered ? 72 : 48) : Colors.Hover;
+        DrawList.AddRectFilled(Min, Max, LUIImGuiLibrary::ToU32(Fill), ImGui::GetStyle().FrameRounding);
+    }
+    const FColor TextColor = bOn ? Colors.ChipAccentText : (bOpen || bHovered ? Colors.Text : Colors.TextCode);
+    const ImU32 Ink = ImGui::GetColorU32(LUIImGuiLibrary::ToVec4(TextColor));
+    const float Middle = (Min.y + Max.y) * 0.5f;
+    float Left = Min.x + ImGui::GetStyle().FramePadding.x;
+    if (Icon != EUIIcon::None)
+    {
+        LUIGlyphsLibrary::DrawIcon(DrawList, ImVec2(Left + Scaled(MenuButtonIcon) * 0.5f, Middle), Icon, Scaled(MenuButtonIcon), Ink);
+        Left += Scaled(MenuButtonIcon + MenuButtonGap);
+    }
+    DrawList.AddText(ImVec2(Left, LMathLibrary::Round(Middle - ImGui::GetTextLineHeight() * 0.5f)), Ink, LUIImGuiLibrary::Begin(Label), LUIImGuiLibrary::End(Label));
+    LUIGlyphsLibrary::DrawIcon(DrawList, ImVec2(Max.x - ImGui::GetStyle().FramePadding.x - Scaled(MenuButtonArrow) * 0.5f, Middle), EUIIcon::ChevronDown,
+        Scaled(MenuButtonArrow), ImGui::GetColorU32(LUIImGuiLibrary::ToVec4(bOn ? Colors.ChipAccentText : Colors.TextFaint)));
+    if (!bOpen)
+    {
+        LUILibrary::Tooltip(Tooltip);
+        return false;
+    }
+
+    // Under the button, from its left edge, or from its right one when it stands at the end of the window
+    const ImGuiViewport& Viewport = *ImGui::GetWindowViewport();
+    const bool bAtEnd = Min.x > Viewport.WorkPos.x + Viewport.WorkSize.x * 0.6f;
+    ImGui::SetNextWindowPos(ImVec2(bAtEnd ? Max.x : Min.x, Max.y + Scaled(3.0f)), ImGuiCond_Always, ImVec2(bAtEnd ? 1.0f : 0.0f, 0.0f));
+    return BeginPopupMenu(Id, Site);
+}
+
+float LUILibrary::GetMenuButtonWidth(FStringView Label, FUIIcon Icon)
+{
+    const float Text = Label.IsEmpty() ? 0.0f : MeasureText(Label) + Scaled(MenuButtonGap);
+    const float Picture = Icon == EUIIcon::None ? 0.0f : Scaled(MenuButtonIcon + MenuButtonGap);
+    return ImGui::GetStyle().FramePadding.x * 2.0f + Picture + Text + Scaled(MenuButtonArrow);
 }
 
 bool LUILibrary::IsPopupAppearing()
@@ -168,15 +231,101 @@ void LUILibrary::EndPopupMenu()
     ImGui::EndPopup();
 }
 
-bool LUILibrary::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled, FStringView Badge, FUISite Site)
+bool LUILibrary::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled, FStringView Badge, FUIIcon Icon, FUISite Site)
 {
     const FUIRecordScope Record("MenuItem", Label, "Raised, Hover, Text, Accent", Site);
-    return LUIDrawLibrary::MenuRow(Label, bChecked ? EUIMenuMark::Check : EUIMenuMark::None, Label, Shortcut, bEnabled, EUITone::Normal, Badge);
+    FUIMenuRow Row;
+    Row.Id = Label;
+    Row.Title = Label;
+    Row.Note = Shortcut;
+    Row.Badge = Badge;
+    Row.Icon = Icon;
+    Row.Mark = bChecked ? EUIMenuMark::Check : EUIMenuMark::None;
+    Row.bEnabled = bEnabled;
+    return LUIDrawLibrary::MenuRow(Row);
 }
 
 bool LUILibrary::ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bool bEnabled)
 {
-    return LUIDrawLibrary::MenuRow(Label, EUIMenuMark::None, Label, Shortcut, bEnabled, Tone);
+    FUIMenuRow Row;
+    Row.Id = Label;
+    Row.Title = Label;
+    Row.Tone = Tone;
+    Row.Note = Shortcut;
+    Row.bEnabled = bEnabled;
+    return LUIDrawLibrary::MenuRow(Row);
+}
+
+bool LUILibrary::MenuChoice(FStringView Label, bool bChosen, bool bEnabled, FUISite Site)
+{
+    const FUIRecordScope Record("MenuChoice", Label, "Raised, Hover, Text, Accent", Site);
+    FUIMenuRow Row;
+    Row.Id = Label;
+    Row.Title = Label;
+    Row.Mark = bChosen ? EUIMenuMark::ChoiceOn : EUIMenuMark::ChoiceOff;
+    Row.bEnabled = bEnabled;
+    Row.bKeepsOpen = true;
+    return LUIDrawLibrary::MenuRow(Row);
+}
+
+bool LUILibrary::MenuSwitch(FStringView Label, bool bOn, bool bEnabled, FUISite Site)
+{
+    const FUIRecordScope Record("MenuSwitch", Label, "Raised, Hover, Text, Accent", Site);
+    FUIMenuRow Row;
+    Row.Id = Label;
+    Row.Title = Label;
+    Row.Mark = bOn ? EUIMenuMark::SwitchOn : EUIMenuMark::SwitchOff;
+    Row.bEnabled = bEnabled;
+    Row.bKeepsOpen = true;
+    return LUIDrawLibrary::MenuRow(Row);
+}
+
+void LUILibrary::MenuSection(FStringView Text)
+{
+    ImGui::Dummy(ImVec2(0.0f, Scaled(1.0f)));
+    SectionLabel(Text);
+}
+
+bool LUILibrary::BeginMenuFold(FStringView Label, FStringView State, FUISite Site)
+{
+    // As wide as most rows in it need, so that the menu keeps its width when it opens
+    const FString Name(Label);
+    bool& bOpen = *ImGui::GetStateStorage()->GetBoolRef(ImGui::GetID(Name.GetCStr()));
+    {
+        const FUIRecordScope Record("MenuFold", Label, "Raised, Hover, Text, Accent", Site);
+        FUIMenuRow Row;
+        Row.Id = Label;
+        Row.Title = Label;
+        Row.Note = State;
+        Row.Mark = bOpen ? EUIMenuMark::FoldOpen : EUIMenuMark::FoldClosed;
+        Row.bKeepsOpen = true;
+        if (LUIDrawLibrary::MenuRow(Row))
+        {
+            bOpen = !bOpen;
+        }
+    }
+    ImGuiWindow& Window = *ImGui::GetCurrentWindow();
+    Window.DC.CursorMaxPos.x = LMathLibrary::Max(Window.DC.CursorMaxPos.x, Window.DC.CursorStartPos.x + Scaled(MenuFoldWidth));
+    if (bOpen)
+    {
+        ImGui::Indent(Scaled(MenuFoldIndent));
+    }
+    return bOpen;
+}
+
+void LUILibrary::EndMenuFold()
+{
+    ImGui::Unindent(Scaled(MenuFoldIndent));
+}
+
+// A row of a menu that shows a mark before its title; true when chosen
+static bool DrawMarkedRow(FStringView Id, FStringView Title, EUIMenuMark Mark)
+{
+    FUIMenuRow Row;
+    Row.Id = Id;
+    Row.Title = Title;
+    Row.Mark = Mark;
+    return LUIDrawLibrary::MenuRow(Row);
 }
 
 void LUILibrary::PanelMenuItems()
@@ -198,7 +347,7 @@ void LUILibrary::PanelMenuItems()
 
     for (const FName Group : Groups)
     {
-        LUIDrawLibrary::MenuSection(Group.GetText());
+        MenuSection(Group.GetText());
         for (const FUIPanel& Panel : Panels.GetPanels())
         {
             if (Panel.Desc.Group != Group)
@@ -206,7 +355,7 @@ void LUILibrary::PanelMenuItems()
                 continue;
             }
             const EUIMenuMark Mark = Panel.bOpen ? EUIMenuMark::Check : EUIMenuMark::None;
-            if (LUIDrawLibrary::MenuRow(Panel.Desc.Id.GetText(), Mark, Panel.Desc.Title, "", true))
+            if (DrawMarkedRow(Panel.Desc.Id.GetText(), Panel.Desc.Title, Mark))
             {
                 if (Panel.bOpen && Context.IsPanelInFront(Panel.Desc.Id) && Panel.Desc.bCanClose)
                 {
@@ -229,8 +378,7 @@ void LUILibrary::LayoutMenuItems()
     const FString Current = Context.GetLayoutName();
     // Every preset is reached through Default, so a preset in use marks it
     const bool bOnDefault = Current.Equals(Default, ECaseSensitivity::Insensitive) || LUILayoutsLibrary::IsPreset(Current);
-    if (LUIDrawLibrary::MenuRow("Layout.Default", bOnDefault ? EUIMenuMark::Dot : EUIMenuMark::None,
-            "Default", "", true))
+    if (DrawMarkedRow("Layout.Default", "Default", bOnDefault ? EUIMenuMark::Dot : EUIMenuMark::None))
     {
         Context.ApplyLayout(Default);
     }
@@ -240,7 +388,7 @@ void LUILibrary::LayoutMenuItems()
         {
             continue;
         }
-        if (LUIDrawLibrary::MenuRow(FString::Format("Layout.{}", Name), Name == Current ? EUIMenuMark::Dot : EUIMenuMark::None, Name, "", true))
+        if (DrawMarkedRow(FString::Format("Layout.{}", Name), Name, Name == Current ? EUIMenuMark::Dot : EUIMenuMark::None))
         {
             Context.ApplyLayout(Name);
         }

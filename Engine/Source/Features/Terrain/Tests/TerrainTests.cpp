@@ -1,8 +1,8 @@
 #include "Assets/Meshes/Libraries/LMeshClustersLibrary.h"
 #include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
-#include "Physics3D/Types/FPhysics3DSettings.h"
 #include "Terrain/Components/CAreaComponent.h"
+#include "World/Components/CGeneratedComponent.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "MTerrainTest.h"
@@ -55,10 +55,26 @@ TEST_CASE("A body rests on sculpted ground, falls through a hole, also one that 
 {
     MTerrainTest Test;
     const FEntity Settings = Test.World->CreateEntity("World Settings");
-    Settings.AddComponent<CSceneSettingsComponent>();
-    Settings.AddComponent<FPhysics3DSettings>().Gravity = FVector(0.0f, 0.0f, -980.0f);
+    Settings.AddComponent<CSceneSettingsComponent>().Gravity = FVector(0.0f, 0.0f, -980.0f);
     const FEntity Terrain = Test.MakeTerrain();
     FTerrainGround Ground = MTerrainTest::MakeGround();
+
+    // A height image alone is the ground at first. The first stroke makes the chunks take its place
+    const FAssetId Flat = FAssetId::FromHash(7);
+    TArray<uint16> Pixels;
+    Pixels.SetNum(129 * 129);
+    Test.Loader->AddHeightMap(Flat, FGrayImage(129, 129, MoveTemp(Pixels)));
+    Terrain.EditComponent<CTerrainComponent>().Heights = Flat;
+    Terrain.EditComponent<CTerrainComponent>().HeightRange = FVector2(0.0f, 100.0f);
+    const auto HasField = [Terrain]()
+    {
+        return LGeneratedChildrenLibrary::Gather(Terrain).ContainsByPredicate([](FEntity Child)
+        {
+            return Child.GetComponent<CGeneratedComponent>().Key == STerrainSubsystem::ColliderKey;
+        });
+    };
+    Test.Step(2);
+    CHECK(HasField());
     FTerrainBrush Brush;
     Brush.Radius = 2000.0f;
     Brush.Strength = 0.2f;
@@ -83,6 +99,7 @@ TEST_CASE("A body rests on sculpted ground, falls through a hole, also one that 
     const FEntity OnHill = MakeBall(FVector(0.0f, 0.0f, 700.0f));
     const FEntity InHole = MakeBall(FVector(-2400.0f, -2400.0f, 100.0f));
     Test.Step(180);
+    CHECK_FALSE(HasField());
     CHECK(OnHill.ComputeWorldTransform().Location.Z == doctest::Approx(450.0f).epsilon(0.02));
     CHECK(InHole.ComputeWorldTransform().Location.Z < -500.0f);
 

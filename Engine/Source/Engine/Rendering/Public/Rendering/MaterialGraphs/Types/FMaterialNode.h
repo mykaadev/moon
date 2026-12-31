@@ -10,6 +10,13 @@ public: // Functions
     /** Writes the shader code of its outputs. It runs only when something needs one of them */
     virtual void Write([[maybe_unused]] class MMaterialWriter& Writer) const {}
 
+    /** Adds the pin of something that the node works out. The first one shows as a small picture on the node */
+    static FGraphPin& AddResult(FGraphNodeDesc& Out, FStringView Name, FName Type)
+    {
+        Out.bPicture = true;
+        return Out.AddOutput(Name, Type);
+    }
+
 public: // Variables
     /** The types of its pins: a number, two or three of them, a color, how many it takes to fit, and how a normal leans */
     static constexpr FName Number = FName("Float");

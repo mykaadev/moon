@@ -11,11 +11,11 @@ WAssetFieldsWidget::WAssetFieldsWidget(FAssetFieldsData& InData, float InWidth)
 }
 
 bool WAssetFieldsWidget::Draw(FStringView Name, const FStructInfo& Struct, void* Object, FPropertyGridContext Context,
-    const FPropertyEditFunction& OnBeforeEdit)
+    const FPropertyEditFunction& OnBeforeEdit, FStringView Title)
 {
     {
         const WUICanvasWidget Header(FString::Format("Facts.{}Header", Name), FVector2(Width, LUILibrary::Scaled(LUILibrary::GetStyle().Metrics.RowHeight)));
-        DrawHeader(Header, Name, 0.0f);
+        DrawHeaderRow(Header, Name, Title.IsEmpty() ? Name : Title, 0.0f, nullptr);
     }
     Context.Search = Data.Search;
     const MUIDisabledScope Disabled(Data.bReadOnly);
@@ -82,7 +82,7 @@ void WAssetFieldsWidget::DrawHeaderRow(const WUICanvasWidget& Canvas, FStringVie
             return;
         }
     }
-    if (bOver && Canvas.WasClicked() && Data.Folded.Remove(FString(Name)) == 0)
+    if (bOver && Canvas.WasClicked() && Data.Folded.Remove(Name) == 0)
     {
         Data.Folded.Add(FString(Name));
     }
@@ -90,5 +90,5 @@ void WAssetFieldsWidget::DrawHeaderRow(const WUICanvasWidget& Canvas, FStringVie
 
 bool WAssetFieldsWidget::IsFolded(const FAssetFieldsData& Data, FStringView Name)
 {
-    return Data.Search.IsEmpty() && Data.Folded.Contains(FString(Name));
+    return Data.Search.IsEmpty() && Data.Folded.Contains(Name);
 }

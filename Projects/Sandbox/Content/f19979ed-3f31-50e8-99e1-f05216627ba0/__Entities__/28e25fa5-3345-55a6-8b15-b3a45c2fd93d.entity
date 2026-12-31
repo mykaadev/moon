@@ -1,0 +1,43 @@
+[Object]
+Id = "28e25fa5-3345-55a6-8b15-b3a45c2fd93d"
+Name = "Stream"
+Format = 1
+Folder = "Water"
+
+[Components.Transform]
+
+[Components.Spline]
+
+[[Components.Spline.Points]]
+Location = [0.0, 740.0, 136.0]
+Width = 26.0
+
+[[Components.Spline.Points]]
+Location = [0.0, 520.0, 134.0]
+Width = 26.0
+
+[[Components.Spline.Points]]
+Location = [0.0, 330.0, 131.0]
+Width = 22.0
+
+[[Components.Spline.Points]]
+Location = [0.0, 303.0, 112.0]
+Width = 18.0
+
+[[Components.Spline.Points]]
+Location = [0.0, 294.0, 60.0]
+Width = 16.0
+
+[[Components.Spline.Points]]
+Location = [0.0, 292.0, -40.0]
+Width = 16.0
+
+[Components.Water]
+Body = { Type = "WaterRiver", Extra = 0.0 }
+DrawOrder = -1
+Color = "#1C5F6CFF"
+Look.Clearness = 120.0
+Look.WaveHeight = 3.0
+Look.WaveLength = 90.0
+Look.Flow = 150.0
+Look.Foam = 6.0

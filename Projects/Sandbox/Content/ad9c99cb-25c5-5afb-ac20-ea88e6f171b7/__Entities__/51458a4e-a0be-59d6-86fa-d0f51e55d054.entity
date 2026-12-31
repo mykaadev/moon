@@ -1,0 +1,22 @@
+[Object]
+Id = "51458a4e-a0be-59d6-86fa-d0f51e55d054"
+Name = "Load"
+Format = 1
+Folder = "Floating"
+
+[Components.Transform]
+Local.Location = [-5520.0, 980.0, 200.0]
+Local.Rotation = [0.0000, 0.0000, 0.0000, 1.0000]
+Local.Scale = [1, 1, 1]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100, 100, 100]
+
+[Components.Floating]
+UnderWater = 0.4

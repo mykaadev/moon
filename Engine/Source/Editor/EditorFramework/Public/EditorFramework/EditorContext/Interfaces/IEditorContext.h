@@ -24,8 +24,17 @@ public: // Functions
     /** True while the game plays or a prefab is simulated */
     [[nodiscard]] virtual bool IsPlaying() const = 0;
 
-    /** The active document's undo history; changes when another document becomes active */
+    /** The active document's undo history, for changes of its world; changes when another document becomes active */
     [[nodiscard]] virtual class MTransactions& GetTransactions() const = 0;
+
+    /** The undo history of the tab in front, which Undo takes back: an asset's own, or the active document's */
+    [[nodiscard]] virtual class MHistory& GetHistory() const = 0;
+
+    /** The undo history for changes of the file of Asset: that of its tab, or the active document's while it has no tab */
+    [[nodiscard]] virtual class MHistory& GetAssetHistory(FAssetId Asset) const = 0;
+
+    /** Every undo history: those of the open documents, then those of the asset tabs; keep none across frames */
+    [[nodiscard]] virtual TArray<class MHistory*> GetHistories() const = 0;
 
     /** The world the panels show: the play world while it runs, the active document's world otherwise */
     [[nodiscard]] virtual class MWorld& GetShownWorld() = 0;
@@ -53,6 +62,9 @@ public: // Functions
 
     /** Gives the left button in the viewport to the tool Id; empty selects again. The mode that is on stays */
     virtual void SetViewTool(FName Id) = 0;
+
+    /** Has Drag follow the mouse until the left button goes up, as one step to undo that is called Title. Call it in the frame of the press */
+    virtual void BeginDrag(FStringView Title, TUniquePtr<class MViewDrag> Drag) = 0;
 
     /** The asset selected in the Content Browser, the last of several; none while it has no selection */
     [[nodiscard]] virtual FAssetId GetBrowsedAsset() const = 0;

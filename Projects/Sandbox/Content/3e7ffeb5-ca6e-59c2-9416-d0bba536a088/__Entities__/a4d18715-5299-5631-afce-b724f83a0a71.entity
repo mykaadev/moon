@@ -1,0 +1,19 @@
+[Object]
+Id = "a4d18715-5299-5631-afce-b724f83a0a71"
+Name = "Radio"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 205.0, -206.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [34.0, 24.0]
+DrawOrder = 1
+
+[Components.Sound]
+Sound.Sound = "9272f65e-3b5f-5cf2-ba7f-4513dfb31b01"
+Sound.Volume = 0.7
+Sound.Reach.Near = 150.0
+Sound.Reach.Far = 900.0

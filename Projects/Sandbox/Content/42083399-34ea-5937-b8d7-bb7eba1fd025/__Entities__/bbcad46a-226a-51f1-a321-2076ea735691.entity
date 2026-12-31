@@ -1,0 +1,14 @@
+[Object]
+Id = "bbcad46a-226a-51f1-a321-2076ea735691"
+Name = "Stair 3 0 0"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 250.0, 22.5]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [60.0, 45.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

@@ -22,7 +22,7 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Content Browser** | Find, import, rename and delete assets |
 | **Output Log** | Read the messages of the engine and of your game |
 | **Problems** | Find errors in the scene, and repair them |
-| **History** | See each change, and undo it |
+| **History** | See each change of the tab in front, and undo it |
 | **Scenes** | See all scenes of the project |
 | **Audio Mixer** | Set the volume of the music, the effects and the interface, and see what plays |
 | **Lights** | See each light of the scene in one table. Change its values there, or turn it off. |
@@ -67,7 +67,7 @@ A command that needs a value waits for it: type the value and press `Enter`. Wit
 
 ## Look around
 
-The view button in the viewport toolbar changes between the perspective view and **Look at 2D Plane**. Both show the same scene: the 2D view looks straight at it and never turns.
+The view menu, with the film camera at the right of the viewport toolbar, changes between the perspective view and **Look at 2D Plane**. Both show the same scene: the 2D view looks straight at it and never turns.
 
 ### In 3D
 
@@ -95,17 +95,18 @@ The view button in the viewport toolbar changes between the perspective view and
 
 - The layout button of the toolbar divides the viewport into two or four panes. Keys go to the pane that you clicked last.
 - A bookmark keeps a view. Press `Ctrl Shift 1` to set one, and `Shift 1` to go back to it.
-- The menu of view modes, which says **Lit**, and the **Show** menu help you find problems of light and speed. Refer to [View Modes](Views.md).
+- The **Show** menu, with the eye, has the view modes and overlays that help you find problems of light and speed. Refer to [View Modes](Views.md).
 
 ## Change the mode
 
-A mode gives the viewport tools for one kind of work. The buttons are at the top left of the viewport. Put the mouse on one to read its name.
+A mode gives the viewport tools for one kind of work. The menu at the top left of the viewport shows the mode that is on, and lists all of them. It is blue while a mode other than **Select** is on.
 
 | Mode | Keys | What you do in it |
 | --- | --- | --- |
 | **Select** | `Alt 1` | Select entities and move them |
 | **Terrain** | `Alt 2` | Shape and paint the ground, and put hills, roads, caves and water on it. See [Terrain](Terrain.md) |
 | **Blockout** | `Alt 3` | Draw rooms, walls and stairs. See [Blockout](Blockout.md) |
+| **Tiles** | `Alt 4` | Paint the tiles of a 2D level. See [Tiles](../Toolkit/Tiles.md) |
 
 A mode opens its panel on the left. Close the panel, or go back to **Select**, to end the mode. A module can [add a mode](#add-a-mode) of its own.
 
@@ -126,7 +127,7 @@ A prefab opens in its own tab, next to the scene. To learn about the two, refer 
 
 ### Select entities
 
-Click an entity in the viewport or in the **Outliner**. Hold `Ctrl` to add or remove one. In the **Outliner**, hold `Shift` to select all entities between two clicks.
+Click an entity in the viewport or in the **Outliner**. In the viewport, the icon of a light, a camera or a sky comes before everything behind it. Hold `Ctrl` to add or remove one. In the **Outliner**, hold `Shift` to select all entities between two clicks.
 
 A prefab instance is one row in the **Outliner**, folded. Click its arrow to see its parts.
 
@@ -159,12 +160,13 @@ If you select more than one entity, a move, a turn or a scale changes all of the
 
 To take back a drag, press `Esc` before you release the mouse button. This also works for a number that you drag in **Details**.
 
-The toolbar also has these controls:
+The toolbar also has these controls. Rest the mouse on one to see its name and what it is set to:
 
 | Control | Use |
 | --- | --- |
-| **1**, **1°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale. Right-click one to choose its size |
-| **World** or **Local** | Use the axes of the world or of the entity |
+| The globe or the cube | Use the axes of the world or of the entity |
+| The magnet | Turn the snap of the tool on or off. Moves, turns and scales each have a snap of their own, and the button switches the one of the tool in use |
+| The arrow beside the magnet | Change the three snaps. The arrows go to the next usual size, or type one of your own |
 
 Press `End` to put the selected entity on the floor below it.
 
@@ -289,7 +291,15 @@ If another program changes the files of an open scene or prefab, such as a versi
 
 After **Overwrite with My Changes** or **Discard Mine and Reload**, the undo history of a document that opened again is empty.
 
-`Ctrl Z` and `Ctrl Y` undo and redo. Each tab has its own history.
+`Ctrl Z` and `Ctrl Y` undo and redo in the tab in front. Each tab has its own history: the scene, a prefab, a material, a graph, an effect. The **Edit** menu and the **History** panel show the one of the tab in front.
+
+| A change | Undo it in |
+| --- | --- |
+| Of an asset that is open in a tab | The tab of the asset |
+| Of the graph of a material, or of another file in the table of a data asset, made in that tab | That tab |
+| Of an asset that has no tab, such as one from **Shared Properties** or a command | The scene or the prefab |
+
+When you close the tab of an asset, its history goes away. The file keeps the changes. If a later change of the same file is in the history of another tab, undo that one first. Until then, the editor says that the file changed, and changes nothing.
 
 A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, click the Content Browser and press `Ctrl Z`. After a restart, move its `.asset` file back by hand. A scene or prefab also has its id folder there.
 
@@ -330,7 +340,7 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 | `Ctrl S` | Save all |
 | `Ctrl Q` | Quit |
 | **Edit** | |
-| `Ctrl Z`, `Ctrl Y` | Undo, redo |
+| `Ctrl Z`, `Ctrl Y` | Undo, redo in the tab in front |
 | `Ctrl H` | Every change, to go back to one |
 | `Ctrl X`, `Ctrl C`, `Ctrl V` | Cut, copy, paste |
 | `Ctrl D`, `Del` | Duplicate, delete |
@@ -342,7 +352,7 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 | `Ctrl ,` | Settings |
 | **Viewport** | |
 | `Q`, `W`, `E`, `R` | Select, move, rotate, scale |
-| `[`, `]` | Smaller or larger snap size |
+| `[`, `]` | Smaller or larger snap size of the tool in use |
 | `F` | Show the selected entity |
 | `End` | Put the selected entity on the floor |
 | `5` | Perspective view |
@@ -425,6 +435,8 @@ Greet.Run = [](const FCommandArguments& Arguments) -> TResult<FCommandResult>
 ```
 
 For a value that the user can leave out, use `MakeOptional`, and read it with `GetArgumentOr("name", "you")`, or a number with `ReadNumber("size", 100.0f)`.
+
+Set `bUndoable` for a command that changes the scene or an asset, so that one undo takes back all of it. If it changes an asset, write the name of the input with the asset in `ChangesInput`. The change then goes into the history of the tab of that asset. Panels do the same with `IEditorContext::GetAssetHistory`, and `GetHistory` gives the history of the tab in front. An asset editor that also changes other files says so in `Holds`.
 
 In the editor, the command `mygame.hello` is in the **Entity** menu. `Menus` can hold these names:
 
@@ -523,11 +535,34 @@ To work on the scene with the mouse, such as with a brush, override these functi
 | --- | --- |
 | `HandleViewInput(Input)` | Gets the sight line under the mouse and the left button, each frame. Return true to keep the button from selecting and from moving the gizmo |
 | `AddViewShapes(Out)` | Adds lines and shapes to the scene in the viewport, such as the ring of a brush |
-| `FindBounds(Entity, OutMin, OutMax)` | Gives the box around an entity without a mesh of its own, such as a cave, so that `F` can show it |
 
 `Input.FindHit` gives what the sight line meets first. `Input.GetPixels(Point)` tells how far a point is from the mouse on the screen, to grab a handle. When your tool brings a new kind of ground, register an `FGroundFinderDesc` in `MGroundFinderRegistry`: then new entities, splines and pieces lie on it.
 
-The Terrain panel works this way. See `MTerrainTool` and `LTerrainStrokesLibrary` in `Engine/Source/Editor/TerrainEditor`.
+To move something while the button is held, derive a class from `MViewDrag`. Its constructor takes what your tool needs. Start it in the frame of the press:
+
+```cpp
+bool MPathTool::HandleViewInput(const FToolViewInput& Input)
+{
+    const int32 Point = FindPoint(Input);
+    if (Input.bPressed && Point != IndexNone)
+    {
+        Editor.BeginDrag("Move Path Point", MakeUnique<MPathDrag>(Editor, Path, Point));
+    }
+    return Point != IndexNone;
+}
+```
+
+| Function | Use |
+| --- | --- |
+| `Move(Input)` | Follows the mouse, each frame. Before you change an entity, call `Modify` of `GetTransactions()` |
+| `Finish()` | The button was let go. Return false to take everything back |
+| `TakeBack()` | The drag was taken back. The editor restores the scene; put back here what is only in your tool |
+
+The editor does the rest. The drag is one step to undo, `Esc` takes it back, and it ends when the game starts or another tool gets the mouse. While it runs, no other tool sees the mouse.
+
+`Input.FindNearest(A, B)` and `Input.FindOnPlane(Point, Normal)` find the place on a line or on a plane that the mouse points at.
+
+The Spline, Blockout and Terrain panels work this way. See `MSplineDrag` in `Engine/Source/Editor/SplineEditor` for a short one.
 
 ### Show a graph
 
@@ -564,7 +599,7 @@ To let scripts and AI programs read your graph, register an `FGraphViewDesc` in 
 
 ### Add a mode
 
-A mode is a button in the viewport that opens a panel. Register it beside the tool that makes the panel:
+A mode is an entry in the menu at the top left of the viewport. It opens a panel. Register it beside the tool that makes the panel:
 
 ```cpp
 #include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
@@ -599,9 +634,46 @@ public: // Functions
 MEditorMode* GetMode() override { return &Mode; }
 ```
 
-The editor calls `Enter` and `Leave` when the mode begins and ends. While it is on, the editor calls `Update`, `HandleViewInput` and `AddViewShapes` in each frame. Use the same id for the button: `Mode.Id = MWeatherMode::ModeId;`.
+The editor calls `Enter` and `Leave` when the mode begins and ends. While it is on, the editor calls `Update`, `HandleViewInput` and `AddViewShapes` in each frame. Use the same id for the menu: `Mode.Id = MWeatherMode::ModeId;`.
 
-`Icon` is the picture on the button, here `Resources/Icons/Rain.png` in the module `Weather`. See [icons](ToolUI.md#icons). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
+`Icon` is the picture in the menu, here `Resources/Icons/Rain.png` in the module `Weather`. See [icons](ToolUI.md#icons). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
+
+### Give a component an icon, a badge and lines
+
+Tell the editor what an entity with your component is. The Outliner then has its type, its icon and its color, and the viewport marks it:
+
+```cpp
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
+#include "EditorFramework/Views/Libraries/LBadgesLibrary.h"
+#include "Weather/Components/CStormComponent.h"
+#include "World/Objects/MWorld.h"
+
+void Register(MRegistries& Registries) override
+{
+    FEntityKindDesc Storm = FEntityKindDesc::Of<CStormComponent>("Storm", 100);
+    Storm.PaintBadge = [](FImage& Image)
+    {
+        LBadgesLibrary::Paint(Image, FColor::White(), LBadgesLibrary::Circle(FVector2(), 5.0f));
+    };
+    Storm.AddLines = [](FEntity Entity, const FTransform& World, const FEntityLines& Out)
+    {
+        Out.AddLine(World.Location, World.Location + FVector::Up() * Entity.GetComponent<CStormComponent>().Height);
+    };
+    Storm.Placing = FEntityPlacing("Storm", "Weather", "Storm");
+    Registries.GetRegistry<MEntityKindRegistry>().Register(MoveTemp(Storm));
+}
+```
+
+| Field | Use |
+| --- | --- |
+| `Name`, `Icon`, `Color` | How lists show the entity. Kinds with the same name are one type in the filters of the Outliner |
+| `Order` | An entity with several components is what the lowest number says. Lights have 10 to 13, a camera 20, a mesh 40 and a sprite 60 |
+| `PaintBadge` | Paints the round badge in the viewport. Without it, the entity has a small dot |
+| `bShows` | Set it when the entity is seen without a mark, such as a mesh |
+| `AddLines` | Adds lines while the entity is selected, such as where a camera looks |
+| `Placing` | Adds the entity to **Place Here** in the menu of the viewport: its label, its submenu, its name and its rotation |
+
+The lights, the camera and the terrain are made this way. See `LBuiltInEntityKindsLibrary` in `Engine/Source/Programs/Editor`.
 
 ### Offer a list to pick from
 
@@ -668,8 +740,9 @@ Editor.RunCommand("entity.create", FCommandArguments().SetArgument("name", "Rock
 | `MEditor` | Holds the open documents, the selection and the tools |
 | `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). Some tools have no panel, such as the menu bar, the status bar, the command bar, the builds and the copies of unsaved work |
 | `MEditorToolRegistry` | The registry of the tools, which editor modules fill in `Register` |
+| `MEntityKindRegistry` | The registry of what the lists and the viewport show for an entity with a component |
 | `IEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `MMainWindowTool` | Makes the menus of the top bar |
 | `MCommandRegistry` | Holds all commands |
 
-The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorToolRegistry`, `IEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.
+The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorToolRegistry`, `MEntityKindRegistry`, `IEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.

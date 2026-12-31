@@ -7,9 +7,6 @@
 /** Texture coordinates are in meters */
 static constexpr float PerMeter = 0.01f;
 
-/** The pull of the Earth, in centimeters per second squared */
-static constexpr float Gravity = 981.0f;
-
 /** How many squares a flat rectangle has along a side */
 static constexpr int32 RectangleSquares = 16;
 
@@ -22,29 +19,10 @@ static constexpr int32 RiverColumns = 5;
 static constexpr int32 FallColumns = 5;
 static constexpr int32 FallRows = 17;
 
-/** The outline of the lake inside Spline and its height; empty when it goes around nothing */
-static TArray<FVector2> GetOutline(const MSplinePath& Spline, float& OutHeight)
+/** False when Point is more than Around away from the box around the spline of Source, which is quick to tell */
+static bool IsNear(const FWaterSource& Source, FVector2 Point, float Around = 0.0f)
 {
-    TArray<FVector2> Outline;
-    OutHeight = LMathLibrary::MaxFloat;
-    for (const FSplinePlace& Place : Spline.GetPlaces())
-    {
-        const FVector2 Point = FVector2(Place.Location.X, Place.Location.Y);
-        OutHeight = LMathLibrary::Min(OutHeight, Place.Location.Z);
-        if (Outline.IsEmpty() || (Point - Outline.Last()).LengthSquared() > 1.0f)
-        {
-            Outline.Add(Point);
-        }
-    }
-    while (Outline.Num() > 1 && (Outline.Last() - Outline[0]).LengthSquared() <= 1.0f)
-    {
-        Outline.Pop();
-    }
-    if (Outline.Num() < 3)
-    {
-        Outline.Clear();
-    }
-    return Outline;
+    return Point.X >= Source.Min.X - Around && Point.Y >= Source.Min.Y - Around && Point.X <= Source.Max.X + Around && Point.Y <= Source.Max.Y + Around;
 }
 
 /** A hash of Places, continuing Seed */
@@ -96,24 +74,32 @@ bool FWaterBody::FindSurface(const FWaterSource&, FVector2, FWaterSurface&) cons
     return false;
 }
 
+float FWaterBody::GetShoreDistance(const FWaterSource&, FVector2) const
+{
+    return LMathLibrary::MaxFloat;
+}
+
+TArray<FWaterCut> FWaterBody::GetCuts(const FWaterSource&) const
+{
+    return {};
+}
+
 TArray<FMeshPiece> FWaterLake::GetPieces(const FWaterSource& Source) const
 {
-    float Height = 0.0f;
-    const TArray<FVector2> Outline = GetOutline(Source.Spline, Height);
+    const TArray<FVector2>& Outline = Source.Outline;
     if (Outline.IsEmpty())
     {
         return {};
     }
     FMeshPiece Piece;
     Piece.Key = GetKey(1, Source.Spline.GetPlaces());
-    Piece.Origin = FVector(Outline[0].X, Outline[0].Y, Height);
+    Piece.Origin = FVector(Outline[0].X, Outline[0].Y, Source.OutlineHeight);
     return {Piece};
 }
 
 FMeshData FWaterLake::MakePiece(const FWaterSource& Source, int32) const
 {
-    float Height = 0.0f;
-    const TArray<FVector2> Outline = GetOutline(Source.Spline, Height);
+    const TArray<FVector2>& Outline = Source.Outline;
     TArray<FMeshVertex> Vertices;
     for (const FVector2 Point : Outline)
     {
@@ -124,14 +110,64 @@ FMeshData FWaterLake::MakePiece(const FWaterSource& Source, int32) const
 
 bool FWaterLake::FindSurface(const FWaterSource& Source, FVector2 Point, FWaterSurface& Out) const
 {
-    float Height = 0.0f;
-    const TArray<FVector2> Outline = GetOutline(Source.Spline, Height);
-    if (!LPolygonsLibrary::IsInside(Outline, Point))
+    if (!IsNear(Source, Point) || !LPolygonsLibrary::IsInside(Source.Outline, Point))
     {
         return false;
     }
-    Out.Location = FVector(Point.X, Point.Y, Height);
+    Out.Location = FVector(Point.X, Point.Y, Source.OutlineHeight);
     return true;
+}
+
+float FWaterLake::GetShoreDistance(const FWaterSource& Source, FVector2 Point) const
+{
+    const TArray<FVector2>& Outline = Source.Outline;
+    float NearestSquared = LMathLibrary::MaxFloat;
+    for (int32 Index = 0; Index < Outline.Num(); ++Index)
+    {
+        const FVector2 From = Outline[Index];
+        const FVector2 Way = Outline[(Index + 1) % Outline.Num()] - From;
+        const float Share = LMathLibrary::Clamp(FVector2::DotProduct(Point - From, Way) / Way.LengthSquared(), 0.0f, 1.0f);
+        NearestSquared = LMathLibrary::Min(NearestSquared, (From + Way * Share - Point).LengthSquared());
+    }
+    return LMathLibrary::Sqrt(NearestSquared);
+}
+
+TArray<FWaterCut> FWaterLake::GetCuts(const FWaterSource& Source) const
+{
+    const TArrayView<const FSplinePlace> Bed = Source.Spline.GetPlaces();
+    if (Source.Spline.IsEmpty())
+    {
+        return {};
+    }
+    const FVector First = Bed[0].Location;
+    const FVector End = Bed[Bed.Num() - 1].Location;
+    const bool bBack = End.Y < First.Y;
+    const float Surface = LMathLibrary::Min(First.Z, End.Z) + Source.Level;
+    TArray<FWaterCut> Cuts;
+    FVector Last;
+    for (int32 Index = 0; Index < Bed.Num(); ++Index)
+    {
+        const FVector Place = Bed[bBack ? Bed.Num() - 1 - Index : Index].Location;
+
+        // From one shore to the other; what hangs over the bed counts for nothing
+        if (!Cuts.IsEmpty() && Place.Y <= Cuts.Last().Bottom.Y)
+        {
+            continue;
+        }
+        const auto Add = [&Cuts, Surface](const FVector& Bottom)
+        {
+            FWaterCut& Cut = Cuts.Emplace();
+            Cut.Surface = FVector(Bottom.X, Bottom.Y, Surface);
+            Cut.Bottom = FVector(Bottom.X, Bottom.Y, LMathLibrary::Min(Bottom.Z, Surface));
+        };
+        if (!Cuts.IsEmpty() && (Last.Z < Surface) != (Place.Z < Surface))
+        {
+            Add(Last + (Place - Last) * ((Surface - Last.Z) / (Place.Z - Last.Z)));
+        }
+        Add(Place);
+        Last = Place;
+    }
+    return Cuts;
 }
 
 TArray<FMeshPiece> FWaterRectangle::GetPieces(const FWaterSource&) const
@@ -161,6 +197,23 @@ bool FWaterRectangle::FindSurface(const FWaterSource&, FVector2 Point, FWaterSur
 {
     Out.Location = FVector(Point.X, Point.Y, 0.0f);
     return LMathLibrary::Abs(Point.X) <= Size.X * 0.5f && LMathLibrary::Abs(Point.Y) <= Size.Y * 0.5f;
+}
+
+float FWaterRectangle::GetShoreDistance(const FWaterSource&, FVector2 Point) const
+{
+    return LMathLibrary::Max(LMathLibrary::Min(Size.X * 0.5f - LMathLibrary::Abs(Point.X), Size.Y * 0.5f - LMathLibrary::Abs(Point.Y)), 0.0f);
+}
+
+TArray<FWaterCut> FWaterRectangle::GetCuts(const FWaterSource& Source) const
+{
+    TArray<FWaterCut> Cuts;
+    for (const float Side : {-0.5f, 0.5f})
+    {
+        FWaterCut& Cut = Cuts.Emplace();
+        Cut.Surface = FVector(0.0f, Size.Y * Side, Source.Level);
+        Cut.Bottom = FVector(0.0f, Size.Y * Side, LMathLibrary::Min(-Depth, Source.Level));
+    }
+    return Cuts;
 }
 
 TArray<FSplinePlace> FWaterRiver::GetPlaces(const FWaterSource& Source, int32 Piece)
@@ -222,7 +275,7 @@ FMeshData FWaterRiver::MakePiece(const FWaterSource& Source, int32 Piece) const
 
 bool FWaterRiver::FindSurface(const FWaterSource& Source, FVector2 Point, FWaterSurface& Out) const
 {
-    if (Source.Spline.IsEmpty())
+    if (Source.Spline.IsEmpty() || !IsNear(Source, Point, Extra))
     {
         return false;
     }
@@ -239,26 +292,47 @@ bool FWaterRiver::FindSurface(const FWaterSource& Source, FVector2 Point, FWater
     return true;
 }
 
-TArray<FMeshPiece> FWaterFall::GetPieces(const FWaterSource&) const
+float FWaterRiver::GetShoreDistance(const FWaterSource& Source, FVector2 Point) const
 {
-    const TArray<float> Values = {Width, Drop, Speed};
+    const FSplinePlace Place = Source.Spline.FindNearestFlat(Point);
+    return LMathLibrary::Max(Place.Width * 0.5f + Extra - (Point - FVector2(Place.Location.X, Place.Location.Y)).Length(), 0.0f);
+}
+
+TArray<FWaterCut> FWaterRiver::GetCuts(const FWaterSource& Source) const
+{
+    // Straight under it on level ground, and into the rock where it falls
+    TArray<FWaterCut> Cuts;
+    for (const FSplinePlace& Place : Source.Spline.GetPlaces())
+    {
+        const FVector Way = FVector(0.0f, Place.Direction.Y, Place.Direction.Z).GetSafeNormal();
+        const FVector Up = Way.Y < 0.0f ? FVector(0.0f, Way.Z, -Way.Y) : FVector(0.0f, -Way.Z, Way.Y);
+        FWaterCut& Cut = Cuts.Emplace();
+        Cut.Surface = Place.Location + Up * Source.Level;
+        Cut.Bottom = Place.Location - Up * LMathLibrary::Max(Place.Width, 1.0f);
+    }
+    return Cuts;
+}
+
+TArray<FMeshPiece> FWaterFall::GetPieces(const FWaterSource& Source) const
+{
+    const TArray<float> Values = {Width, Drop, Speed, Source.Gravity};
     FMeshPiece Piece;
     Piece.Key = LHashLibrary::Floats(4, Values) | 1;
     return {Piece};
 }
 
-FMeshData FWaterFall::MakePiece(const FWaterSource&, int32) const
+FMeshData FWaterFall::MakePiece(const FWaterSource& Source, int32) const
 {
     // Down the way that a stone falls which leaves the edge as fast
-    const float Time = LMathLibrary::Sqrt(2.0f * Drop / Gravity);
+    const float Time = LMathLibrary::Sqrt(2.0f * Drop / Source.Gravity);
     TArray<FMeshVertex> Corners;
     FVector Last;
     float Along = 0.0f;
     for (int32 Row = 0; Row < FallRows; ++Row)
     {
         const float Now = Time * static_cast<float>(Row) / static_cast<float>(FallRows - 1);
-        const FVector Place = FVector(Speed * Now, 0.0f, -0.5f * Gravity * Now * Now);
-        const FVector Way = FVector(Speed, 0.0f, -Gravity * Now).GetSafeNormal();
+        const FVector Place = FVector(Speed * Now, 0.0f, -0.5f * Source.Gravity * Now * Now);
+        const FVector Way = FVector(Speed, 0.0f, -Source.Gravity * Now).GetSafeNormal();
         Along += (Place - Last).Length();
         Last = Place;
         for (int32 Column = 0; Column < FallColumns; ++Column)

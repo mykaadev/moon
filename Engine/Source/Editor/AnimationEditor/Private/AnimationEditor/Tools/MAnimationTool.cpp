@@ -58,6 +58,7 @@ void MAnimationTool::RegisterCommands()
         FCommandInput::MakeOptional("mirror", "bool", "Whether a side without a row shows the other one mirrored; left out, true"),
     };
     Make.bUndoable = true;
+    Make.ChangesInput = "set";
     Make.bBuiltIn = true;
     Make.Run = [this](const FCommandArguments& Arguments) { return MakeAnimations(Arguments); };
     RegisterEditCommand(MoveTemp(Make));

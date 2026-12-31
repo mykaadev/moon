@@ -145,6 +145,7 @@ Jobs.ParallelFor(Points.Num(), 64, [&](int32 Begin, int32 End, int32 WorkerIndex
 | `Start(Count, MinBatch, Work)` | Start a job and return immediately |
 | `StartTask(Task, Handles)` | Start a function one time, and add its handle to an array |
 | `ParallelFor(Count, MinBatch, Work)` | Start a job and return when it ends |
+| `RunEach(Jobs, Count, MinBatch, Work)` | Run a function for each number below `Count` and return when all are done. `Jobs` may be null, and then this thread does it all |
 | `Wait(Job)` | Return when the job ends. The thread helps with all jobs while it waits |
 | `WaitOwn(Job)` | Return when the job ends. The thread helps only with that job |
 | `IsDone(Job)` | Tell if the job ended. An empty handle is also done |

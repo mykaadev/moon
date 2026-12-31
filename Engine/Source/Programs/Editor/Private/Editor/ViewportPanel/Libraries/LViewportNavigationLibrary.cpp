@@ -436,8 +436,7 @@ TArray<FNavigationBall> LViewportNavigationLibrary::GetNavigation(const FViewpor
 FString LViewportNavigationLibrary::GetViewLabel(const FViewportData& Data)
 {
     const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
-    return FString::Format("{}  {}", Pose.bPlane ? FStringView("2D Plane") : MEditorViewCamera::GetName(Pose.View),
-        LUILibrary::IconText(EUIIcon::ChevronDown));
+    return FString(Pose.bPlane ? FStringView("2D Plane") : MEditorViewCamera::GetName(Pose.View));
 }
 
 FString LViewportNavigationLibrary::GetFlySpeedLabel(const FViewportData& Data)

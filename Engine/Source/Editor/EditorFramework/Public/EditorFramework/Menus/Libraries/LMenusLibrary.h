@@ -33,6 +33,15 @@ public: // Functions
         return Item;
     }
 
+    /** Makes an item that switches something on and off; the menu stays open, so that several can be switched in a row */
+    template <typename ActionType>
+    [[nodiscard]] static FMenuItem Switch(FStringView Label, ActionType InAction, bool bOn, FStringView Value = {}, FStringView Tooltip = {})
+    {
+        FMenuItem Item = Action(Label, InAction, bOn, true, Value, Tooltip);
+        Item.Pick = EMenuItemPick::Switch;
+        return Item;
+    }
+
     /** Show in Content Browser for Asset; unavailable with the reason on an error */
     [[nodiscard]] static FMenuItem BrowseToAsset(class IEditorContext& Editor, const TResult<FAssetId>& Asset);
 
@@ -56,6 +65,12 @@ public: // Functions
 
     /** The end of the submenu started last */
     [[nodiscard]] static FMenuItem SubmenuEnd();
+
+    /** The start of a fold named Label, with State at its right: a click shows or hides its items in the same menu */
+    [[nodiscard]] static FMenuItem FoldBegin(FStringView Label, FStringView State = {});
+
+    /** The end of the fold started last */
+    [[nodiscard]] static FMenuItem FoldEnd();
 
     /** A text field holding Value, with Hint, that reports typing as Action, one of the tool's actions */
     template <typename ActionType>

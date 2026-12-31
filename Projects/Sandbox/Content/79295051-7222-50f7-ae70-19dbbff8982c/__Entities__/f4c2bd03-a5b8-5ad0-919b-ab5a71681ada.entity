@@ -8,9 +8,9 @@ Parent = "f7ccd10c-cd34-5cec-8788-5f037fa0c099"
 Local.Location = [1500, -900, 0]
 
 [Components.TerrainModifier]
-Area = { Type = "Circle", Radius = 1400.0 }
+Area = { Type = "TerrainCircleArea", Radius = 1400.0 }
 Actions = [
-    { Type = "Raise", Height = 1900.0 },
+    { Type = "TerrainRaiseAction", Height = 1900.0 },
 ]
 Falloff = 2600.0
 Order = 1

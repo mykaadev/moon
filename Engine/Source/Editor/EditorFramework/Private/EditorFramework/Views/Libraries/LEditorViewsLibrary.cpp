@@ -7,6 +7,7 @@
 #include "World/Components/CCameraComponent.h"
 #include "World/Components/CSkyLightComponent.h"
 #include "World/Objects/MWorld.h"
+#include "World/Types/FScenePlane.h"
 
 // The light a scene with no lights of its own gets: a sun at noon from the side, and a clear sky
 static constexpr FVector DefaultSunDirection = FVector(-0.45f, -0.3f, -0.84f);
@@ -17,6 +18,7 @@ FRenderFrame LEditorViewsLibrary::MakeFrame(MWorld& World, const MEditorViewCame
 {
     FRenderFrame Frame;
     Frame.bScene = true;
+    Frame.Plane = FScenePlane::Of(World);
     FSceneView& Scene = Frame.Scene;
     Scene.Eye = View.GetPose().GetEye();
     Scene.Rotation = View.GetPose().GetRotation();
@@ -24,10 +26,11 @@ FRenderFrame LEditorViewsLibrary::MakeFrame(MWorld& World, const MEditorViewCame
     Scene.FieldOfView = View.GetFieldOfView();
     Scene.ViewSize = LMathLibrary::Max(LMathLibrary::Min(PictureSize.X, PictureSize.Y), 1.0f) / LMathLibrary::Max(View.GetPose().PixelsPerCentimeter, 1.0e-6f);
     Scene.NearClip = 2.0f;
-    LRenderViewsLibrary::SetMode(Mode, Scene);
+    Scene.Look = Mode.Look;
+    World.GetViews().Add(Scene.GetWorldView());
 
     // A view that draws no light, such as Unlit, needs no point or spot light
-    Frame.bLocalLights = LRenderViewsLibrary::HasSceneLight(Mode.Output);
+    Frame.bLocalLights = Mode.Look.HasSceneLight();
 
     // The exposure of the scene's camera, the active one with the highest priority, else automatic
     const CCameraComponent* SceneCamera = nullptr;
@@ -53,13 +56,12 @@ FRenderFrame LEditorViewsLibrary::MakeFrame(MWorld& World, const MEditorViewCame
     }
 
     // The scene's lights, or a sun and a sky, so a new scene is never black
-    const LRenderFramesLibrary::FFoundLights Found = LRenderFramesLibrary::AddLights(World, Scene);
-    if (!Found.bAny)
+    Frame.Found = LRenderFramesLibrary::AddLights(World, Scene);
+    if (!Frame.Found.bAny)
     {
         SetDefaultLight(Scene);
     }
-    Frame.bSeveralSuns = Found.SunCount > 1;
-    Frame.bSeveralSkies = Found.SkyCount > 1;
+    LRenderFramesLibrary::AddFlatFog(Frame);
     return Frame;
 }
 

@@ -98,7 +98,7 @@ void LEditorSessionsLibrary::Show(MEditor& Editor, const FEditorSession& Session
             Entities.Add(Entity);
         }
     }
-    Editor.SelectMany(Entities);
+    Editor.GetSelected().SelectMany(Entities);
     Editor.GetTool<MViewportTool>().ReadViews(Session.Views);
     LLogLibrary::Info(LogEditorSessions, "Restored the session: {}, {} open, {} selected.",
         Editor.GetSceneDocument().GetName(),

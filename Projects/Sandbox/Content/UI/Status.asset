@@ -15,36 +15,31 @@ Size = [320.0, 120.0]
 
 [[Node]]
 Name = "Title"
-Type = "Text"
 Parent = "Box"
 Style = "Title"
-Text = "{Title}"
+What = { Type = "TextContent", Text = "{Title}" }
 Offset = [16.0, 12.0]
 
 [[Node]]
 Name = "Health"
-Type = "Bar"
 Parent = "Box"
 Style = "Bar"
+What = { Type = "BarContent", Value = "Health" }
 Anchor = "Bottom"
 Offset = [0.0, 20.0]
 Size = [288.0, 14.0]
-Value = "Health"
 
 [[Node]]
 Name = "Speed"
-Type = "Custom"
-Class = "SandboxDial"
+What = { Type = "SandboxDialContent", Value = "Speed" }
 Anchor = "BottomRight"
 Offset = [24.0, 24.0]
 Size = [140.0, 140.0]
-Values = { Value = "Speed" }
 
 [[Node]]
 Name = "Hint"
-Type = "Text"
 Style = "Small"
-Text = "Field of view {Camera.FieldOfView}"
+What = { Type = "TextContent", Text = "Field of view {Camera.FieldOfView}" }
 Anchor = "Bottom"
 Offset = [0.0, 30.0]
 Visible = "HasHint"

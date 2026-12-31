@@ -7,6 +7,7 @@
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "Terrain/Components/CTerrainComponent.h"
 #include "Terrain/Libraries/LTerrainBrushesLibrary.h"
+#include "Terrain/Libraries/LTerrainOutlinesLibrary.h"
 #include "Terrain/Libraries/LTerrainSurfaceLibrary.h"
 #include "Terrain/Subsystems/STerrainSubsystem.h"
 #include "TerrainEditor/TerrainPanel/Libraries/LTerrainStrokesLibrary.h"
@@ -55,28 +56,9 @@ void MTerrainTool::Update()
     }
 }
 
-bool MTerrainTool::FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const
-{
-    // Around the lines that show it, as far as they go
-    TArray<FDebugShape> Lines;
-    LTerrainPiecesLibrary::AddOutlines(Entity, FColor::White(), Lines);
-    if (Lines.IsEmpty())
-    {
-        return false;
-    }
-    OutMin = Lines[0].From;
-    OutMax = Lines[0].From;
-    for (const FDebugShape& Line : Lines)
-    {
-        OutMin = FVector::Min(OutMin, FVector::Min(Line.From, Line.To));
-        OutMax = FVector::Max(OutMax, FVector::Max(Line.From, Line.To));
-    }
-    return true;
-}
-
 FEntity MTerrainTool::FindPainted() const
 {
-    FEntity Terrain = LTerrainPiecesLibrary::FindTerrain(Editor.GetSelection());
+    FEntity Terrain = LTerrainOutlinesLibrary::FindTerrain(Editor.GetSelection());
     int32 Count = 0;
     FEntity Only;
     Editor.GetShownWorld().Each<CTerrainComponent>([&Count, &Only](FEntity Entity, const CTerrainComponent&)
@@ -335,7 +317,7 @@ TResult<FCommandResult> MTerrainTool::AddPiece(const FCommandArguments& Argument
     {
         const TResult<FEntity> Named = LWorldCommandsLibrary::FindEntity(Editor.GetShownWorld(), *Reference);
         ENGINE_RETURN_IF_ERROR(Named);
-        Terrain = LTerrainPiecesLibrary::FindTerrain(*Named);
+        Terrain = LTerrainOutlinesLibrary::FindTerrain(*Named);
     }
     if (!Terrain.IsValid())
     {

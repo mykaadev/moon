@@ -1,0 +1,45 @@
+[Object]
+Id = "6210d856-05e9-46bf-a4c0-0fb5a988eaaa"
+Name = "Pond"
+Format = 1
+Folder = "Water"
+
+[Components.Transform]
+Local.Location = [-10.0, 120.0, 0.0]
+
+[Components.Spline]
+bClosed = true
+
+[[Components.Spline.Points]]
+Location = [0.0, 270.0, 0.0]
+
+[[Components.Spline.Points]]
+Location = [117.9, 229.6, 0.0]
+
+[[Components.Spline.Points]]
+Location = [194.2, 45.6, 0.0]
+
+[[Components.Spline.Points]]
+Location = [190.9, -121.1, 0.0]
+
+[[Components.Spline.Points]]
+Location = [60.1, -267.6, 0.0]
+
+[[Components.Spline.Points]]
+Location = [-72.5, -276.2, 0.0]
+
+[[Components.Spline.Points]]
+Location = [-180.4, -124.5, 0.0]
+
+[[Components.Spline.Points]]
+Location = [-174.2, 43.7, 0.0]
+
+[[Components.Spline.Points]]
+Location = [-143.0, 226.6, 0.0]
+
+[Components.Water]
+Color = "#1C5F6CFF"
+Look.Clearness = 50.0
+Look.WaveHeight = 9.0
+Look.WaveLength = 110.0
+Look.Foam = 14.0

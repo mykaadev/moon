@@ -5,6 +5,8 @@
 
 #include <doctest/doctest.h>
 
+#if !ENGINE_BUILD_SHIPPING
+
 // Two programs that share a folder of live files, and nothing with the programs of the person
 class MInsightsLinkTest final
 {
@@ -86,3 +88,4 @@ TEST_CASE("The Insights program lists a program, whether that one shows Insights
         CHECK_FALSE(Test.Editor.bPublishing);
     }
 }
+#endif

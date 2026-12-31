@@ -1,7 +1,6 @@
 #include "GameUI/Libraries/LWidgetPathsLibrary.h"
 
 #include "Core/Strings/Libraries/LTextFormatLibrary.h"
-#include "GameUI/Widgets/WWidget.h"
 #include "World/Components/CNameComponent.h"
 #include "World/Libraries/LEntityPropertiesLibrary.h"
 #include "World/Objects/MWorld.h"
@@ -15,23 +14,23 @@ TArray<FWidgetBindingName> LWidgetPathsLibrary::GetNames(const FWidgetTree& Tree
     TArray<FWidgetBindingName> Names;
     for (const FWidgetNode& Node : Tree.Nodes)
     {
-        for (const FString& Name : LTextFormatLibrary::GetPlaceholders(Node.Text))
+        const FString* const Words = Node.FindText();
+        for (const FString& Name : Words != nullptr ? LTextFormatLibrary::GetPlaceholders(*Words) : TArray<FString>())
         {
             AddName(Names, Name, EWidgetBinding::Text);
         }
-        AddName(Names, Node.Value, EWidgetBinding::Number);
-        AddName(Names, Node.Visible.StartsWith("!") ? FStringView(Node.Visible).Mid(1) : FStringView(Node.Visible), EWidgetBinding::Flag);
-        AddName(Names, Node.Color, EWidgetBinding::Color);
-        AddName(Names, Node.Follow, EWidgetBinding::Point);
-        if (Node.Object.Widget != nullptr)
+        if (Node.What.IsSet())
         {
             TArray<FWidgetBindingName> Own;
-            Node.Object.Widget->AddNames(Own);
+            Node.What.Get()->AddNames(Own);
             for (const FWidgetBindingName& Name : Own)
             {
                 AddName(Names, Name.Name, Name.Type);
             }
         }
+        AddName(Names, Node.Visible.StartsWith("!") ? FStringView(Node.Visible).Mid(1) : FStringView(Node.Visible), EWidgetBinding::Flag);
+        AddName(Names, Node.Color, EWidgetBinding::Color);
+        AddName(Names, Node.Follow, EWidgetBinding::Point);
     }
     return Names;
 }
@@ -107,6 +106,10 @@ TResult<void> LWidgetPathsLibrary::CheckType(const FWidgetSource& Source, EWidge
         return bNumber || Held == EPropertyType::Bool ? TResult<void>() : MakeError("{} is not true or false.", Name);
     case EWidgetBinding::Color:
         return Held == EPropertyType::Color ? TResult<void>() : MakeError("{} is not a color.", Name);
+    case EWidgetBinding::Image:
+        return Held == EPropertyType::AssetId ? TResult<void>() : MakeError("{} is not an asset.", Name);
+    case EWidgetBinding::List:
+        return Held == EPropertyType::List ? TResult<void>() : MakeError("{} is not a list.", Name);
     case EWidgetBinding::Point:
         break;
     }
@@ -123,35 +126,37 @@ void LWidgetPathsLibrary::AddValues(TArray<FWidgetPath>& Paths, MWorld& World, F
             continue;
         }
         const FString& Name = Path.Binding.Name;
+        const FEntityProperty& Property = Path.Value.Property;
         switch (Path.Binding.Type)
         {
         case EWidgetBinding::Text:
-            if (!Bindings.Texts.Contains(Name) && !Bindings.LocalizedTexts.Contains(Name))
+            if (Property.Number != IndexNone)
             {
-                AddText(Path, Value, Bindings);
+                Bindings.Texts.Add(Name, ReadText(EPropertyType::Float, Value));
+            }
+            else
+            {
+                AddText(Name, *Property.Steps.Last(), Value, Bindings);
             }
             break;
         case EWidgetBinding::Number:
         {
             const void* const Whole = Path.Whole.Property.Type != nullptr ? FindValue(Path.Whole, World) : nullptr;
             const float Divisor = Whole != nullptr ? LEntityPropertiesLibrary::ReadNumber(Path.Whole.Property, Whole) : 1.0f;
-            if (!Bindings.Numbers.Contains(Name))
-            {
-                Bindings.Numbers.Add(Name, Divisor != 0.0f ? LEntityPropertiesLibrary::ReadNumber(Path.Value.Property, Value) / Divisor : 0.0f);
-            }
+            Bindings.Numbers.Add(Name, Divisor != 0.0f ? LEntityPropertiesLibrary::ReadNumber(Property, Value) / Divisor : 0.0f);
             break;
         }
         case EWidgetBinding::Flag:
-            if (!Bindings.Flags.Contains(Name))
-            {
-                Bindings.Flags.Add(Name, LEntityPropertiesLibrary::ReadNumber(Path.Value.Property, Value) > 0.0f);
-            }
+            Bindings.Flags.Add(Name, LEntityPropertiesLibrary::ReadNumber(Property, Value) > 0.0f);
             break;
         case EWidgetBinding::Color:
-            if (!Bindings.Colors.Contains(Name))
-            {
-                Bindings.Colors.Add(Name, *static_cast<const FColor*>(Value));
-            }
+            Bindings.Colors.Add(Name, *static_cast<const FColor*>(Value));
+            break;
+        case EWidgetBinding::Image:
+            Bindings.Images.Add(Name, *static_cast<const FAssetId*>(Value));
+            break;
+        case EWidgetBinding::List:
+            AddList(Name, *Property.Steps.Last(), Value, Bindings);
             break;
         case EWidgetBinding::Point:
             break;
@@ -159,16 +164,67 @@ void LWidgetPathsLibrary::AddValues(TArray<FWidgetPath>& Paths, MWorld& World, F
     }
 }
 
-void LWidgetPathsLibrary::AddText(const FWidgetPath& Path, const void* Value, FWidgetBindings& Bindings)
+void LWidgetPathsLibrary::AddText(FStringView Name, const FPropertyInfo& Property, const void* Value, FWidgetBindings& Bindings)
 {
-    const FPropertyInfo& Property = *Path.Value.Property.Steps.Last();
     if (Property.LocalizedCategory.IsEmpty())
     {
-        Bindings.Texts.Add(Path.Binding.Name, ReadText(Path.Value, Value));
+        Bindings.Texts.Add(FString(Name), ReadText(Property.Type, Value));
     }
     else
     {
-        Bindings.LocalizedTexts.Add(Path.Binding.Name, FText::FromSource(*static_cast<const FString*>(Value), Property.LocalizedCategory));
+        Bindings.LocalizedTexts.Add(FString(Name), FText::FromSource(*static_cast<const FString*>(Value), Property.LocalizedCategory));
+    }
+}
+
+void LWidgetPathsLibrary::AddList(FStringView Name, const FPropertyInfo& Property, const void* Value, FWidgetBindings& Bindings)
+{
+    // The functions of a list take one that can change, and these only read it
+    void* const List = const_cast<void*>(Value);
+    TArray<FWidgetBindings> Items;
+    Items.SetNum(Property.List->GetNum(List));
+    for (int32 Index = 0; Index < Items.Num(); ++Index)
+    {
+        const FPropertyInfo& Element = Property.List->Element;
+        AddAll(Element.Type == EPropertyType::Struct ? "" : "Value", Element, Property.List->GetElement(List, Index), Items[Index]);
+    }
+    Bindings.Lists.Add(FString(Name), MoveTemp(Items));
+}
+
+void LWidgetPathsLibrary::AddAll(FStringView Name, const FPropertyInfo& Property, const void* Value, FWidgetBindings& Bindings)
+{
+    switch (Property.Type)
+    {
+    case EPropertyType::Bool:
+        Bindings.Flags.Add(FString(Name), *static_cast<const bool*>(Value));
+        break;
+    case EPropertyType::Int32:
+        Bindings.Numbers.Add(FString(Name), static_cast<float>(*static_cast<const int32*>(Value)));
+        AddText(Name, Property, Value, Bindings);
+        break;
+    case EPropertyType::Float:
+        Bindings.Numbers.Add(FString(Name), *static_cast<const float*>(Value));
+        AddText(Name, Property, Value, Bindings);
+        break;
+    case EPropertyType::String:
+        AddText(Name, Property, Value, Bindings);
+        break;
+    case EPropertyType::Color:
+        Bindings.Colors.Add(FString(Name), *static_cast<const FColor*>(Value));
+        break;
+    case EPropertyType::AssetId:
+        Bindings.Images.Add(FString(Name), *static_cast<const FAssetId*>(Value));
+        break;
+    case EPropertyType::List:
+        AddList(Name, Property, Value, Bindings);
+        break;
+    case EPropertyType::Struct:
+        for (const FPropertyInfo& Part : Property.Struct->Properties)
+        {
+            AddAll(Name.IsEmpty() ? Part.Name : FString::Format("{}.{}", Name, Part.Name), Part, Part.GetAddress(const_cast<void*>(Value)), Bindings);
+        }
+        break;
+    default:
+        break;
     }
 }
 
@@ -196,9 +252,9 @@ const void* LWidgetPathsLibrary::FindValue(FWidgetSource& Source, MWorld& World)
     return Value;
 }
 
-FString LWidgetPathsLibrary::ReadText(const FWidgetSource& Source, const void* Value)
+FString LWidgetPathsLibrary::ReadText(EPropertyType Type, const void* Value)
 {
-    switch (Source.Property.GetType())
+    switch (Type)
     {
     case EPropertyType::Int32:  return FString::Format("{}", *static_cast<const int32*>(Value));
     case EPropertyType::Float:  return FString::Format("{:.0f}", *static_cast<const float*>(Value));

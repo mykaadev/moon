@@ -88,7 +88,7 @@ All of this is one undo step. The command that makes the entity has a step of it
 
 ## Pieces lie on top
 
-<!-- stop {"id": "terrain-above", "file": "Engine/Source/Features/Terrain/Private/Terrain/Objects/MTerrainModifiers.cpp", "from": "    FTerrainSculpt Made = bSame ? *Result : From;", "to": "    Ground.Sculpt = Result;", "mark": ["Made.Tiles[Index] = From.Tiles[Index];", "if (Covered[Index] != 0)", "MakeTile(Ground, From, Work[Index], Made);", "Jobs->ParallelFor("], "checked": "5516f9d67372"} -->
+<!-- stop {"id": "terrain-above", "file": "Engine/Source/Features/Terrain/Private/Terrain/Objects/MTerrainModifiers.cpp", "from": "    FTerrainSculpt Made = bSame ? *Result : From;", "to": "    Ground.Sculpt = Result;", "mark": ["Made.Tiles[Index] = From.Tiles[Index];", "if (Covered[Index] != 0)", "MakeTile(Ground, From, bPainted, Work[Index], Made);", "MJobSystem::RunEach("], "checked": "67f3c874c05a"} -->
 
 From is what the brushes made, and it never changes here. The result begins as the last result, and only the tiles that are out of date go back to what the brushes made. Those under a piece are then made again, on workers.
 
@@ -122,6 +122,6 @@ For your own button, make an editor module with `"Terrain"` and `"TerrainEditor"
 
 If no action does what you want, write one. This is all of Terrace, which cuts slopes into steps. An action gets a small patch of samples and moves them. Shares says how much the piece works on each sample, and fades out at the edge.
 
-Derive a struct from FTerrainAction, mark its values with MPROPERTY, and register it for that kind with `Kinds.Register<FTerrainAction, FMyAction>("MyAction")`. Do it in the module of your game, not in an editor module, because the game makes the ground too. [A type in the menu](31-EditingAnyValue.md#your-own-type-in-the-menu) shows the call. Apply runs on workers, so it must only read its own values and write the patch. If it looks at the samples around each one, return how many samples far in GetReach, or the tiles do not fit together.
+Derive a struct from FTerrainAction, and mark its values with MPROPERTY. The build finds it and puts it into the menu. Do it in the module of your game, not in an editor module, because the game makes the ground too. [A type in the menu](31-EditingAnyValue.md#your-own-type-in-the-menu) tells more. Apply runs on workers, so it must only read its own values and write the patch. If it looks at the samples around each one, return how many samples far in GetReach, or the tiles do not fit together.
 
 [`Engine/Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp`](../../Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp)

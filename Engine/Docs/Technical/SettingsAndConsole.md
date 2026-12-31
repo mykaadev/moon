@@ -91,6 +91,7 @@ These settings of the engine are made for the options of a game. Change them wit
 | `r.AntiAliasing`, `r.FastClouds` | Smooth edges, and simpler clouds for slower computers |
 | `audio.Volume` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | The volume of one type of sound |
+| `audio.Headphones` | On for a player with headphones. Sounds then come from around the head, not from two speakers |
 | `text.Language` | The language. See [Let the player pick a language](Localization.md#let-the-player-pick-a-language) |
 
 ```cpp
@@ -202,36 +203,39 @@ A single setting with `bPreference` set to true is a person's own choice, such a
 Register a command when the game starts, and remove it when the game stops. The editor starts and stops your game each time that you play, and two commands cannot have the same name.
 
 ```cpp
-#include "Application/Console/Objects/MConsole.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 
 void MMyGame::OnStart(MApplication& Application)
 {
-    FConsoleCommandDesc GiveOre;
-    GiveOre.Name = "give ore";
-    GiveOre.Arguments = "<count>";
-    GiveOre.Description = "Put ore in the hold of the ship";
+    FCommandDesc GiveOre("give ore", "Give Ore");
+    GiveOre.Category = "My Game";
+    GiveOre.Description = "Puts ore in the hold of the ship.";
+    GiveOre.Inputs = {FCommandInput::MakeRequired("count", "number", "How much ore")};
     GiveOre.bCheat = true;
-    GiveOre.Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+    GiveOre.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const TOptional<int32> Count = Arguments.IsEmpty() ? TOptional<int32>() : Arguments[0].ToInt32();
+        const TOptional<int32> Count = Arguments.GetArgument("count").ToInt32();
         if (!Count.IsSet())
         {
-            Console.Print("give ore needs a number, such as give ore 5.", EConsoleTone::Error);
-            return;
+            return MakeError("The ore is a whole number, such as give ore 5.");
         }
         AddOre(*Count);
-        Console.Print("Done.", EConsoleTone::Success);
+        return FCommandResult("Done.");
     };
-    Application.GetConsole().RegisterCommand(MoveTemp(GiveOre));
+    Application.GetRegistries().GetRegistry<MCommandRegistry>().Register(MoveTemp(GiveOre));
 }
 
 void MMyGame::OnShutdown(MApplication& Application)
 {
-    Application.GetConsole().UnregisterCommand("give ore");
+    Application.GetRegistries().GetRegistry<MCommandRegistry>().Unregister("give ore");
 }
 ```
 
-A name can have more than one word. `Arguments` contains the words after the name. A Shipping build does not run a command with `bCheat`.
+- The id can have more than one word. Type `give ore 5`: the first input needs no name. Type `give ore --count=5` to name it.
+- The engine checks the inputs before your function runs: a required one must be there, and a `number` must be a number.
+- Return an error when the command fails. The console shows it in red.
+- A Shipping build does not run a command with `bCheat`.
+- Your command also shows in the command bar, and an [AI program](../Toolkit/AIAssistants.md) can find and run it.
 
 ## Add your own command-line argument
 
@@ -275,7 +279,7 @@ if (Settings.IsError())
 | `r.VSync` | `true` | Wait for the display between frames |
 | `r.DetailError` | `1` | How far a mesh may stray from its full shape, in pixels. `0` draws every triangle. See [Selene](Selene.md) |
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
-| `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole |
+| `r.MostClusters` | `16777216` | The most clusters that one view may keep room for, its shadows included. The room grows when meshes need it. Those that do not fit draw whole |
 | `r.VisibilityBuffer` | `true` | Work out the light of each pixel once, after all meshes are drawn. See [Inside the Renderer](Renderer.md#how-a-pixel-gets-its-light) |
 | `r.ShadowCache` | `true` | Keep shadows from frame to frame |
 | `r.AntiAliasing` | `true` | [Smooth the edges](AntiAliasing.md) of 3D views with perspective |
@@ -285,6 +289,9 @@ if (Settings.IsError())
 | `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
 | `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | `1` | The volume of one type of sound |
+| `audio.Headphones` | `false` | Sounds come from around the head, for a player with headphones |
+| `audio.MostVoices` | `64` | How many sounds are heard at once. Of more, the quietest go on without being heard |
+| `audio.Rays` | `40` | How many lines a frame looks for walls with. More follow quick changes sooner, and cost more |
 | `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start |
 | `text.Language` | empty | The language that players see, such as `fr`. Empty is the language of the system. See [Localization](Localization.md#settings) |
 | `text.SourceLanguage` | `en` | The language that the texts of the project are written in |
@@ -323,6 +330,7 @@ Each area is a settings struct of the module that owns it: `FWindowSettings`, `F
 | `-ExitAfterFrames=60` | Stop after this number of frames |
 | `-Screenshot=File.png` | Save the last frame. Needs `-ExitAfterFrames` |
 | `-Offscreen` | Run without a window |
+| `-NoSound` | Run without sound. The game works the same, but you hear nothing |
 | `-Size=1920x1080` | Open the window with this width and height, and do not follow the `window` settings |
 | `-Benchmark=30` | Measure the game for this number of seconds. Without a number, 30. Refer to [Profiling](Profiling.md) |
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file. Needs `-Benchmark` |

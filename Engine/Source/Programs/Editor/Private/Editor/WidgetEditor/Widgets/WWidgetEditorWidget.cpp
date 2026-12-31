@@ -34,14 +34,6 @@ WWidgetEditorWidget::WWidgetEditorWidget(MEditor& InEditor, FWidgetEditorData& I
 
 void WWidgetEditorWidget::Draw(FVector2 Size)
 {
-    LWidgetEditorLibrary::Refresh(Data, Editor);
-    if (!Data.Screen.IsValid())
-    {
-        LUILibrary::BeginRegion("WidgetEditor.Problem", Size);
-        LUILibrary::TextWrapped(FString::Format("The file cannot be read. {}", Data.Problem), EUITone::Error);
-        LUILibrary::EndRegion();
-        return;
-    }
     const float Left = LMathLibrary::Round(LMathLibrary::Min(LUILibrary::Scaled(ListWidth), Size.X * 0.4f));
     const float Top = LMathLibrary::Round(Size.Y * ListShare);
     LUILibrary::BeginGroup();
@@ -64,7 +56,7 @@ void WWidgetEditorWidget::DrawList(FVector2 Size)
     {
         OpenMenu = AddMenuId;
     }
-    LUILibrary::Tooltip("Adds a widget, inside the chosen panel");
+    LUILibrary::Tooltip("Adds a widget, inside the chosen panel or list");
     static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Name"), FUIColumn::Fixed("Type", 76.0f)};
     const int32 Count = Data.Screen->GetTree().Nodes.Num();
     if (Count == 0)
@@ -86,7 +78,7 @@ void WWidgetEditorWidget::DrawList(FVector2 Size)
 void WWidgetEditorWidget::DrawRow(int32 Index)
 {
     const FWidgetNode& Node = Data.Screen->GetTree().Nodes[Index];
-    const FString Type = Node.Type == EWidgetType::Custom ? Node.Class : FString(LReflectionLibrary::GetEnum<EWidgetType>().Names[static_cast<int32>(Node.Type)]);
+    const FString Type = Node.What.IsSet() ? Node.What.GetStruct()->DisplayName : FString("Unknown");
     const float Indent = static_cast<float>(LWidgetTreesLibrary::GetDepth(Data.Screen->GetTree(), Index)) * 14.0f;
     LUILibrary::TableRow();
     LUILibrary::TableColumn();
@@ -108,7 +100,7 @@ void WWidgetEditorWidget::DrawRow(int32 Index)
     const FUIDrop Drop = LUILibrary::GetDrop(WidgetDrag);
     LUILibrary::IndentGuides(static_cast<int32>(Indent / 14.0f), 14.0f);
     LUILibrary::Indent(Indent);
-    LUILibrary::Icon(LWidgetEditorLibrary::GetIcon(Node.Type), EUITone::Muted);
+    LUILibrary::Icon(Node.What.IsSet() ? Node.What.Get()->GetIcon() : FUIIcon(EUIIcon::TriangleAlert), EUITone::Muted);
     LUILibrary::SameLine(6.0f);
     LUILibrary::Text(Node.Name);
     LUILibrary::Unindent(Indent);
@@ -175,6 +167,20 @@ void WWidgetEditorWidget::DrawPreviewValue(const FWidgetPreviewView& Name)
         }
         break;
     }
+    case EWidgetBinding::List:
+    {
+        TArray<FWidgetBindings>& Items = Data.Preview.Lists.FindOrAdd(Text);
+        float Count = static_cast<float>(Items.Num());
+        if (LUILibrary::SliderFloat(Id, Count, 0.0f, 20.0f, 0))
+        {
+            Items.SetNum(LMathLibrary::RoundToInt(Count));
+        }
+        LUILibrary::Tooltip("How many items the list has in the preview only.");
+        break;
+    }
+    case EWidgetBinding::Image:
+        LUILibrary::Text("the image of the widget", EUITone::Faint);
+        break;
     case EWidgetBinding::Point:
         LUILibrary::Text("the middle", EUITone::Faint);
         break;
@@ -240,20 +246,18 @@ void WWidgetEditorWidget::DrawPicture(FVector2 Resolution)
 
 void WWidgetEditorWidget::DrawSelection(const WUICanvasWidget& Picture) const
 {
-    const TArray<FWidgetRect>& Rects = Data.Screen->GetRects();
     const TArray<FWidgetNode>& Nodes = Data.Screen->GetTree().Nodes;
-    if (!Nodes.IsValidIndex(Data.Selected) || !Rects.IsValidIndex(Data.Selected))
+    const FWidgetPlace* const Place = LWidgetEditorLibrary::FindSelectedPlace(Data);
+    if (!Nodes.IsValidIndex(Data.Selected) || Place == nullptr)
     {
         return;
     }
     const FUIColors& Colors = LUILibrary::GetStyle().Colors;
     const FWidgetNode& Node = Nodes[Data.Selected];
-    const FWidgetRect& Rect = Rects[Data.Selected];
-    FWidgetRect Parent;
-    Parent.Size = Picture.GetSize();
-    if (Rects.IsValidIndex(Node.ParentIndex))
+    const FWidgetRect& Rect = Place->Rect;
+    const FWidgetRect& Parent = Place->Around;
+    if (Place->Parent != IndexNone)
     {
-        Parent = Rects[Node.ParentIndex];
         Picture.StrokeRect(Parent.Position, Parent.Position + Parent.Size, Colors.TextFaint);
     }
     Picture.StrokeRect(Rect.Position, Rect.Position + Rect.Size, Colors.Accent, LUILibrary::Scaled(1.5f));
@@ -281,9 +285,10 @@ void WWidgetEditorWidget::HandleMouse(const WUICanvasWidget& Canvas, FVector2 Co
     {
         // The handle of the chosen widget is over every widget
         const FWidgetNode* const Chosen = LWidgetEditorLibrary::FindSelected(Data);
-        const FVector2 Handle = Chosen != nullptr ? LWidgetEditorLibrary::GetHandle(Data.Screen->GetRects()[Data.Selected], Chosen->Anchor) : FVector2();
+        const FWidgetPlace* const Place = LWidgetEditorLibrary::FindSelectedPlace(Data);
+        const FVector2 Handle = Place != nullptr ? LWidgetEditorLibrary::GetHandle(Place->Rect, Chosen->Anchor) : FVector2();
         const float Reach = LUILibrary::Scaled(HandleHalf * 1.5f);
-        const bool bHandle = Chosen != nullptr && Chosen->Anchor != EWidgetAnchor::Fill && LMathLibrary::Abs(Data.Press->X - Handle.X) <= Reach
+        const bool bHandle = Place != nullptr && Chosen->Anchor != EWidgetAnchor::Fill && LMathLibrary::Abs(Data.Press->X - Handle.X) <= Reach
             && LMathLibrary::Abs(Data.Press->Y - Handle.Y) <= Reach;
         if (!bHandle)
         {
@@ -370,7 +375,7 @@ void WWidgetEditorWidget::DrawMenus()
     };
     if (LUILibrary::BeginPopupMenu(AddMenuId))
     {
-        const TArray<FMenuItem> Items = LWidgetEditorLibrary::BuildAddMenu(Editor);
+        const TArray<FMenuItem> Items = LWidgetEditorLibrary::BuildAddMenu();
         WMenuListWidget::DrawAndRun(Items, Run);
         LUILibrary::EndPopupMenu();
     }

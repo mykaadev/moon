@@ -6,6 +6,7 @@
 #include "World/Objects/MWorld.h"
 #include "World/Types/FComponentPart.h"
 #include "World/Types/FComponentType.h"
+#include "World/Types/FEntityProperty.h"
 #include "World/Types/FSubsystemType.h"
 
 class MAssetTypeRegistry;
@@ -54,10 +55,10 @@ public: // Functions
             Type.Remove = &RemoveFrom<ComponentType>;
             Type.ConnectAdded = &MWorld::ConnectAdded<ComponentType>;
         }
-        Types.Add(Type);
+        AddType(Type);
     }
 
-    /** Adds world subsystem SubsystemType, made in new worlds at once or with its first component */
+    /** Adds world subsystem SubsystemType, made in new worlds at once or with its first component; the last call for a type decides its place */
     template <typename SubsystemType>
     void RegisterSubsystem(FSubsystemType Type)
     {
@@ -71,14 +72,10 @@ public: // Functions
             return MakeUnique<SubsystemType>();
         };
         Type.Key = &SubsystemTypeKey<SubsystemType>;
-        Type.Index = SubsystemTypes.Num();
-        if (FindSubsystemType(Type.Key) == nullptr)
-        {
-            SubsystemTypes.Add(MoveTemp(Type));
-        }
+        PlaceSubsystemType(MoveTemp(Type));
     }
 
-    /** The registered subsystems, in the order they were registered and run in their group */
+    /** The registered subsystems, in the order they start and run in their group */
     [[nodiscard]] const TArray<FSubsystemType>& GetSubsystemTypes() const { return SubsystemTypes; }
 
     /** The registered subsystem whose type key is Key, or null */
@@ -130,6 +127,16 @@ public: // Functions
         }
     }
 
+    /** Calls the RegisterSubsystem of SubsystemType, when it has one; the build calls this for each subsystem a module's headers define */
+    template <typename SubsystemType>
+    void RegisterFoundSubsystem()
+    {
+        if constexpr (requires(MComponentRegistry& Registry) { SubsystemType::RegisterSubsystem(Registry); })
+        {
+            SubsystemType::RegisterSubsystem(*this);
+        }
+    }
+
     /** Adds a struct of settings that each scene holds once */
     template <typename SettingsType>
     void RegisterSceneSettings()
@@ -159,6 +166,10 @@ public: // Functions
     /** The type of the part that Name names, or null; and its place among the entity's of that type, such as 1 for "Spinner-2" */
     [[nodiscard]] const FComponentType* FindPartType(FStringView Name, int32& OutIndex) const;
 
+    /** What Path names on every entity with that component, as LEntityPropertiesLibrary::Parse finds it. It is kept, so to ask again is fast.
+     *  Any thread may ask, but not while types are registered */
+    [[nodiscard]] TResult<const FEntityProperty*> FindProperty(FStringView Path) const;
+
     /** The registered components of Entity in registration order, then its behaviors */
     [[nodiscard]] TArray<FComponentPart> GetParts(FEntity Entity) const;
 
@@ -170,6 +181,12 @@ public: // Functions
 
     /** Removes Part from Entity */
     static void RemovePart(FEntity Entity, const FComponentPart& Part);
+
+    /** The types of the parts of Entity but its name, in the order of GetParts, for AddCopies */
+    [[nodiscard]] TArray<const FComponentType*> GetPartTypes(FEntity Entity) const;
+
+    /** Gives To, an entity without parts, a copy of the parts of From, whose types PartTypes are. References to an id in Ids follow it; null for none */
+    static void AddCopies(TArrayView<const FComponentType* const> PartTypes, FEntity From, FEntity To, const TMap<FEntityId, FEntityId>* Ids);
 
     /** Copies each registered part of From to To except the name, remapping references */
     void CopyParts(FEntity From, FEntity To, const TMap<FEntityId, FEntityId>& Ids) const;
@@ -202,6 +219,12 @@ public: // Functions
     void Validate(const MRegistries& AllRegistries) const override;
 
 private:
+    /** Adds Type, and the names that find it */
+    void AddType(const FComponentType& Type);
+
+    /** The part that Object is: a component of Type, or its behavior at Index */
+    [[nodiscard]] static FComponentPart MakePart(const FComponentType& Type, void* Object, BBehavior* Behavior = nullptr, int32 Index = 0);
+
     /** Checks that Struct has another key than Taken, as files name a type by its key, without its namespace */
     void CheckKey(const FStructInfo& Struct, const FStructInfo& Taken) const
     {
@@ -219,9 +242,9 @@ private:
 
     /** Gives Entity the component with its default values */
     template <typename ComponentType>
-    static void AddTo(FEntity Entity)
+    static void* AddTo(FEntity Entity)
     {
-        Entity.AddComponent<ComponentType>(ComponentType{});
+        return &Entity.AddComponent<ComponentType>(ComponentType{});
     }
 
     /** Removes the component from Entity */
@@ -266,9 +289,9 @@ private:
 
     /** Gives Entity a behavior of BehaviorType with its default values, after its others */
     template <typename BehaviorType>
-    static void AddBehaviorTo(FEntity Entity)
+    static void* AddBehaviorTo(FEntity Entity)
     {
-        Entity.AddBehavior<BehaviorType>();
+        return &Entity.AddBehavior<BehaviorType>();
     }
 
     /** Removes Entity's behavior of exactly BehaviorType */
@@ -281,9 +304,22 @@ private:
         }
     }
 
+private: // Functions
+    /** Adds Type behind what it runs after and before what runs after it, in place of an earlier Type with its key */
+    void PlaceSubsystemType(FSubsystemType Type);
+
 private: // Variables
     /** The types, in the order they were registered */
     TArray<FComponentType> Types;
+
+    /** The place in Types of each type, by its name, its key and its name for people */
+    TMap<FString, int32> TypeNames;
+
+    /** The properties that were asked for, by their paths */
+    mutable TMap<FString, TUniquePtr<FEntityProperty>> Properties;
+
+    /** Guards Properties */
+    mutable MMutex PropertiesMutex;
 
     /** The world subsystems, in the order they were registered */
     TArray<FSubsystemType> SubsystemTypes;

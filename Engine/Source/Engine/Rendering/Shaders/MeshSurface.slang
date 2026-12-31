@@ -78,7 +78,9 @@ public struct FMeshConstants
     // The pixels that show materials made of nodes, and the graph whose shader runs, counted from 1; null without any
     public FGraphPixels* Graphs;
     public uint Graph;
-    uint Unused;
+
+    // 1 while only the glass is drawn that lies behind water, which comes over it
+    public uint BehindWater;
 };
 
 [[vk::push_constant]]
@@ -646,9 +648,11 @@ FDebugPixel MakeDebugPixel(
     const uint Shown = GetShownCluster(Source.Slot);
     FDebugPixel Pixel;
     Pixel.BaseColor = Surface.BaseColor;
+    Pixel.Normal = Surface.Normal;
     Pixel.Shade = 0.35 + 0.65 * saturate(dot(Surface.Normal, normalize(Draw.Scene.Eye - Input.WorldPosition)));
     Pixel.Draw = Section.Batch;
     Pixel.Instance = Instance.Id;
+    Pixel.Group = Mode == DebugSceneGroups ? Draw.Scene.SectionGroups[Input.Section] : 0;
     Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
     Pixel.bUploaded = Instance.UploadFrame == Draw.Frame;
     Pixel.bSecondPass = Source.bSecondPass;
@@ -687,7 +691,7 @@ public float4 GetDebugLight(FSurfacePoint Input, FSurfaceChange Change, FPixelSo
 // The same for a surface that is known already
 public float4 ShowSurface(FSurfacePoint Input, FSurfaceChange Change, FPixelSource Source, FSurface Surface)
 {
-    const uint Mode = Draw.Scene.ViewMode;
+    const uint Mode = Draw.Scene.ViewColor;
     if (Mode == DebugLighting)
     {
         // Every surface a fully rough middle gray that gives off nothing, so only the light differs
@@ -717,7 +721,7 @@ public uint GetFirstCorner(uint Slot, FSection Section, uint Triangle)
     FClusterWork* Work = Draw.Clusters;
     const bool bCluster = Work != nullptr && Slot >= Work.FirstVisible;
     const uint First =
-        bCluster ? Work.Draws[Slot - Work.FirstVisible].FirstIndex : Draw.Sources[Section.Batch].FirstIndex;
+        bCluster ? Work.Places[Slot - Work.FirstVisible].FirstIndex : Draw.Sources[Section.Batch].FirstIndex;
     return First + Triangle * 3;
 }
 
@@ -725,7 +729,7 @@ public uint GetFirstCorner(uint Slot, FSection Section, uint Triangle)
 public float GetStray(uint Slot)
 {
     FClusterWork* Work = Draw.Clusters;
-    return Work != nullptr && Slot >= Work.FirstVisible ? Work.Draws[Slot - Work.FirstVisible].Stray : 0.0;
+    return Work != nullptr && Slot >= Work.FirstVisible ? Work.Places[Slot - Work.FirstVisible].Stray : 0.0;
 }
 
 // The mip level that anisotropic filtering reads of Texture where its coordinate changes by these per pixel

@@ -3,7 +3,7 @@
 #include "Core/CoreMinimal.h"
 #include "Editor/HistoryPanel/Types/FHistoryData.h"
 
-// The History panel's logic: which transactions show their commands, and undo and redo
+// The logic of the History panel, which shows the history of the tab in front: which transactions show their commands, and undo and redo
 class LHistoryLibrary final
 {
 public: // Functions
@@ -29,4 +29,7 @@ public: // Functions
 
     /** Makes the change that was undone last again, through the commands */
     static void Redo(class MEditor& Editor);
+
+    /** Undoes or redoes, so that the transaction made at Time is the last one that counts */
+    static void GoTo(class MEditor& Editor, double Time);
 };

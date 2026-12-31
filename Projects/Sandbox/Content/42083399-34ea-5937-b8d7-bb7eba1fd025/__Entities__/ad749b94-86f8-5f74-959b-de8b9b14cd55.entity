@@ -1,0 +1,14 @@
+[Object]
+Id = "ad749b94-86f8-5f74-959b-de8b9b14cd55"
+Name = "Ground Left 6 0"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, -250.0, -150.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [100.0, 100.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

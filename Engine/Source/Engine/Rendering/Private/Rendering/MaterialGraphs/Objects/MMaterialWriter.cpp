@@ -1,7 +1,23 @@
 #include "Rendering/MaterialGraphs/Objects/MMaterialWriter.h"
 
+#include "Core/Strings/Libraries/LCharLibrary.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
+#include "Rendering/MaterialGraphs/Types/FMaterialPreviews.h"
 #include "Rendering/MaterialGraphs/Types/MaterialNodes.h"
+#include "World/Graphs/Types/GraphKindTypes.h"
+
+/** True for a name that shader code can use: letters, digits and underscores, with a letter first */
+static bool IsWord(FStringView Name)
+{
+    for (const char Letter : Name)
+    {
+        if (!LCharLibrary::IsAlphaNumeric(Letter) && Letter != '_')
+        {
+            return false;
+        }
+    }
+    return !Name.IsEmpty() && LCharLibrary::IsAlpha(Name[0]);
+}
 
 FMaterialCode MMaterialWriter::Write(const FMaterialGraph& Graph)
 {
@@ -16,6 +32,15 @@ MMaterialWriter::MMaterialWriter(const FMaterialGraph& InGraph)
     for (int32 Index = 0; Index < Graph.Nodes.Num(); ++Index)
     {
         NodesById.Add(Graph.Nodes[Index].Id, Index);
+        if (const FMaterialSetValueNode* const Named = dynamic_cast<const FMaterialSetValueNode*>(Graph.Nodes[Index].Value.Get()))
+        {
+            if (NodesByName.Contains(Named->Name))
+            {
+                Made.Problems.Emplace(Graph.Nodes[Index].Id, FString::Format("Another Set Value has the name '{}' too. Give one of them another name", Named->Name));
+                continue;
+            }
+            NodesByName.Add(Named->Name, Index);
+        }
     }
     for (int32 Index = 0; Index < Graph.Links.Num(); ++Index)
     {
@@ -25,7 +50,6 @@ MMaterialWriter::MMaterialWriter(const FMaterialGraph& InGraph)
 
 void MMaterialWriter::WriteAll()
 {
-    int32 Surface = IndexNone;
     for (int32 Index = 0; Index < Graph.Nodes.Num(); ++Index)
     {
         if (dynamic_cast<const FMaterialSurfaceNode*>(Graph.Nodes[Index].Value.Get()) == nullptr)
@@ -49,6 +73,80 @@ void MMaterialWriter::WriteAll()
     Graph.Nodes[Surface].Value.Get()->Write(*this);
     Made.Text = FString::Format("{}{}\nFGraphSurface GetLook(FGraphPoint At, float4* Numbers)\n{{\n    FGraphSurface Look;\n{}    return Look;\n}}\n{}",
         GetImports(), Finished, Functions[0].Body, GetEntries());
+}
+
+FMaterialPreviews MMaterialWriter::WritePreviews(const FMaterialGraph& Graph)
+{
+    MMaterialWriter Writer(Graph);
+    FMaterialPreviews Previews;
+    FString Cells;
+    for (int32 Index = 0; Index < Graph.Nodes.Num(); ++Index)
+    {
+        const FString Name = FString::Format("Show{}", Previews.Nodes.Num());
+        Writer.bFacing = false;
+        if (Writer.WritePreview(Index, Name))
+        {
+            const FStringView Ball = Writer.bFacing ? "true" : "false";
+            Cells += FString::Format("    case {}: return ShowPreview({}(GetPreviewPoint(At, Cells, {}), Numbers), At, Cells, {});\n", Previews.Nodes.Num(), Name, Ball, Ball);
+            Previews.Nodes.Add(Graph.Nodes[Index].Id);
+        }
+    }
+
+    // What is wrong with the graph is said where its surface is written
+    Writer.Made.Problems.Clear();
+    Writer.Made.Text = FString::Format("import GraphPixels;\nimport GraphPreview;\nimport MaterialGraph;\n{}\nFGraphSurface GetLook(FGraphPoint At, float4* Numbers)\n{{\n"
+        "    const uint2 Cells = uint2({}, {});\n    switch (GetPreviewCell(At, Cells))\n    {{\n{}    default: return ShowPreview(float3(0.0), At, Cells, false);\n    }}\n}}\n{}",
+        Writer.Finished, FMaterialPreviews::Columns, Previews.GetRows(), Cells, Writer.GetEntries());
+    Previews.bMoves = Writer.Made.Text.Contains("At.Time");
+    Previews.Code = MoveTemp(Writer.Made);
+    return Previews;
+}
+
+bool MMaterialWriter::WritePreview(int32 Node, FStringView Name)
+{
+    const FMaterialNode* const Value = Graph.Nodes[Node].Value.Get();
+    if (Value == nullptr)
+    {
+        return false;
+    }
+    FGraphNodeDesc Desc;
+    Value->Describe(Desc);
+
+    // The first thing that it gives, or for one that only keeps a value, what it takes
+    const FGraphPin* Pin = nullptr;
+    for (const FGraphPin& Each : Desc.Pins)
+    {
+        if (Desc.bPicture && Each.bLinks && (Pin == nullptr || (Pin->bInput && !Each.bInput)))
+        {
+            Pin = &Each;
+        }
+    }
+    if (Pin == nullptr)
+    {
+        return false;
+    }
+    const int32 Before = Made.Problems.Num();
+    Functions.Emplace();
+    Kept = 0;
+    Nodes.Add(Node);
+    Value->Write(*this);
+    Nodes.Pop();
+    const FFunction Written = Functions.Pop();
+    const FMaterialTerm* const Term = Written.Given.Find(GetPin(Graph.Nodes[Node].Id, Pin->Name));
+    if (Term == nullptr || Made.Problems.Num() != Before)
+    {
+        while (Made.Problems.Num() > Before)
+        {
+            Made.Problems.Pop();
+        }
+        return false;
+    }
+
+    // One number is gray, two are red and green, and a normal looks as in its image
+    const FString Three = Term->Width == 3 ? Term->Code : Term->Width == 2 ? FString::Format("float3({}, 0.0)", Term->Code) : FString::Format("float3({})", Term->Code);
+    const FStringView End = Pin->Type == FMaterialNode::Normal ? " * 0.5 + 0.5" : "";
+    Finished += FString::Format("\nfloat3 {}(FGraphPoint At, float4* Numbers)\n{{\n{}    return {}{};\n}}\n", Name, Written.Body, Three, End);
+    return true;
 }
 
 FStringView MMaterialWriter::GetImports() const
@@ -100,19 +198,75 @@ FString MMaterialWriter::GetPin(FStringView Node, FStringView Pin)
 FMaterialTerm MMaterialWriter::ReadLink(FStringView Input)
 {
     const FGraphLink& Link = *FindLink(Nodes.Last(), Input);
-    const FString Pin = GetPin(Link.From, Link.Out);
-    if (const FMaterialTerm* const Given = Functions.Last().Given.Find(Pin))
-    {
-        return *Given;
-    }
     const int32* const Node = NodesById.Find(Link.From);
-    const FMaterialNode* const Value = Node != nullptr ? Graph.Nodes[*Node].Value.Get() : nullptr;
+    return ReadOutput(Node != nullptr ? *Node : IndexNone, Link.Out, Input);
+}
+
+TOptional<FGraphProblem> MMaterialWriter::ReadMistake(FStringView Error)
+{
+    // Such as "error[E30015]: undefined identifier", then " --> code:1:5" and the line with "^^^ undefined identifier 'Missing'"
+    static constexpr FStringView Arrow = "--> ";
+    const int32 Start = Error.Find(Arrow);
+    const FStringView Place = Start != IndexNone ? Error.Mid(Start + Arrow.Len()) : FStringView();
+    const int32 NameEnd = Place.FindChar(':');
+    const FStringView Line = NameEnd != IndexNone ? Place.Mid(NameEnd + 1) : FStringView();
+    const int32 LineEnd = Line.FindChar(':');
+    const FStringView File = Place.Left(LMathLibrary::Max(NameEnd, 0));
+    if (LineEnd == IndexNone || File.Contains(".slang") || File.Contains("/") || File.Contains("\\"))
+    {
+        return {};
+    }
+    const int32 Mark = Line.FindChar('^');
+    FStringView Says = Mark != IndexNone ? Line.Mid(Mark) : FStringView();
+    while (Says.StartsWith("^"))
+    {
+        Says = Says.Mid(1);
+    }
+    const int32 End = Says.FindChar('\n');
+    Says = (End != IndexNone ? Says.Left(End) : Says).TrimStartAndEnd();
+    return FGraphProblem(FString(File), FString::Format("Line {}: {}", Line.Left(LineEnd), Says.IsEmpty() ? FStringView("The code has a mistake") : Says));
+}
+
+FMaterialTerm MMaterialWriter::ReadNamed(FStringView Name)
+{
+    const int32* const Node = NodesByName.Find(Name);
+    if (Node == nullptr)
+    {
+        Fail(FString::Format("No Set Value of this graph has the name '{}'", Name));
+        return {};
+    }
+    return ReadOutput(*Node, "Value", Name);
+}
+
+FMaterialTerm MMaterialWriter::ReadScene(FStringView Name, const FMaterialTerm& Else)
+{
+    if (Name.IsEmpty())
+    {
+        Fail("It needs a name, which the World Settings or the code of the game give a value");
+        return Else;
+    }
+    FMaterialSlot Slot;
+    Slot.SceneValue = FString(Name);
+    const float None = 0.0f;
+    const FString Place = GetNumbers(KeepNumbers(TArrayView<const float>(&None, 1), MoveTemp(Slot)), 1);
+    const FString Value = FString::Format("ReadSceneValue(At, {}, {})", Place, Widen(Else, 3, Name));
+    return Set(Else.Width, Else.Width == 1 ? FString::Format("{}.x", Value) : Value);
+}
+
+FMaterialTerm MMaterialWriter::ReadOutput(int32 Node, FStringView Output, FStringView Input)
+{
+    const FMaterialNode* const Value = Node != IndexNone ? Graph.Nodes[Node].Value.Get() : nullptr;
     if (Value == nullptr)
     {
         Fail(FString::Format("What {} gets comes from a node that is not there", Input));
         return {};
     }
-    if (Nodes.Contains(*Node))
+    const FString Pin = GetPin(Graph.Nodes[Node].Id, Output);
+    if (const FMaterialTerm* const Given = Functions.Last().Given.Find(Pin))
+    {
+        return *Given;
+    }
+    if (Nodes.Contains(Node))
     {
         Fail(FString::Format("What {} gets depends on this node itself", Input));
         return {};
@@ -121,7 +275,7 @@ FMaterialTerm MMaterialWriter::ReadLink(FStringView Input)
     // The node counts what it keeps from the start, so that it finds its values again in another function
     const int32 Before = Kept;
     Kept = 0;
-    Nodes.Add(*Node);
+    Nodes.Add(Node);
     Value->Write(*this);
     Nodes.Pop();
     Kept = Before;
@@ -129,8 +283,37 @@ FMaterialTerm MMaterialWriter::ReadLink(FStringView Input)
     {
         return *Given;
     }
-    Fail(FString::Format("What {} gets comes from an output '{}' that is not there", Input, Link.Out));
+    Fail(FString::Format("What {} gets comes from an output '{}' that is not there", Input, Output));
     return {};
+}
+
+FMaterialTerm MMaterialWriter::Call(int32 Width, FStringView Code, const TArray<FString>& InNames, const TArray<FMaterialTerm>& Values)
+{
+    FString Takes;
+    FString Gets;
+    for (int32 Index = 0; Index < InNames.Num(); ++Index)
+    {
+        const FString& Name = InNames[Index];
+        if (!IsWord(Name) || Name == "At" || InNames.Find(Name) != Index)
+        {
+            Fail(FString::Format("An input cannot have the name '{}'. Use letters and digits, start with a letter, and give each its own", Name));
+            return FMaterialTerm(FString::Format("{}(0.0)", GetType(Width)), Width);
+        }
+        Takes += FString::Format(", {} {}", GetType(Values[Index].Width), Name);
+        Gets += FString::Format(", {}", Values[Index].Code);
+    }
+    for (const FStringView Changing : {"At.Time", "At.Distance", "At.ToEye"})
+    {
+        bMoving = bMoving || Code.Contains(Changing);
+    }
+    bFacing = bFacing || Code.Contains("At.Normal") || Code.Contains("At.ToEye");
+
+    // A single value needs no return. The compiler counts the lines from the start of Code, and names the node as their file
+    const bool bValue = !Code.Contains("return");
+    const FString Name = FString::Format("Code{}", NameCount++);
+    const FString Lines = FString::Format("#line 1 \"{}\"\n{}\n#line default\n", Graph.Nodes[Nodes.Last()].Id, Code);
+    Finished += FString::Format("\n{} {}(FGraphPoint At{})\n{{\n{}{}{}}}\n", GetType(Width), Name, Takes, bValue ? "return\n" : "", Lines, bValue ? ";\n" : "");
+    return Set(Width, FString::Format("{}(At{})", Name, Gets));
 }
 
 FMaterialTerm MMaterialWriter::ReadOr(FStringView Input, const FMaterialTerm& Else)
@@ -215,6 +398,12 @@ FMaterialTerm MMaterialWriter::Keep(FVector2 Value)
     return FMaterialTerm(GetNumbers(KeepNumbers(Numbers, FMaterialSlot()), 2), 2);
 }
 
+FMaterialTerm MMaterialWriter::Keep(const FVector& Value)
+{
+    const float Numbers[] = {Value.X, Value.Y, Value.Z};
+    return FMaterialTerm(GetNumbers(KeepNumbers(Numbers, FMaterialSlot()), 3), 3);
+}
+
 FMaterialTerm MMaterialWriter::Keep(FColor Value, FStringView Name)
 {
     const FLinearColor Color = FLinearColor::FromColor(Value);
@@ -286,7 +475,7 @@ void MMaterialWriter::Give(FStringView Output, const FMaterialTerm& Term)
 {
     // The Surface gives what the function of the whole graph does
     const FString& Node = Graph.Nodes[Nodes.Last()].Id;
-    if (Nodes.Num() == 1)
+    if (Nodes.Last() == Surface)
     {
         Functions.Last().Body += FString::Format("    Look.{} = {};\n", Output, Term.Code);
         return;
@@ -308,7 +497,18 @@ void MMaterialWriter::WriteCover(FStringView Input, float Value, bool bGlass)
     const FString Cover = ReadAs(1, Input, Value);
     Finished += FString::Format("\nfloat GetCover(FGraphPoint At, float4* Numbers)\n{{\n{}    return {};\n}}\n", Functions.Last().Body, Cover);
     Functions.Pop();
-    Made.bHolesMove = Made.bHoles && bMoving;
+    if (!Made.bHoles)
+    {
+        return;
+    }
+    Made.bHolesMove = bMoving;
+    for (const FMaterialSlot& Slot : Made.Slots)
+    {
+        if (!Slot.SceneValue.IsEmpty())
+        {
+            Made.HoleValues.AddUnique(Slot.SceneValue);
+        }
+    }
 }
 
 bool MMaterialWriter::CutsHoles(FStringView Output) const

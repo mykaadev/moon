@@ -6,21 +6,7 @@ import Common;
 import Instance;
 import Lighting;
 import MeshSurface;
-import Noise;
-
-// After so many seconds the time starts again, so every wave turns a whole number of times meanwhile
-static const float TimeAround = 4096.0;
-
-// How many sizes of waves there are, and how much shorter and lower each is than the one before
-static const uint WaveCount = 14;
-static const float WaveShorter = 0.79;
-static const float WaveLower = 0.80;
-
-// How far apart the ways of two waves are, so that no two go alike, in radians
-static const float WaveTurn = 2.399963;
-
-// The pull of the Earth, in centimeters per second squared, which says how fast waves go
-static const float Gravity = 981.0;
+import Waves;
 
 // The share of light that water and glass mirror head on
 static const float WaterMirrors = 0.02;
@@ -35,58 +21,6 @@ static const float RoughestMirror = 0.35;
 
 // The distance of what lies behind where there is nothing, in centimeters
 static const float Endless = 1.0e7;
-
-// The waves at a point
-struct FWaves
-{
-    // How fast they rise along X and Y
-    float2 Slope;
-
-    // How high they are, from -1 to 1
-    float Height;
-
-    // How much their slopes vary inside a pixel, which looks rough
-    float Spread;
-};
-
-// The waves of Material at Place, in centimeters; it flows along Y, and a pixel is Pixel centimeters wide
-FWaves GetWaves(FMaterial Material, float2 Place, float Pixel, float Time)
-{
-    FWaves Waves;
-    Waves.Slope = 0.0;
-    Waves.Height = 0.0;
-    Waves.Spread = 0.0;
-    float Length = Material.WaveLength;
-    float High = 1.0;
-    float Whole = 0.0;
-    for (uint Index = 0; Index < WaveCount; ++Index)
-    {
-        const float Turn = float(Index) * WaveTurn + 0.4;
-        const float2 Way = float2(cos(Turn), sin(Turn));
-        const float Often = 2.0 * Pi / Length;
-
-        // It goes by itself, and with the flow. A whole number of turns brings it back when the time starts again
-        const float Speed = sqrt(Gravity * Often) + Often * Way.y * Material.Flow;
-        const float Turns = round(Speed * TimeAround / (2.0 * Pi)) * (2.0 * Pi / TimeAround);
-        const float Phase = dot(Way, Place) * Often - Turns * Time + float(Index) * 1.7;
-
-        // Narrow crests and wide hollows. What is finer than a pixel only makes the surface rough
-        const float Crest = exp(sin(Phase) - 1.0);
-        const float Shown = saturate(Length / max(Pixel, 1e-3) * 0.5 - 1.0);
-        const float Steep = High * Often;
-        Waves.Slope += Way * (Crest * cos(Phase) * Steep * Shown);
-        Waves.Height += (Crest * 2.0 - 1.0) * High * Shown;
-        Waves.Spread += (1.0 - Shown) * Steep * Steep * 0.1;
-        Whole += High;
-        Length *= WaveShorter;
-        High *= WaveLower;
-    }
-    const float Scale = Material.WaveHeight / Whole;
-    Waves.Slope *= Scale;
-    Waves.Height /= Whole;
-    Waves.Spread *= Scale * Scale;
-    return Waves;
-}
 
 // The light of the sky from Direction, in nits
 float3 GetSkyLight(FSceneConstants* Scene, float3 Direction)
@@ -240,27 +174,6 @@ FBehind GetBehindWater(FSceneConstants* Scene, FSurface Surface, float2 Place, f
     return Behind;
 }
 
-// How much foam lies on water that is Deep centimeters deep at Place, in centimeters
-float GetFoam(FMaterial Material, FWaves Waves, float2 Place, float Deep, float Level, float Time)
-{
-    if (Material.Foam <= 0.0)
-    {
-        return 0.0;
-    }
-    const float Falls = smoothstep(0.25, 0.75, 1.0 - Level);
-    const float Shore = saturate(1.0 - Deep / Material.Foam);
-    const float Most = max(Falls, Shore);
-    if (Most <= 0.0)
-    {
-        return 0.0;
-    }
-
-    // Lumps drawn out along the flow, that go with it
-    const float2 Moved = Place - float2(0.0, Material.Flow * Time);
-    const float Lumps = Layers(float3(Moved * float2(0.03, 0.03 / (1.0 + 3.0 * Falls)), Time * 0.3), 4);
-    return smoothstep(1.0 - Most, 1.25 - Most * 0.6, Lumps + Waves.Height * 0.15) * saturate(Most * 2.0);
-}
-
 // The light of water at Input's pixel, over what lies behind it
 public float4 LitWater(FSurfacePoint Input, FSurfaceChange Change, bool bFrontFace)
 {
@@ -282,7 +195,12 @@ public float4 LitWater(FSurfacePoint Input, FSurfaceChange Change, bool bFrontFa
     }
 
     // The waves tilt it. Those too fine to see make it rough
-    const FWaves Waves = GetWaves(Material, Place, max(length(AcrossX), length(AcrossY)), Scene.Time);
+    FWaterLook Look;
+    Look.WaveHeight = Material.WaveHeight;
+    Look.WaveLength = Material.WaveLength;
+    Look.Flow = Material.Flow;
+    Look.Foam = Material.Foam;
+    const FWaves Waves = GetWaves(Look, Place, max(length(AcrossX), length(AcrossY)), Scene.Time);
     if (bFlows)
     {
         const float2 Tilt = float2(-Waves.Slope.x, Waves.Slope.y) / sqrt(1.0 + dot(Waves.Slope, Waves.Slope));
@@ -326,7 +244,7 @@ public float4 LitWater(FSurfacePoint Input, FSurfaceChange Change, bool bFrontFa
     const float3 Glint = ShadeSurface(Glints, Scene) * Draw.Exposure.Exposure;
     float3 Light = lerp(Behind.Light * Through + Body, Mirrored, Mirrors) + Glint;
 
-    const float Foam = GetFoam(Material, Waves, Place, Deep, saturate(abs(Surface.VertexNormal.z)), Scene.Time);
+    const float Foam = GetFoam(Look, Waves, Place, Deep, saturate(abs(Surface.VertexNormal.z)), Scene.Time);
     if (Foam > 0.0)
     {
         Light = lerp(Light, Falling * (0.75 * Draw.Exposure.Exposure), Foam);
@@ -361,9 +279,9 @@ public FGlassLight LitGlass(FSurfacePoint Input, FSurface Surface, float Cover)
     FGlassLight Light;
     Light.Added = (ShadeSurface(Surface, Scene) + Even) * Draw.Exposure.Exposure + Mirrored * Mirrors;
     Light.Kept = Tint * ((1.0 - Opacity) * (1.0 - Mirrors));
-    if (Scene.FogLoss > 0.0 && Scene.Orthographic == 0)
+    if (Draw.BehindWater == 0 && Scene.FogLoss > 0.0 && Scene.Orthographic == 0)
     {
-        // The picture has its fog already: that in front of the glass stays whole, and lies over the glass too
+        // The picture has its fog already, except behind water: that in front of the glass stays whole, and lies over the glass too
         const float Away = length(Surface.Position);
         const float Clear = exp(-Scene.FogLoss * CrossLayer(Scene.FogAbove, -ToEye.z, Away, Scene.FogHeight));
         const float3 Around = 0.5 * (Scene.AmbientSky.rgb + Scene.AmbientGround.rgb) + Scene.SunLight.rgb / (4.0 * Pi);

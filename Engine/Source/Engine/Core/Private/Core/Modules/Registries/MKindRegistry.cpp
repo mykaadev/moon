@@ -27,6 +27,9 @@ void MKindRegistry::Add(FKindInfo& Kind, const FKindType& Type, FName Name, cons
     {
         return Each.Kind == &Kind && Each.Struct == Type.Struct;
     }), "{} is in its kind already. The build adds the types of an MSTRUCT(Kind) by itself, so take its Register call out.", Type.Struct->Name);
+    const FPropertyInfo* const Shown = LReflectionLibrary::FindProperty(*Type.Struct, Type.Struct->Shows);
+    ENGINE_CHECKF(Type.Struct->Shows.IsEmpty() || (Shown != nullptr && Shown->Type == EPropertyType::AnyOf),
+        "{} says Shows(\"{}\"), which must be the name of a TAnyOf that it holds.", Type.Struct->Name, Type.Struct->Shows);
     CheckName(Kind, Name);
     FKindEntry Entry;
     Entry.Name = FString(Name.GetText());

@@ -10,9 +10,6 @@
 
 static constexpr FLogCategory LogSandbox("Sandbox");
 
-/** The most answers that the screen has buttons for */
-static constexpr int32 MostAnswers = 4;
-
 MSandboxTalker::MSandboxTalker() = default;
 
 MSandboxTalker::~MSandboxTalker() = default;
@@ -52,14 +49,10 @@ void MSandboxTalker::Update(MApplication& Application)
     {
         Screen->MoveFocus(-1);
     }
-    const FString Picked = Input.WasActionPressed(PickAction) ? Screen->GetFocusedButton() : Screen->GetClickedButton();
-    for (int32 Index = 0; Index < Answers.Num(); ++Index)
+    const int32 Picked = Input.WasActionPressed(PickAction) ? Screen->GetFocusedItem() : Screen->GetClickedItem();
+    if (Answers.IsValidIndex(Picked))
     {
-        if (Picked == FString::Format("Answer{}", Index))
-        {
-            Application.GetWorld().FindSubsystem<SFlowsSubsystem>()->Answer(Run, Node, Answers[Index].Exit);
-            return;
-        }
+        Application.GetWorld().FindSubsystem<SFlowsSubsystem>()->Answer(Run, Node, Answers[Picked].Exit);
     }
 }
 
@@ -87,7 +80,6 @@ bool MSandboxTalker::FindLine(MApplication& Application)
                 Node = State.Id;
                 Line = Say->Line;
                 Answers = Flows->GetAnswers(Run, Node);
-                Answers.SetNum(LMathLibrary::Min(Answers.Num(), MostAnswers));
                 LoadScreen(Application, Each->GetPlay().Flow);
             }
             return true;
@@ -128,11 +120,10 @@ void MSandboxTalker::Draw(const WUICanvasWidget& Canvas)
     FWidgetBindings Bindings;
     Bindings.LocalizedTexts.Add("Speaker", FText::FromSource(Speaker, "Talk.Names"));
     Bindings.LocalizedTexts.Add("Line", FText::FromSource(Line, "Talk"));
-    for (int32 Index = 0; Index < MostAnswers; ++Index)
+    TArray<FWidgetBindings>& Items = Bindings.Lists.FindOrAdd("Answers");
+    for (const FFlowAnswer& Answer : Answers)
     {
-        const bool bHas = Index < Answers.Num();
-        Bindings.Flags.Add(FString::Format("Has{}", Index), bHas);
-        Bindings.LocalizedTexts.Add(FString::Format("Answer{}", Index), bHas ? FText::FromSource(Answers[Index].Text, "Talk") : FText());
+        Items.Emplace().LocalizedTexts.Add("Text", FText::FromSource(Answer.Text, "Talk"));
     }
     Screen->Draw(Canvas, Bindings);
 }

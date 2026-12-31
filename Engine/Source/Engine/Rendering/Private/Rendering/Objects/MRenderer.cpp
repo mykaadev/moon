@@ -7,8 +7,10 @@
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LLightCullingLibrary.h"
 #include "Rendering/Libraries/LLightGridsLibrary.h"
+#include "Rendering/MaterialGraphs/Objects/MSceneValuePlaces.h"
 #include "Rendering/Objects/MInstanceScene.h"
 #include "Rendering/Objects/MShaderReloader.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Types/FRenderSettings.h"
@@ -24,10 +26,14 @@
 
 static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
-TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, MSettingRegistry& Settings, bool bValidation)
+TResult<TUniquePtr<MRenderer>> MRenderer::Create(
+    const MWindow& Window, MSettingRegistry& Settings, const MDetailRulesRegistry& Rules, bool bValidation)
 {
+    ENGINE_CHECKF(!Rules.GetAll().IsEmpty() && Rules.GetAll().Num() <= MDetailRulesRegistry::MaxRules,
+        "There must be 1 to {} detail rules, and there are {}.", MDetailRulesRegistry::MaxRules, Rules.GetAll().Num());
     TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
     Renderer->Settings = &Settings;
+    Renderer->DetailRules = &Rules;
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
     TResult<TUniquePtr<MVulkanDevice>> Device =
         MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
@@ -82,7 +88,8 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, MSetting
     return Renderer;
 }
 
-MRenderer::MRenderer(const MWindow& InWindow) : Window(InWindow), DrawList(MakeUnique<FDrawList>())
+MRenderer::MRenderer(const MWindow& InWindow)
+    : Window(InWindow), ScenePlaces(MakeUnique<MSceneValuePlaces>()), DrawList(MakeUnique<FDrawList>())
 {
 }
 
@@ -115,17 +122,10 @@ bool MRenderer::IsVSync() const
 
 void MRenderer::ApplySettings()
 {
-    const FRenderSettings& Values = Settings->GetSettings<FRenderSettings>();
-    bShadowCache = Values.bShadowCache;
-    bFastClouds = Values.bFastClouds;
-    bOcclusionCulling = Values.bOcclusionCulling;
-    bVisibilityBuffer = Values.bVisibilityBuffer;
-    bAntiAliasing = Values.bAntiAliasing;
-    MostClusters = LMathLibrary::Clamp(Values.MostClusters, 0, 16 * 1024 * 1024);
-    DetailError = LMathLibrary::Max(Values.DetailError, 0.0f);
+    // Each scene takes the settings when it starts; only the swapchain must be told
     if (Swapchain.IsValid())
     {
-        Swapchain->SetVSync(Values.bVSync);
+        Swapchain->SetVSync(IsVSync());
     }
 }
 
@@ -155,26 +155,24 @@ void MRenderer::BeginFrame(float DeltaTime)
     const FVector2 Pixels = Window.GetSizeInPixels();
     Frames->BeginFrame(
         VkExtent2D(static_cast<uint32>(LMathLibrary::Max(Pixels.X, 1.0f)), static_cast<uint32>(LMathLibrary::Max(Pixels.Y, 1.0f))));
-    ViewMode = ESceneViewMode::Lit;
+    Look = FViewLook();
     ReleasedScenes.Clear();
     FrameSeconds = DeltaTime;
     if (ShaderReloader.IsValid())
     {
-        for (const MShaderReloader::FCompiled& Shader : ShaderReloader->Update())
+        for (MShaderReloader::FCompiled& Shader : ShaderReloader->Update())
         {
-            if (const TResult<void> Reloaded = Frames->ReloadShader(Shader.Name, Shader.Spirv); Reloaded.IsError())
-            {
-                LLogLibrary::Error(LogRendering, "{}", Reloaded.GetError().Message);
-            }
-            else
-            {
-                LLogLibrary::Info(LogRendering, "Reloaded the shader {}.", Shader.Name);
-            }
+            Frames->ReloadShader(Shader.Name, MoveTemp(Shader.Spirv));
         }
     }
     DrawList->Vertices.Clear();
     DrawList->Indices.Clear();
     DrawList->Passes.Clear();
+    DrawList->FlatLights.Clear();
+    DrawList->Tiles.Clear();
+    DrawList->TileChunks.Clear();
+    DrawList->TileCells.Clear();
+    DrawList->FlatCloseness.Clear();
     Target = nullptr;
     Viewport.Reset();
     UI = nullptr;
@@ -307,6 +305,8 @@ void MRenderer::Submit(bool bReadBack)
             {
                 Stats.MaskedDraws += (Batch.Run.State & MInstanceScene::StateMasked) != 0 ? Batch.Count : 0;
             }
+
+            Scene.Values = ScenePlaces->Arrange(Scene.View.Values);
 
             // Each view keeps the lights that reach into it, sorted into the cells of its grid
             int32 Dropped = 0;

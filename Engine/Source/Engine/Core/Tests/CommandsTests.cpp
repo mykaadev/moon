@@ -89,6 +89,34 @@ TEST_CASE("An undoable command runs inside a change of the history, which record
     CHECK(Commands.GetRunCount() == 1);
 }
 
+TEST_CASE("A command records into the history of what it changes, and one inside it into its own")
+{
+    MTestCommandHistory Scene;
+    MTestCommandHistory Graph;
+    MCommandRegistry Commands(Scene);
+    Commands.SetHistoryFinder([&Graph](FStringView Changed) { return Changed == "Walk" ? &Graph : nullptr; });
+    FCommandDesc Place("test.place", "Place");
+    Place.bUndoable = true;
+    Place.Run = [](const FCommandArguments&) { return FCommandResult(); };
+    Commands.Register(Place);
+    FCommandDesc Add("test.add", "Add");
+    Add.Inputs = {FCommandInput::MakeRequired("graph", "asset", "The graph")};
+    Add.ChangesInput = "graph";
+    Add.bUndoable = true;
+    Add.Run = [&Commands](const FCommandArguments&) { return Commands.RunLine("test.place", EChangeSource::Console); };
+    Commands.Register(Add);
+
+    REQUIRE(Commands.RunLine("test.add Walk", EChangeSource::Console).IsOk());
+    CHECK(Graph.Calls == TArray<FString>({"begin Add", "line test.add --graph=Walk", "end"}));
+    CHECK(Scene.Calls == TArray<FString>({"begin Place", "line test.place", "end"}));
+    CHECK(Commands.GetHistory() == &Scene);
+
+    // What has no history of its own is a change of the scene
+    REQUIRE(Commands.RunLine("test.add Run", EChangeSource::Console).IsOk());
+    CHECK(Graph.Calls.Num() == 3);
+    CHECK(Scene.Calls.Num() == 9);
+}
+
 TEST_CASE("The commands are a registry that modules fill in their Register")
 {
     TArray<TUniquePtr<MModule>> Modules;

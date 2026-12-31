@@ -9,9 +9,10 @@ class LStaticMeshesLibrary final
 public: // Functions
     LStaticMeshesLibrary() = delete;
 
-    /** Fills the empty Mesh from Data; Name names it in warnings and errors */
+    /** Fills the empty Mesh from Data, whose triangles have the number Shape or 0; Name names it in warnings and errors */
     [[nodiscard]] static TResult<void> Fill(class AStaticMeshAsset& Mesh, const struct FMeshData& Data,
-        TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, FStringView Name);
+        TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, FStringView Name,
+        uint64 Shape);
 
     /** A copy of Rest whose corners the GPU moves into a pose, with those that its CornerLevels names for CornerLevel. With bLevels it
      * gets simpler far away as Rest does. It keeps Rest */
@@ -31,9 +32,10 @@ public: // Functions
         TArray<TSharedPtr<class ATextureAsset>>& OutTextures);
 
 private:
-    /** Adds a section per drawn section of Data to Mesh; returns their materials */
+    /** Adds a section per drawn section of Data, whose clusters lie in Blocks, to Mesh; returns their materials */
     static TArray<struct FGpuMaterial> AddSections(const struct FMeshData& Data,
-        TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, class AStaticMeshAsset& Mesh);
+        TArrayView<const struct FMeshClusterBlock> Blocks, TArrayView<const uint32> ImageTextures,
+        const FFindAssetTexture& FindAssetTexture, class AStaticMeshAsset& Mesh);
 
     /** Adds Material and then its layers to Materials; returns the material's slot */
     static uint32 AddMaterial(const struct FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,

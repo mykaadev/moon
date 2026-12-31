@@ -10,7 +10,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
-| GPU culling | The GPU skips each part of a mesh that is out of view. The CPU does not test objects | Does not apply to sprites | `show culling.freeze` |
+| GPU culling | The GPU skips whole groups of meshes that are out of view, then each part of a mesh. The CPU does not test objects | Does not apply to sprites | `show culling.freeze`, `show groups` |
 | Occlusion culling | Skips meshes that are behind other things | An extra GPU pass. Perspective cameras only | `show occlusion`, `r.OcclusionCulling` |
 | [Selene](Selene.md) clusters | Skips the parts of a mesh that are out of view, face away or are hidden, and uses fewer triangles for its far parts. For every mesh | Little gain when most of the mesh shows from close by | `show clustercull`, `show clusterlevels`, `show detailerror`, `r.DetailError` |
 | Instances | One draw call draws all copies of a mesh | The copies must have the same mesh and material | `show draws`, `show instances` |
@@ -81,7 +81,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
 | Compressed textures | Less GPU memory | Only for the pictures in cooked models | `Render.TextureMemory` |
-| Release at scene load | Mesh data that the new scene does not need leaves the CPU memory | Meshes and textures stay in GPU memory | `show textures` |
+| Release at scene load | Textures, meshes and materials that the new scene does not need leave the memory once it has loaded | An asset that is needed again loads again. To keep one, hold the pointer that `LoadTexture` or `LoadMesh` gives | `show textures` |
 
 ## Tools
 
@@ -100,7 +100,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 
 ### 2. If the CPU is slow
 
-- Do less in `OnUpdate`. Do not look for a target in each frame: look two times each second, or use an event.
+- Do less in `OnUpdate`. Do not look for a target in each frame: look two times each second, or use an event. A behavior that has no `OnUpdate` costs nothing in a frame.
 - Find other entities and subsystems one time, in `OnSetup` or `OnStart`, and keep them.
 - Read a component with `GetComponent`. Use `EditComponent` only when you write a new value.
 - For thousands of equal things, do not give each one a behavior. Write one subsystem that uses `World.Each`.

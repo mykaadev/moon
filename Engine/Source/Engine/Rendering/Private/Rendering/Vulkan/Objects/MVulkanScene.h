@@ -47,8 +47,11 @@ public: // Functions
     /** Makes the pipeline of a pass after the tonemap; passes are numbered in the order they are added */
     TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
 
-    /** Uses the shader Name for every pipeline made from it; an error keeps the old ones */
-    TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
+    /** Starts to make every pipeline of the shader Name again, from Spirv, beside the frames */
+    void ReloadShader(FStringView Name, TArray<uint32> Spirv);
+
+    /** Uses the pipelines that ReloadShader started and that are ready now, and draws again what older ones left */
+    void UseReloaded();
 
     /** The pipelines every pass draws with, the 2D sprites' too */
     [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const { return *Pipelines; }
@@ -72,9 +75,9 @@ private:
     /** Records the passes of a scene with meshes: shadows, culling, meshes, exposure and bloom */
     void RecordLit(FVulkanScenePass& Pass, class MInstanceScene& Instances);
 
-    /** The GPU copy of Instances, made the first time, with its changes sent and its poses worked out once in frame Frame, whose first view is View */
+    /** The GPU copy of Instances, made the first time, with its changes sent and its poses worked out once in frame Frame, whose first view shows Scene */
     FVulkanGpuScene& FindGpuScene(
-        VkCommandBuffer Commands, class MVulkanFrames& Frames, class MInstanceScene& Instances, const struct FSceneView& View, uint64 Frame);
+        VkCommandBuffer Commands, class MVulkanFrames& Frames, class MInstanceScene& Instances, const struct FDrawScene& Scene, uint64 Frame);
 
     /** Sends Instances' changes to its GPU copy in frame Frame; all of it when the copy is new */
     void UploadGpuScene(VkCommandBuffer Commands, class MInstanceScene& Instances, FVulkanGpuScene& Gpu, uint64 Frame);
@@ -91,8 +94,9 @@ private:
     /** Indices, smallest first */
     [[nodiscard]] static TArray<int32> GetSorted(TArrayView<const int32> Indices);
 
-    /** The state of the view Key drawn into the target TargetSerial, made the first time */
-    FVulkanViewState& FindView(uint64 Key, uint64 TargetSerial);
+    /** The state of the view Key drawn into the target TargetSerial, made the first time by Commands; Frame marks it
+     * used */
+    FVulkanViewState& FindView(VkCommandBuffer Commands, uint64 Key, uint64 TargetSerial, uint64 Frame);
 
     /** The images for views Size large, made the first time; Frame marks them used */
     FVulkanSceneImages& FindImages(VkExtent2D Size, uint64 Frame);

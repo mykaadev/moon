@@ -1,0 +1,15 @@
+[Object]
+Id = "cb9fd9c3-3f31-5e4a-888c-ce8833028f4e"
+Name = "Wall Top 22 0"
+Format = 1
+Folder = "Walls/Pictures"
+
+[Components.Transform]
+Local.Location = [720.0, 300.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [60.0, 60.0]
+DrawOrder = 1
+Tint = "#C8A080FF"

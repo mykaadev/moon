@@ -1,0 +1,22 @@
+[Object]
+Id = "a3e9c261-1049-5bbc-8335-e6e59d131c2d"
+Name = "Heavy Crate"
+Format = 1
+Folder = "Floating"
+
+[Components.Transform]
+Local.Location = [-5980.0, 560.0, 740.0]
+Local.Rotation = [-0.9677, -0.0945, -0.1045, -0.2090]
+Local.Scale = [0.8, 0.8, 0.8]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [80.0, 80.0, 80.0]
+
+[Components.Floating]
+UnderWater = 1.6

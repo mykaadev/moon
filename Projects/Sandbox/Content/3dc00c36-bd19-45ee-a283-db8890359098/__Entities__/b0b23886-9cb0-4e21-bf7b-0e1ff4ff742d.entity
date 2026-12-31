@@ -1,0 +1,34 @@
+[Object]
+Id = "b0b23886-9cb0-4e21-bf7b-0e1ff4ff742d"
+Name = "Brook"
+Format = 1
+Folder = "Water"
+
+[Components.Transform]
+
+[Components.Spline]
+
+[[Components.Spline.Points]]
+Location = [330.0, -640.0, 0.0]
+Width = 70.0
+
+[[Components.Spline.Points]]
+Location = [190.0, -430.0, 0.0]
+Width = 75.0
+
+[[Components.Spline.Points]]
+Location = [130.0, -260.0, 0.0]
+Width = 70.0
+
+[[Components.Spline.Points]]
+Location = [40.0, -80.0, 0.0]
+Width = 90.0
+
+[Components.Water]
+Body = { Type = "WaterRiver", Extra = 0.0 }
+DrawOrder = -1
+Color = "#1C5F6CFF"
+Look.Clearness = 70.0
+Look.WaveLength = 80.0
+Look.Flow = 120.0
+Look.Foam = 10.0

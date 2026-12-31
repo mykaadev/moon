@@ -3,10 +3,7 @@ module DebugViews;
 
 import Common;
 
-// The view modes, numbered as the engine numbers them
-
-// The lit scene
-public static const uint DebugLit = 0;
+// The debug colors, numbered as EViewColor numbers them
 
 // Each surface in its base color, without light
 public static const uint DebugUnlit = 1;
@@ -14,17 +11,20 @@ public static const uint DebugUnlit = 1;
 // The light alone, on surfaces of middle gray
 public static const uint DebugLighting = 2;
 
-// The edges of the triangles, in one gray
-public static const uint DebugWireframe = 3;
+// The edges of all triangles in one gray
+public static const uint DebugEdge = 3;
 
-// Each layer of surface adds the ramp's first color, so a pixel shows how many layers it drew
-public static const uint DebugComplexity = 4;
+// The ramp's first color, which adds up where a pixel is drawn again
+public static const uint DebugStep = 4;
 
 // Each GPU draw in a color of its own
-public static const uint DebugDraws = 6;
+public static const uint DebugDraws = 5;
 
 // Each placed mesh in a color of its own
-public static const uint DebugInstances = 7;
+public static const uint DebugInstances = 6;
+
+// Each triangle in a color of its own
+public static const uint DebugTriangles = 7;
 
 // The mip level each pixel's texture reads, as the ramp's colors from full size on
 public static const uint DebugMipLevels = 8;
@@ -32,14 +32,14 @@ public static const uint DebugMipLevels = 8;
 // The level of shadow pages that each pixel reads, as the ramp's colors from the sharpest on
 public static const uint DebugShadowLevels = 9;
 
+// Each shadow page in a color of its own
+public static const uint DebugShadowPages = 10;
+
 // Whether each pixel's shadow page was drawn this frame, as the ramp's colors
-public static const uint DebugShadowUpdates = 10;
+public static const uint DebugShadowUpdates = 11;
 
 // Each placed mesh that moved this step in the ramp's first color, over the others in gray
-public static const uint DebugMoved = 11;
-
-// Each cluster in the ramp's color of how often its triangles were made simpler
-public static const uint DebugClusterLevels = 12;
+public static const uint DebugMoved = 12;
 
 // Each placed mesh sent to the GPU this frame in the ramp's first color, over the others in gray
 public static const uint DebugUploaded = 13;
@@ -53,26 +53,26 @@ public static const uint DebugLightCells = 15;
 // Each cluster in a color of its own
 public static const uint DebugClusters = 16;
 
+// Each block of clusters, which culling can skip as one, in a color of its own
+public static const uint DebugClusterBlocks = 17;
+
+// Each cluster in the ramp's color of how often its triangles were made simpler
+public static const uint DebugClusterLevels = 18;
+
 // Each cluster by whether the camera draws it, or why it does not
-public static const uint DebugClusterCull = 17;
+public static const uint DebugClusterCull = 19;
 
 // How far each pixel's cluster strays from the full mesh, in pixels
-public static const uint DebugDetailError = 18;
-
-// Each block of clusters, which culling can skip as one, in a color of its own
-public static const uint DebugClusterBlocks = 19;
-
-// Each shadow page in a color of its own
-public static const uint DebugShadowPages = 20;
+public static const uint DebugDetailError = 20;
 
 // How far each pixel moved on the picture since last frame, as the ramp's colors
 public static const uint DebugVelocity = 21;
 
-// How often each pixel was drawn over, as the ramp's first color added up
-public static const uint DebugOverdraw = 23;
+// The way each surface faces, normal maps included
+public static const uint DebugNormals = 22;
 
-// Each triangle in a color of its own
-public static const uint DebugTriangles = 24;
+// Each scene group, which culling can skip as one, in a color of its own
+public static const uint DebugSceneGroups = 23;
 
 // The cluster of a pixel whose mesh is drawn whole
 public static const uint NoCluster = 0xFFFFFFFFu;
@@ -101,12 +101,18 @@ public struct FDebugPixel
     // The surface's linear base color, texture and tint together
     public float3 BaseColor;
 
+    // The way the surface faces in the world
+    public float3 Normal;
+
     // How much the surface faces the eye, from 0.35 edge on to 1 head on
     public float Shade;
 
     // Its draw among the scene's, and the lasting number of its placed mesh
     public uint Draw;
     public uint Instance;
+
+    // The scene group its placed mesh is in, only in the view of groups
+    public uint Group;
 
     // The number of its triangle among all in the view, only in the view of triangles
     public uint Triangle;
@@ -191,10 +197,9 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
     {
     case DebugUnlit:
         return Pixel.BaseColor;
-    case DebugWireframe:
+    case DebugEdge:
         return float3(0.323, 0.366, 0.451);
-    case DebugComplexity:
-    case DebugOverdraw:
+    case DebugStep:
         return Ramp[0].rgb;
     case DebugDraws:
         return HashColor(Pixel.Draw) * Pixel.Shade;
@@ -230,6 +235,10 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return DetailErrorColor(Pixel.DetailError, Ramp) * Pixel.Shade;
     case DebugVelocity:
         return SpeedColor(Pixel.Speed, Ramp) * Pixel.Shade;
+    case DebugNormals:
+        return Pixel.Normal * 0.5 + 0.5;
+    case DebugSceneGroups:
+        return HashColor(Pixel.Group) * Pixel.Shade;
     default:
         return float3(1.0, 0.0, 1.0);
     }

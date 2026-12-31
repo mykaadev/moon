@@ -102,7 +102,7 @@ groupshared uint3 Owners[64];
 // The sphere around Cluster of Primitive, which is Index and drawn by Batch, relative to the eye, with room for the wind
 float4 GetSphere(FPrimitive Primitive, uint Index, FBatchDraw Batch, FCluster Cluster)
 {
-    const float Sway = GetSwayReach(Primitive, Constants.Forces, Index);
+    const float Sway = GetReach(Primitive, Constants.Movements, Index);
     return GetPartSphere(Primitive, Batch, Constants.Eye, Sway, Cluster.Center, Cluster.Radius);
 }
 
@@ -131,7 +131,7 @@ bool IsDrawn(uint SectionIndex, uint Index, uint Views, out uint Reason)
         Reason = ClusterOutside;
     }
     else if ((Batch.ClusterFlags & (bCamera ? ClusterConeCamera : ClusterConeShadow)) != 0
-             && !MaySway(Primitive) && FacesAway(Primitive, Cluster, View.Viewer))
+             && !MovesOnGpu(Primitive) && FacesAway(Primitive, Cluster, View.Viewer))
     {
         Reason = ClusterFacingAway;
     }
@@ -202,11 +202,7 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
         const FBatchDraw Batch = Constants.Batches[Section.Batch];
         const FCluster Cluster = Batch.Clusters[Index];
         FirstIndex = Cluster.FirstIndex;
-        if (Cluster.Group != NoGroup)
-        {
-            const float3 Axes = AxisLengths(Constants.Primitives[Section.Primitive]);
-            Strays[Local] = Batch.Groups[Cluster.Group].Error * sqrt(max(Axes.x, max(Axes.y, Axes.z)));
-        }
+        Strays[Local] = GetStray(Constants.Primitives[Section.Primitive], Batch, Cluster);
         IndexEnds[Local] = FirstIndex + Cluster.IndexCount;
         if (ShadowLevel != 0)
         {
@@ -234,7 +230,6 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
         Stray = max(Stray, Strays[Last]);
     }
 
-    // One add for all threads of the wave when their draws go into the same bin, as they mostly do
     const uint Command =
         (Views >> 16) * Constants.BatchCount + Constants.Batches[Constants.Sections[SectionIndex].Batch].Draw;
     const uint Bin = Constants.Commands[Command].Bin;
@@ -244,31 +239,8 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
                       IndexEnds[Last] - FirstIndex, FirstIndex, Constants.Commands[Command].VertexOffset);
         return;
     }
-    uint First = 0;
-    if (WaveActiveAllEqual(Bin))
-    {
-        const uint Starts = WaveActiveCountBits(true);
-        const uint Before = WavePrefixCountBits(true);
-        if (WaveIsFirstLane())
-        {
-            InterlockedAdd(Work.Bins[Bin].Count, Starts, First);
-        }
-        First = WaveReadLaneFirst(First) + Before;
-    }
-    else
-    {
-        InterlockedAdd(Work.Bins[Bin].Count, 1u, First);
-    }
-    const uint Place = Work.Bins[Bin].First + First;
-    FClusterDraw Draw;
-    Draw.IndexCount = IndexEnds[Last] - FirstIndex;
-    Draw.InstanceCount = 1;
-    Draw.FirstIndex = FirstIndex;
-    Draw.VertexOffset = Constants.Commands[Command].VertexOffset;
-    Draw.FirstInstance = Work.FirstVisible + Place;
-    Draw.Stray = Stray;
-    Work.Draws[Place] = Draw;
-    Constants.Visible[Work.FirstVisible + Place] = SectionIndex;
+    const uint Place = AddCameraDraw(Work, Constants.Visible, SectionIndex, Bin, IndexEnds[Last] - FirstIndex, FirstIndex,
+                                     Constants.Commands[Command].VertexOffset, Stray);
     if (bShown)
     {
         Work.Shown[Place] = Index | (Reason << ClusterReasonShift);

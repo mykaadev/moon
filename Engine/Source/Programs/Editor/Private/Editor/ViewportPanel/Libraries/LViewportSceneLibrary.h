@@ -11,6 +11,10 @@
 // The 3D side of the editor's view: lighting, mesh picking, selection bounds and badges
 class LViewportSceneLibrary final
 {
+public: // Constants
+    /** How wide the badge of an entity is, in unscaled pixels */
+    static constexpr float BadgePixels = 28.0f;
+
 public: // Functions
     LViewportSceneLibrary() = delete;
 
@@ -32,14 +36,11 @@ public: // Functions
     /** Where something placed at Pixel in World lands: on a mesh, else the ground, else the plane */
     [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, MWorld& World, FVector2 Pixel);
 
-    /** The picture of the badge that marks Entity, from its light or camera; unset for neither */
-    [[nodiscard]] static TOptional<EBadgePicture> GetBadge(FEntity Entity);
-
-    /** True when Entity shows nothing of its own in the scene, so a dot marks it */
-    [[nodiscard]] static bool NeedsDot(FEntity Entity);
-
-    /** The nearest light or camera badge under Pixel in the perspective view */
+    /** The entity whose badge is under Pixel, the nearest to it if there are several */
     [[nodiscard]] static FEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
+
+    /** The water of a 2D scene that is in front at Pixel; null for none */
+    [[nodiscard]] static const struct FRenderFlatWater* FindWater(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
     /** The box around Entities and what is under them; false when none has a place */
     [[nodiscard]] static bool GetBounds(
@@ -59,7 +60,7 @@ public: // Functions
         TArray<FDebugShape>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor BoundsColor);
 
     /** Adds to Lines what selected Entities draw; past 256 entities, one box around them all */
-    static void AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data,
+    static void AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, const class MEntityKindRegistry& Kinds,
         TArrayView<const FEntity> Entities, FColor Accent, FColor BoundsColor,
         const TFunction<bool(FEntity, FVector&, FVector&)>& FindMeshBounds);
 
@@ -117,16 +118,6 @@ private:
     static void AddSelectionBox(TArray<FDebugShape>& Lines, TArrayView<const FEntity> Entities,
         const FDebugShape& Style,
         const TFunction<bool(FEntity, FVector&, FVector&)>& FindMeshBounds);
-
-    /** Adds to Lines the frustum of the perspective camera Lens placed at World */
-    static void AddFrustum(TArray<FDebugShape>& Lines, const FTransform& World, const struct CCameraComponent& Lens,
-        float WorldPerPixel, float Density, const FDebugShape& Style);
-
-    /** Adds to Lines an arrow from World the way a sun placed there shines */
-    static void AddSunArrow(TArray<FDebugShape>& Lines, const FTransform& World, float WorldPerPixel, const FDebugShape& Style);
-
-    /** Adds to Lines a line from From to To, Thickness pixels wide, in the look of Style */
-    static void AddLine(TArray<FDebugShape>& Lines, const FDebugShape& Style, const FVector& From, const FVector& To, float Thickness);
 
     /** Adds the twelve edges of the box from Min to Max at Transform to Lines */
     static void AddBox(TArray<FDebugShape>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max,

@@ -1,0 +1,29 @@
+[Object]
+Id = "57d7c250-57aa-40ee-8c5c-5bad03b1ca35"
+Name = "Lake"
+Format = 1
+Folder = "Water"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -20.0]
+
+[Components.Spline]
+
+[[Components.Spline.Points]]
+Location = [0.0, -370.0, 0.0]
+
+[[Components.Spline.Points]]
+Location = [0.0, -180.0, -190.0]
+
+[[Components.Spline.Points]]
+Location = [0.0, 330.0, -190.0]
+
+[[Components.Spline.Points]]
+Location = [0.0, 340.0, 0.0]
+
+[Components.Water]
+Color = "#1C5F6CFF"
+Look.Clearness = 220.0
+Look.WaveHeight = 5.0
+Look.WaveLength = 160.0
+Look.Foam = 10.0

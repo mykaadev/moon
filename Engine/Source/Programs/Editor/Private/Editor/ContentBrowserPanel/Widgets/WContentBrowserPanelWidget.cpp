@@ -387,9 +387,9 @@ bool WContentBrowserPanelWidget::DrawTile(const FContentTileView& Tile, float Wi
                 Canvas.FillRect(FVector2::Zero(), Size, Colors.Panel.WithAlpha(140));
             }
         }
-        const FUIDrop Asset = bFolder ? Canvas.GetDrop(FEditorMenus::AssetDrag.GetText()) : FUIDrop();
+        const FUIDrop Asset = bFolder || !Tile.Table.IsEmpty() ? Canvas.GetDrop(FEditorMenus::AssetDrag.GetText()) : FUIDrop();
         const FUIDrop Folder = bFolder ? Canvas.GetDrop(FolderDrag) : FUIDrop();
-        TakeDrop(Asset, Folder, Tile.Folder);
+        TakeDrop(Asset, Folder, bFolder ? Tile.Folder : Tile.Table);
         if (bSelected || Asset.bOver || Folder.bOver)
         {
             Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, LUILibrary::Scaled(2.0f), LUILibrary::Scaled(4.0f));

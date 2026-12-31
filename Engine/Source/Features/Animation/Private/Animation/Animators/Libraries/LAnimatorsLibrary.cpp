@@ -189,7 +189,7 @@ bool LAnimatorsLibrary::Go(FEntity Entity, FStringView State)
 
 bool LAnimatorsLibrary::IsIn(FEntity Entity, FStringView State)
 {
-    return GetStates(Entity).Contains(FString(State));
+    return GetStates(Entity).Contains(State);
 }
 
 TArray<FString> LAnimatorsLibrary::GetStates(FEntity Entity)

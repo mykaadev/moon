@@ -233,6 +233,6 @@ FCloudMarchConstants LVulkanCloudsLibrary::GetConstants(const FVulkanScenePass& 
     Constants.Right = View.GetPictureRight(Size);
     Constants.NearClip = LMathLibrary::Max(View.NearClip, 0.01f);
     Constants.Up = View.GetPictureUp(Size);
-    Constants.StepLength = Pass.Scene->bFastClouds ? FastSteps : 1.0f;
+    Constants.StepLength = Pass.Scene->Settings.bFastClouds ? FastSteps : 1.0f;
     return Constants;
 }

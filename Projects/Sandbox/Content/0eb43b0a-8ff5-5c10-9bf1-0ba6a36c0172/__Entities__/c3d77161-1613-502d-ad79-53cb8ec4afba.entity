@@ -1,0 +1,14 @@
+[Object]
+Id = "c3d77161-1613-502d-ad79-53cb8ec4afba"
+Name = "Dome Between Two"
+Format = 1
+Folder = "Domes"
+
+[Components.Transform]
+Local.Location = [0.0, 300.000, 60.000]
+Local.Rotation = [0.258819, 0.000000, 0.000000, 0.965926]
+
+[Components.Sprite]
+Texture = "6a95e0a9-7f9a-5ffd-91c5-bd5f9d76e2ba"
+Size = [150.0, 150.0]
+DrawOrder = 1

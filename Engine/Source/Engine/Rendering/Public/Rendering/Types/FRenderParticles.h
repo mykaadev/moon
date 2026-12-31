@@ -185,4 +185,7 @@ struct FRenderParticles final
 
     /** Among 2D sprites, their place from the back to the front */
     int32 DrawOrder = 0;
+
+    /** In a 2D scene, how thick the fog before them is. The renderer writes it */
+    float Fog = 0.0f;
 };

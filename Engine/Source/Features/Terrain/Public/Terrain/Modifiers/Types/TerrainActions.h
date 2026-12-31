@@ -8,7 +8,7 @@
 
 // What a terrain modifier does to the ground in its area: a kind, to which any module can add types. Its functions run
 // on workers, so they only read
-struct MSTRUCT(DisplayName("Terrain Action")) FTerrainAction
+struct MSTRUCT(Kind, DisplayName("Terrain Action")) FTerrainAction
 {
     virtual ~FTerrainAction() = default;
 
@@ -17,6 +17,9 @@ struct MSTRUCT(DisplayName("Terrain Action")) FTerrainAction
 
     /** How many samples away it looks from the one it changes */
     [[nodiscard]] virtual int32 GetReach() const { return 0; }
+
+    /** How far beyond its area it may change the ground, in centimeters; above 0 it also runs where no Share is above 0 */
+    [[nodiscard]] virtual float GetSpread() const { return 0.0f; }
 
     /** The height image that it reads, which Patch then has; empty for none */
     [[nodiscard]] virtual FAssetId GetImage() const { return FAssetId(); }
@@ -145,4 +148,5 @@ struct MSTRUCT(DisplayName("Paint"), Category("Surface"), Tooltip("Paints one of
     float Seam = 100.0f;
 
     void Apply(FTerrainPatch& Patch) const override;
+    float GetSpread() const override { return Ragged + Seam; }
 };

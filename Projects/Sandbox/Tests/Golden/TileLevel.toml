@@ -1,0 +1,8 @@
+# Two tile layers of a 2D level: a wall behind, and the ground with slopes, planks and turned tiles. The hero has landed on it
+[Golden]
+Scene = "7ca4e57c-3b07-4f46-a227-a9f5fc4821f3"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

@@ -1,0 +1,14 @@
+[Object]
+Id = "4d9c0073-4da2-41f5-b21a-400f020f2a6d"
+Name = "Camera"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 150.0]
+
+[Components.Camera]
+Projection = "Orthographic"
+ViewSize = 900.0
+
+[Components.FollowCamera]

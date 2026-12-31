@@ -1,0 +1,13 @@
+[Object]
+Id = "bca97be5-b7d1-530d-b800-ae33030348ec"
+Name = "Flat Banner"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 300.000, 235.000]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "df9cce9a-7e2a-5b50-9bad-6c7e5de8a91e"
+Size = [60.0, 120.0]
+DrawOrder = 2

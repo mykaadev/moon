@@ -2,7 +2,6 @@
 
 #include "Animation/Animators/Components/CAnimatorComponent.h"
 #include "Animation/Animators/Types/FAnimatorMove.h"
-#include "Animation/Poses/Types/FPoseEye.h"
 #include "Core/CoreMinimal.h"
 #include "World/Subsystems/SSubsystem.h"
 
@@ -27,12 +26,6 @@ public: // Functions
 
     /** Shows characters with a model in the first pose that they take */
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
-
-    /** Notes where View looks from, as those far away need fewer poses */
-    void AddToView(MWorld& World, struct FSceneView& View) override;
-
-    /** Moves the noted places along with World */
-    void OnOriginShifted(MWorld& World, const FVector& Offset) override;
 
     /** Changes Sprite to the picture of Sequence for Layer at Share of its round, from the skins of Animator or from Set. Gives the picture, or null when the layer has none */
     static const struct FSequencePicture* ShowLayer(const struct CAnimatorComponent& Animator, const struct FAnimationSet& Set, const struct FAnimationSequence& Sequence,
@@ -75,9 +68,6 @@ private: // Functions
     /** Shows the pictures of Move on its sprite and on those of its layers */
     void ShowPictures(const FAnimatorMove& Move) const;
 
-    /** Runs Work for each of Count, on several threads when there are */
-    void RunEach(int32 Count, const TFunction<void(int32)>& Work) const;
-
     /** Shows each mesh between its last two poses, and lets go of those that no Animator moves any more */
     void ShowPoses(MWorld& World);
 
@@ -103,12 +93,6 @@ private: // Variables
 
     /** How many fixed steps there were */
     uint32 StepCount = 0;
-
-    /** Where the views of the last frame look from; none before the first frame */
-    TArray<FPoseEye> Eyes;
-
-    /** The same while the views of this frame are added */
-    TArray<FPoseEye> NextEyes;
 
     /** What the notifies of this step do, kept to reuse its memory */
     TArray<FNotifyCall> Calls;

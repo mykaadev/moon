@@ -93,7 +93,7 @@ FGraphEvent WGraphWidget::Edit(FGraphPicture Picture, FGraphViewState& State, FV
     }
     else if (Hovered != IndexNone)
     {
-        LUILibrary::Tooltip(Picture.Nodes[Hovered].Tooltip);
+        ShowTooltip(Picture.Nodes[Hovered]);
     }
     ShowDrag(Picture, State);
     DrawPicture(Canvas, Picture, State, View, Hovered, &Editing);

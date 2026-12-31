@@ -1,0 +1,21 @@
+[Object]
+Id = "2daf2ff4-8796-5a27-87dc-434cbb10a9a1"
+Name = "Hall Pillar 3"
+Format = 1
+Folder = "Hall"
+
+[Components.Transform]
+Local.Location = [1400.0, -260.0, 0.0]
+Local.Scale = [0.6, 0.6, 5.2]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#B9B2A6FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.SoundSurface]
+Absorbs = 0.03
+LetsThrough = 0.05

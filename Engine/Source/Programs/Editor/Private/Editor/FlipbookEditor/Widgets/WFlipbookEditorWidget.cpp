@@ -33,13 +33,6 @@ WFlipbookEditorWidget::WFlipbookEditorWidget(MEditor& InEditor, FFlipbookEditorD
 
 void WFlipbookEditorWidget::Draw(FVector2 Size)
 {
-    if (!Data.Problem.IsEmpty())
-    {
-        LUILibrary::BeginRegion("FlipbookEditor.Problem", Size);
-        LUILibrary::TextWrapped(FString::Format("The file cannot be read. {}", Data.Problem), EUITone::Error);
-        LUILibrary::EndRegion();
-        return;
-    }
     const float Bottom = LMathLibrary::Min(LUILibrary::Scaled(TimelineHeight), Size.Y * 0.5f);
     LUILibrary::BeginGroup();
     LUILibrary::BeginRegion("FlipbookEditor.Picture", FVector2(Size.X, Size.Y - Bottom - LUILibrary::GetItemSpacing().Y), true);

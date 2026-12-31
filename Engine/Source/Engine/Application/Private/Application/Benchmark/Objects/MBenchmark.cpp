@@ -277,12 +277,12 @@ TArray<FBenchmarkMedian> MBenchmark::GetTracedMedians(TArrayView<const FTraceFra
         {
             if (FStringView(Zone.Name).StartsWith("GPU."))
             {
-                InFrame.FindOrAdd(FString(Zone.Name)) += Zone.GetMilliseconds();
+                InFrame.FindOrAdd(Zone.Name) += Zone.GetMilliseconds();
             }
         }
         for (const FTraceCounter& Counter : Frame.Counters)
         {
-            InFrame.FindOrAdd(FString(Counter.Name)) = Counter.Value;
+            InFrame.FindOrAdd(Counter.Name) = Counter.Value;
         }
         for (const auto& [Name, Value] : InFrame)
         {

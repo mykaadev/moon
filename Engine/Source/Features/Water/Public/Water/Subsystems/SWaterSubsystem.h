@@ -2,16 +2,21 @@
 
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
-#include "MeshPartition/Partition/Objects/MMeshPartition.h"
+#include "MeshPartition/Partition/Objects/MPieceChildren.h"
 #include "Water/Components/CWaterComponent.h"
 #include "World/Objects/MWorld.h"
 #include "World/Splines/Components/CSplineComponent.h"
 #include "World/Subsystems/SSubsystem.h"
+#include "World/Types/FScenePlane.h"
+#include "World/Types/TEntityFollower.h"
 
-// Shows the water of a world as generated meshes, and says where its surface is
+// Shows the water of a world, as generated meshes or among the sprites of a 2D scene, says where its surface is, and holds up what floats
 class SWaterSubsystem final : public SSubsystem
 {
 public: // Functions
+    /** Constructor */
+    SWaterSubsystem();
+
     /** Lets go of the meshes */
     ~SWaterSubsystem() override;
 
@@ -20,14 +25,24 @@ public: // Functions
 
     void Initialize(class MSession& Session) override;
     void OnStart(MWorld& World) override;
+    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
     void OnUpdate(MWorld& World, float DeltaTime) override;
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
+    void AddToView(MWorld& World, struct FSceneView& View) const override;
+    bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const override;
+    void AddDebugShapes(MWorld& World, const class SDebugDrawSubsystem& Debug, float Alpha, TArray<struct FDebugShape>& Out) const override;
 
-    /** The surface of the water that Point is in, or else that of the highest water below it; unset with neither */
+    /** Registers the overlays of the surfaces of water and of what floats in Categories */
+    static void RegisterCategories(class MDebugCategoryRegistry& Categories);
+
+    /** The surface of the water that Point is in, or else that of the highest water below it; unset with neither. Waves are left out */
     [[nodiscard]] TOptional<FWaterSurface> FindSurface(const FVector& Point) const;
 
-    /** How deep Point is under water, in centimeters; 0 out of it */
+    /** How deep Point is under water, in centimeters; 0 out of it. In a 2D scene seen from above, how far it is from the shore */
     [[nodiscard]] float GetDepth(const FVector& Point) const;
+
+    /** How much higher the waves are now at Surface, which FindSurface gave, in centimeters; below 0 between two waves */
+    [[nodiscard]] float GetWaveHeight(const FWaterSurface& Surface) const;
 
     [[nodiscard]] bool IsLoading() const override;
 
@@ -38,32 +53,38 @@ private: // Types
         /** Its entity */
         FEntity Entity;
 
+        /** Where that is */
+        FTransform Space;
+
         /** What it is made from */
         CWaterComponent Values;
-        CSplineComponent Spline;
 
         /** What its body gets, shared with the builds */
         TSharedPtr<const FWaterSource> Source;
 
-        /** Its surface */
-        TUniquePtr<MMeshPartition> Pieces;
+        /** Its surface in a 3D scene */
+        TUniquePtr<MPieceChildren> Surface;
 
-        /** Where each piece is in the space of the entity, its Level left out */
-        TArray<FVector> Origins;
+        /** What a 2D scene shows of it in place of that, and the cuts through it when it is seen from the side */
+        TSharedPtr<const struct FFlatWaterMesh> Flat;
+        TArray<FWaterCut> Cuts;
     };
 
 private: // Functions
-    /** Makes the water that changed again */
-    void Refresh(MWorld& World);
+    /** Finds out where each body of water is now. True when one moved */
+    bool TakePlaces();
 
-    /** Gives Made the pieces of what it is made from */
+    /** Makes Made anew from what its entity says now */
+    void Make(FMade& Made) const;
+
+    /** Gives Made its pieces, for a 3D scene */
     void SetPieces(FMade& Made) const;
 
-    /** Shows the meshes that are finished */
-    void ShowFinished();
+    /** Gives Made its triangles, for a 2D scene */
+    void SetFlat(FMade& Made) const;
 
-    /** Shows the mesh of piece Piece of Made */
-    static void ShowPiece(const FMade& Made, int32 Piece);
+    /** From how deep on Values looks the same, in centimeters */
+    [[nodiscard]] static float GetReach(const CWaterComponent& Values);
 
     /** What the surface of Values looks like */
     [[nodiscard]] static FMeshMaterial MakeMaterial(const CWaterComponent& Values);
@@ -75,9 +96,15 @@ private: // Variables
     /** Keeps the meshes; the application owns it */
     class MAssetLoader* Loader = nullptr;
 
-    /** Each body of water */
-    TArray<FMade> Waters;
+    /** The plane of the scene that the water was made for */
+    FScenePlane Plane;
 
-    /** The entities whose water or spline changed */
-    int32 Changes = -1;
+    /** Each body of water */
+    TEntityFollower<FMade, CWaterComponent, CSplineComponent> Waters;
+
+    /** What floats on it */
+    TUniquePtr<class MFloatingBodies> Floating;
+
+    /** How far the waves are, in seconds, as the renderer counts it */
+    float WaveTime = 0.0f;
 };

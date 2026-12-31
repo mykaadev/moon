@@ -55,7 +55,7 @@ public: // Functions
     [[nodiscard]] bool IsEnabled() const { return bEnabled; }
 
     /** Turns it on or off; OnEnable or OnDisable runs at the start of the next step */
-    void SetEnabled(bool bInEnabled) { bEnabled = bInEnabled; }
+    void SetEnabled(bool bInEnabled);
 
     /** When it runs in a step */
     [[nodiscard]] ETickGroup GetTickGroup() const { return TickGroup; }
@@ -99,4 +99,10 @@ private: // Variables
 
     /** True once it was taken off its entity, until the world lets go of it */
     bool bRemoved = false;
+
+    /** Whether its entity was active when the world last looked */
+    bool bEntityActive = false;
+
+    /** The world's count of activity changes when it last looked */
+    uint64 ActivitySeen = 0;
 };

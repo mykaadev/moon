@@ -8,7 +8,6 @@ The module `ProceduralContent` gives you the parts that this kind of code is mad
 | --- | --- | --- |
 | [Noise](#draw-noise) | Smooth random values at any place | Height, wetness, temperature |
 | [Grids](#keep-a-field-in-a-grid) | Values on a grid, read at any place | A height map, a map of biomes |
-| [Picking](#pick-by-several-values) | The choice that fits several values best | The biome of a place |
 | [Scatter](#scatter-points) | Points spread so that they look natural | Trees, rocks, pickups |
 | [Tubes](#bore-a-tube) | Winding paths with a radius | Caves, rivers, canyons, roads |
 | [Placement](#choose-where-sparse-things-start) | Starts of sparse things, the same for any part of the world | Villages, camps, dungeons |
@@ -110,24 +109,6 @@ const float Here = Heights.Sample(FVector2(1234.0f, 567.0f)); // Blends the four
 (void)LImageFileLibrary::SavePng("Saved/Height.png", LFieldImagesLibrary::FromValues(Heights, 0.0f, 5000.0f));
 ```
 
-## Pick by several values
-
-Many generated worlds choose the biome of a place from several fields, such as temperature, wetness and height. Each choice names the stretch of each field that it likes. The nearest choice wins:
-
-```cpp
-#include "ProceduralContent/Picking/Libraries/LParameterPickLibrary.h"
-
-// In the same order as the biomes of your game, for example in a data file
-TArray<FParameterChoice> Climates;
-
-const float Values[] = {Temperature, Wetness, Height};
-const int32 Biome = LParameterPickLibrary::Pick(Climates, Values);
-```
-
-A choice only takes room from its neighbors, so you can add one without moving the others far away. The farther a value lies outside a choice's stretches, the farther the choice is. An `Offset` makes a choice farther from every place, so it becomes rarer where it borders others.
-
-To blend the edges, such as the color of the grass, use `LParameterPickLibrary::Blend(Climates, Values, Softness)`. It gives the choices near the place and their shares, which add up to 1. A larger `Softness` makes wider edges.
-
 ## Scatter points
 
 `LScatterLibrary` spreads points over a rectangle of the ground. Each point has a location, a turn, a size, a density, an extent and a seed of its own:
@@ -159,6 +140,39 @@ The steps of `LPointsLibrary` change the points after scatter, each by the point
 | `Subtract(Points, Others)` | Removes points that overlap others, such as rocks where trees already stand |
 | `Randomize(Points, Jitter)` | Moves, turns and sizes each point at random within an `FPointJitter` |
 | `PickWeighted(Point, Weights)` | An index for the point, such as which of several models it gets |
+
+### Make a field of plants
+
+Each plant is an entity with a **Static Mesh**. Half a million of them can stand in one scene, and each sways in the [wind](Wind.md) and casts a shadow. This behavior puts them there when the game starts:
+
+```cpp
+void BMeadowBehavior::OnStart()
+{
+    const FVector2 Half(Size * 0.5f, Size * 0.5f);
+    TArray<FProceduralPoint> Points = LScatterLibrary::JitteredGrid(-Half, Half, Spacing, 0.8f, Seed);
+    LPointsLibrary::Randomize(Points, Jitter);
+    for (const FProceduralPoint& Point : Points)
+    {
+        FEntity Plant = GetWorld().CreateEntity("Plant");
+        FTransform& Local = Plant.AddComponent<CTransformComponent>().Local;
+        Local.Location = FVector(Point.Location.X, Point.Location.Y, 0.0f);
+        Local.Rotation = FRotator(0.0f, Point.Yaw, 0.0f).ToQuat();
+        Local.Scale = FVector(Point.Scale, Point.Scale, Point.Scale);
+        CStaticMeshComponent& Shown = Plant.AddComponent<CStaticMeshComponent>();
+        Shown.Mesh = Mesh;
+        Shown.Material = Material;
+    }
+}
+```
+
+To keep a large field fast:
+
+- Use few different meshes and materials. The GPU draws all copies of one together.
+- Put a whole tuft in one mesh, not one blade of grass. A plant then costs one entity and not many.
+- Give the plants no collider and no behavior. To let the grass give way, add a **Plant Pusher** to what walks through it, see [Wind](Wind.md).
+- Make a very large field region by region, a few thousand plants in each frame.
+
+You do not have to group the plants or make simpler copies of them. [Selene](Selene.md#leaves-and-grass) gives far plants fewer triangles, and the renderer skips whole [groups](Renderer.md#how-culling-works) that are out of view. For other limits, use [Detail Rules](DetailRules.md).
 
 ## Bore a tube
 
@@ -282,7 +296,6 @@ for (const FAssemblyPlacedItem& Item : LAssemblyLibrary::GetItems(Pieces, Result
 - Noise is precise to about a centimeter up to 100 km from the origin. Farther away, it becomes blocky.
 - Poisson disk does not match at the border of two rectangles. For a world made region by region, use a jittered grid, or scatter fixed regions.
 - Assembly pieces turn only about up, and the overlap test uses their boxes, not their shapes.
-- Picking compares each choice with each place. It is fast for tens of choices, not for thousands.
 
 ## Source
 
@@ -291,7 +304,6 @@ for (const FAssemblyPlacedItem& Item : LAssemblyLibrary::GetItems(Pieces, Result
 | `LNoiseLibrary`, `FNoiseSettings` | Seeded gradient and cellular noise, with octaves and warp |
 | `LSeedLibrary` | Random numbers from a seed and a place or a name |
 | `TGrid2D`, `LFieldImagesLibrary` | Values on a grid, and their pictures |
-| `LParameterPickLibrary`, `FParameterChoice` | Picks and blends choices by several values |
 | `LScatterLibrary`, `LPointsLibrary`, `FProceduralPoint` | Scatters points, and the steps that change them |
 | `LTubesLibrary`, `FTubeSettings` | Walks that bore tubes, and the distances to them |
 | `LPlacementGridLibrary`, `LRegionsLibrary` | Starts of sparse things, and the grid of regions |

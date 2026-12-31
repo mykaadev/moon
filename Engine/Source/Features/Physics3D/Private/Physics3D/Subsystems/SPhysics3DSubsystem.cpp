@@ -128,7 +128,10 @@ void SPhysics3DSubsystem::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
         Collisions->ReleaseHeightMaps(Bodies);
     }
     StepPhysicsWorld(FixedDeltaTime);
-    WriteToEntities();
+    World.ChangeQuietly(Changes, [this]
+    {
+        WriteToEntities();
+    });
     ReadEvents();
     DrawDebug(World);
     FireEvents(World);
@@ -155,9 +158,9 @@ void SPhysics3DSubsystem::TakeFromEntities(MWorld& World, float StepTime)
 
     // The scene's gravity and speed limit
     const FPhysics3DSettings Settings = LSceneLibrary::GetSettings<FPhysics3DSettings>(World);
-    if (Settings.Gravity != Gravity)
+    if (const FVector WantedGravity = LSceneLibrary::GetGravity(World); WantedGravity != Gravity)
     {
-        Gravity = Settings.Gravity;
+        Gravity = WantedGravity;
         b3World_SetGravity(b3LoadWorldId(WorldId), LBox3DLibrary::ToMeters(Gravity));
 
         // Box3D wakes nothing for a new gravity, so what it pulls would hang where it sleeps
@@ -178,9 +181,14 @@ void SPhysics3DSubsystem::TakeFromEntities(MWorld& World, float StepTime)
     // Only the entities that changed since the last take; the first take lists every one
     if (Changes == IndexNone)
     {
-        Changes = World.WatchChanges<CTransformComponent, CBody3DComponent, CCollider3DComponent, CWheel3DComponent,
+        Moves = World.WatchChanges<CTransformComponent>();
+        Changes = World.WatchChanges<CBody3DComponent, CCollider3DComponent, CWheel3DComponent,
             CJoint3DComponent, CStaticMeshComponent, FBody3DEvents>();
+
+        // Every body has a transform, so the first list has them all, in the order they were made. The simulation keeps that order
+        (void)World.TakeChanges(Changes);
     }
+    AddMoved(World);
     ReloadCollisions();
     const TArray<FEntity> Changed = World.TakeChanges(Changes);
     Collisions->Prepare(Changed);
@@ -191,6 +199,31 @@ void SPhysics3DSubsystem::TakeFromEntities(MWorld& World, float StepTime)
     }
     ENGINE_TRACE_COUNTER("Physics3D.Taken", TakenCount);
     TakeJoints();
+}
+
+void SPhysics3DSubsystem::AddMoved(MWorld& World)
+{
+    for (const FEntity Entity : World.TakeChanges(Moves))
+    {
+        const int32* const Index = BodyIndices.Find(Entity.GetNumber());
+        if (Index == nullptr)
+        {
+            if (WantsBody(Entity))
+            {
+                World.AddChange(Changes, Entity);
+            }
+            continue;
+        }
+
+        // A wheel or a joint is looked at while it moves, as the body it holds on to can be another one
+        const FBody& Body = Bodies[*Index];
+        const CTransformComponent* const Placed = Entity.FindComponent<CTransformComponent>();
+        if (Placed == nullptr || Placed->World != Body.Transform || Placed->Teleports != Body.Teleports
+            || Body.bWheel || Body.WheelJointId != 0 || Body.JointId != 0 || Entity.HasComponent<CJoint3DComponent>())
+        {
+            World.AddChange(Changes, Entity);
+        }
+    }
 }
 
 bool SPhysics3DSubsystem::WantsBody(FEntity Entity)
@@ -325,7 +358,7 @@ void SPhysics3DSubsystem::TakeTransform(FBody& Body, const CTransformComponent& 
     }
     else
     {
-        if (Type == b3_staticBody && StepTime > 0.0f && ++Body.StaticMoves == 2)
+        if (Type == b3_staticBody && StepTime > 0.0f && !bTeleported && ++Body.StaticMoves == 2)
         {
             LLogLibrary::Warning(LogPhysics3D,
                 "'{}' has a static body that moves again and again. Give it a Body 3D of type Kinematic, so it carries "
@@ -438,11 +471,11 @@ void SPhysics3DSubsystem::WriteToEntities()
 TArray<int32> SPhysics3DSubsystem::FindMovedBodies()
 {
     // Marked first so children are placed relative to their parent in any order
-    const b3BodyEvents Moves = b3World_GetBodyEvents(b3LoadWorldId(WorldId));
+    const b3BodyEvents Reported = b3World_GetBodyEvents(b3LoadWorldId(WorldId));
     TArray<int32> Moved;
-    for (int32 Event = 0; Event < Moves.moveCount; ++Event)
+    for (int32 Event = 0; Event < Reported.moveCount; ++Event)
     {
-        const int32* const Index = BodyIndices.Find(LBox3DLibrary::FromUserData(Moves.moveEvents[Event].userData));
+        const int32* const Index = BodyIndices.Find(LBox3DLibrary::FromUserData(Reported.moveEvents[Event].userData));
         if (Index == nullptr || !Bodies[*Index].Settings.IsSet())
         {
             continue;
@@ -596,7 +629,7 @@ void SPhysics3DSubsystem::DrawDebug(MWorld& World)
     }
     for (const FContact3D& Contact : Contacts)
     {
-        LPhysics3DDebugLibrary::DrawContact(*Debug, Contact);
+        LPhysics3DDebugLibrary::DrawContact(World, Contact);
     }
     if (Debug->IsShown(MDebugCategoryRegistry::Velocities))
     {
@@ -604,7 +637,7 @@ void SPhysics3DSubsystem::DrawDebug(MWorld& World)
         {
             if (Body.Settings.IsSet() && Body.Settings->Type != EBody3DType::Static)
             {
-                LPhysics3DDebugLibrary::DrawVelocity(*Debug, Body.Transform.Location, Body.Settings->Velocity);
+                LPhysics3DDebugLibrary::DrawVelocity(World, Body.Transform.Location, Body.Settings->Velocity);
             }
         }
     }

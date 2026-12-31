@@ -167,77 +167,9 @@ void SDebugDrawSubsystem::SetShownList(FStringView List)
     }
 }
 
-void SDebugDrawSubsystem::AddShape(FStringView Category, FDebugShape Shape)
+void SDebugDrawSubsystem::AddShape([[maybe_unused]] FDebugShape Shape)
 {
-    if (ENGINE_BUILD_SHIPPING || !IsShown(Category))
-    {
-        return;
-    }
-    const FDebugCategory* const Found = FindCategory(Category);
-    Shape.Color = Found != nullptr ? Found->Color : FColor::White();
+#if !ENGINE_BUILD_SHIPPING
     Shapes.Add(MoveTemp(Shape));
-}
-
-void SDebugDrawSubsystem::Line(FStringView Category, FVector From, FVector To, float Seconds)
-{
-    FDebugShape Shape;
-    Shape.Type = EDebugShape::Line;
-    Shape.From = From;
-    Shape.To = To;
-    Shape.SecondsLeft = Seconds;
-    AddShape(Category, MoveTemp(Shape));
-}
-
-void SDebugDrawSubsystem::Line3D(FStringView Category, FVector From, FVector To, float Seconds, float Thickness, bool bOnTop)
-{
-    FDebugShape Shape;
-    Shape.Type = EDebugShape::Line3D;
-    Shape.From = From;
-    Shape.To = To;
-    Shape.Thickness = Thickness;
-    Shape.bOnTop = bOnTop;
-    Shape.SecondsLeft = Seconds;
-    AddShape(Category, MoveTemp(Shape));
-}
-
-void SDebugDrawSubsystem::Point3D(FStringView Category, FVector At, float Seconds, float Size, bool bOnTop)
-{
-    FDebugShape Shape;
-    Shape.Type = EDebugShape::Point3D;
-    Shape.From = At;
-    Shape.Thickness = Size;
-    Shape.bOnTop = bOnTop;
-    Shape.SecondsLeft = Seconds;
-    AddShape(Category, MoveTemp(Shape));
-}
-
-void SDebugDrawSubsystem::Circle(FStringView Category, FVector Center, float Radius, float Seconds)
-{
-    FDebugShape Shape;
-    Shape.Type = EDebugShape::Circle;
-    Shape.From = Center;
-    Shape.Radius = Radius;
-    Shape.SecondsLeft = Seconds;
-    AddShape(Category, MoveTemp(Shape));
-}
-
-void SDebugDrawSubsystem::Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation, float Seconds)
-{
-    FDebugShape Shape;
-    Shape.Type = EDebugShape::Box;
-    Shape.From = Center;
-    Shape.Size = Size;
-    Shape.Rotation = Rotation;
-    Shape.SecondsLeft = Seconds;
-    AddShape(Category, MoveTemp(Shape));
-}
-
-void SDebugDrawSubsystem::Text(FStringView Category, FVector At, FStringView Words, float Seconds)
-{
-    FDebugShape Shape;
-    Shape.Type = EDebugShape::Text;
-    Shape.From = At;
-    Shape.Text = FString(Words);
-    Shape.SecondsLeft = Seconds;
-    AddShape(Category, MoveTemp(Shape));
+#endif
 }

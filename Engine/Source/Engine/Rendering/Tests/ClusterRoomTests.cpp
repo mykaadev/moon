@@ -13,4 +13,9 @@ TEST_CASE("The room is never given out twice")
         CHECK(Shares[0] + Shares[1] + Shares[2] <= 2000);
         CHECK(Shares[1] > Shares[0]);
     }
+
+    // The room grows to what was used and some to spare, but not past what could ever be needed
+    CHECK(LClusterRoomLibrary::GetWanted(Asked, Unknown) == 0);
+    const TArray<uint64> Half = {100, 9000, 0};
+    CHECK(LClusterRoomLibrary::GetWanted(Asked, Half) == 150 + 9000);
 }

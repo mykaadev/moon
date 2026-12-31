@@ -121,6 +121,7 @@ FGlassPixel GlassMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace)
 {
     const FSurfacePoint Point = GetPoint(Input);
     const FSurfaceChange Change = GetChange(Input);
+    KeepBehindWater(Input.Position);
     return PackGlass(LitGlass(Point, EvaluateSurface(Point, Change, bFrontFace, false), GetOpacity(Point, Change)));
 }
 

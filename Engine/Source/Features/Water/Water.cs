@@ -1,4 +1,4 @@
 class Water : Module
 {
-    string[] Dependencies = ["Core", "Assets", "World", "MeshPartition"];
+    string[] Dependencies = ["Core", "Assets", "World", "Rendering", "MeshPartition"];
 }

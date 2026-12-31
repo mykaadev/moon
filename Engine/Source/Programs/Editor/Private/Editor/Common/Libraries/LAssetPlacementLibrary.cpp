@@ -2,10 +2,10 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
-#include "Assets/Types/FAssetsAssetTypes.h"
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
+#include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"
@@ -13,16 +13,9 @@
 #include "Editor/Objects/MEditor.h"
 #include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
-#include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
-#include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "World/Components/CPrefabLinkComponent.h"
-#include "World/Components/CSpriteComponent.h"
-#include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
-#include "World/Flipbooks/Components/CFlipbookComponent.h"
-#include "World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.h"
-#include "World/Flipbooks/Types/FFlipbook.h"
 #include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -34,20 +27,11 @@ static constexpr FLogCategory LogPlacement = FLogCategory("Editor");
 
 bool LAssetPlacementLibrary::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
 {
-    if (Entry.Type == FAssetsAssetTypes::Texture || Entry.Type == FAssetsAssetTypes::Mesh)
-    {
-        return true;
-    }
-    if (Entry.Type == FWorldAssetTypes::Flipbook)
-    {
-        return Editor.GetApplication().GetSubsystem<SFlipbookLibrarySubsystem>().FindFlipbook(Entry.Id) != nullptr;
-    }
     if (Entry.Type == FWorldAssetTypes::Prefab || Entry.Type == FWorldAssetTypes::Scene)
     {
         return !Editor.IsPlaying() && Editor.GetActiveFile().CheckCanHold(Entry.Id).IsOk();
     }
-    const FAssetEditorDesc* const Desc = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditorRegistry>().FindDesc(Entry.Type);
-    return Desc != nullptr && Desc->GetPlaced.IsSet() && Desc->GetPlaced(Editor, Entry).IsSet();
+    return FindPlaced(Editor, Entry).IsSet();
 }
 
 bool LAssetPlacementLibrary::Place(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location)
@@ -62,7 +46,7 @@ bool LAssetPlacementLibrary::Place(MEditor& Editor, const FAssetEntry& Entry, co
     if (TOptional<FPlacedEntity> Placed = FindPlaced(Editor, Entry); Placed.IsSet())
     {
         SetUpright(Editor, *Placed);
-        PlaceEntity(Editor, *Placed, GetRestingPoint(Editor, Entry, Local), Parent);
+        PlaceEntity(Editor, *Placed, Local + FVector(0.0f, 0.0f, Placed->Lift), Parent);
         return true;
     }
 
@@ -98,18 +82,8 @@ FVector LAssetPlacementLibrary::ToLocal(const FVector& Location, FEntity Parent)
 
 FVector LAssetPlacementLibrary::GetRestingPoint(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location)
 {
-    if (Entry.Type != FAssetsAssetTypes::Mesh)
-    {
-        return Location;
-    }
-    SRenderAssetsSubsystem& Assets = Editor.GetApplication().GetSubsystem<SRenderAssetsSubsystem>();
-    const TSharedPtr<AStaticMeshAsset> Loaded = Assets.FindMesh(Entry.Id);
-    if (!Loaded.IsValid())
-    {
-        Assets.RequestMesh(Entry.Id);
-        return Location;
-    }
-    return Location - FVector(0.0f, 0.0f, LMathLibrary::Min(Loaded->GetBoundsMin().Z, 0.0f));
+    const TOptional<FPlacedEntity> Placed = FindPlaced(Editor, Entry);
+    return Location + FVector(0.0f, 0.0f, Placed.IsSet() ? Placed->Lift : 0.0f);
 }
 
 FEntity LAssetPlacementLibrary::FindPrefabRoot(MEditor& Editor)
@@ -135,10 +109,6 @@ FEntity LAssetPlacementLibrary::BuildPreview(MEditor& Editor, const FAssetEntry&
     if (TOptional<FPlacedEntity> Placed = FindPlaced(Editor, Entry); Placed.IsSet())
     {
         SetUpright(Editor, *Placed);
-        if (Entry.Type == FAssetsAssetTypes::Mesh)
-        {
-            Editor.GetApplication().GetSubsystem<SRenderAssetsSubsystem>().RequestMesh(Entry.Id);
-        }
         const FEntity Entity = World.CreateEntity(Placed->Name);
         Entity.AddComponent<CTransformComponent>({});
         Fill(Entity, *Placed, Editor.GetApplication().GetComponentTypes());
@@ -158,38 +128,8 @@ FEntity LAssetPlacementLibrary::BuildPreview(MEditor& Editor, const FAssetEntry&
 
 TOptional<FPlacedEntity> LAssetPlacementLibrary::FindPlaced(MEditor& Editor, const FAssetEntry& Entry)
 {
-    if (Entry.Type == FAssetsAssetTypes::Texture)
-    {
-        return MakeSprite(Editor, Entry, "");
-    }
-    if (Entry.Type == FAssetsAssetTypes::Mesh)
-    {
-        FPlacedEntity Mesh;
-        Mesh.Name = MAssetRegistry::GetDisplayName(Entry);
-        Mesh.AddComponent("StaticMesh");
-        Mesh.SetText("StaticMesh.Mesh", Entry.Id.ToString());
-        return Mesh;
-    }
-    if (const FFlipbook* const Flipbook = Entry.Type == FWorldAssetTypes::Flipbook ? Editor.GetApplication().GetSubsystem<SFlipbookLibrarySubsystem>().FindFlipbook(Entry.Id) : nullptr)
-    {
-        // A sprite that plays the flipbook. Frames may differ in size, and each one shows as large as it is
-        FPlacedEntity Sprite;
-        if (const FAssetEntry* const Sheet = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Flipbook->Texture))
-        {
-            Sprite = MakeSprite(Editor, *Sheet, Flipbook->Frames.IsEmpty() ? FStringView() : FStringView(Flipbook->Frames[0].Piece));
-        }
-        else
-        {
-            Sprite.AddComponent("Sprite");
-        }
-        Sprite.Name = MAssetRegistry::GetDisplayName(Entry);
-        Sprite.SetValue("Sprite.bSizeFromPiece", "true");
-        Sprite.AddComponent("Flipbook");
-        Sprite.SetText("Flipbook.Flipbook", Entry.Id.ToString());
-        return Sprite;
-    }
     const FAssetEditorDesc* const Desc = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditorRegistry>().FindDesc(Entry.Type);
-    return Desc != nullptr && Desc->GetPlaced.IsSet() ? Desc->GetPlaced(Editor, Entry) : TOptional<FPlacedEntity>();
+    return Desc != nullptr && Desc->GetPlaced ? Desc->GetPlaced(Editor, Entry) : TOptional<FPlacedEntity>();
 }
 
 FPlacedEntity LAssetPlacementLibrary::MakeSprite(MEditor& Editor, const FAssetEntry& Entry, FStringView Name)
@@ -303,7 +243,7 @@ FEntity LAssetPlacementLibrary::Create(MEditor& Editor, const FPlacedEntity& Pla
     return Entity;
 }
 
-TResult<FAssetId> LAssetPlacementLibrary::FindAssetOf(MApplication& Application, FEntity Entity)
+TResult<FAssetId> LAssetPlacementLibrary::FindAssetOf(MEditor& Editor, FEntity Entity)
 {
     if (!Entity.IsValid())
     {
@@ -314,33 +254,32 @@ TResult<FAssetId> LAssetPlacementLibrary::FindAssetOf(MApplication& Application,
         return Link->Prefab;
     }
 
-    // What a module places as an entity, such as an animation set, says more than the picture that it shows now
+    // The asset that places a component like this one. The last component says the most: an animation set more than the
+    // flipbook that it plays now, and that more than its picture
+    MApplication& Application = Editor.GetApplication();
+    const MAssetRegistry& Registry = Application.GetSubsystem<MAssetRegistry>();
     const MAssetEditorRegistry& Editors = Application.GetRegistries().GetRegistry<MAssetEditorRegistry>();
+    FAssetId Found;
     for (const FComponentPart& Part : Application.GetComponentTypes().GetParts(Entity))
     {
         for (const FPropertyInfo& Property : Part.Type->Struct->Properties)
         {
             const FAssetEditorDesc* const Desc = Property.Type == EPropertyType::AssetId && !Property.AssetType.IsEmpty() ? Editors.FindDesc(FName::FromRuntime(Property.AssetType)) : nullptr;
-            if (Desc != nullptr && Desc->GetPlaced)
+            const FAssetId Asset = Desc != nullptr && Desc->GetPlaced ? *static_cast<const FAssetId*>(Property.GetAddress(Part.Object)) : FAssetId();
+            if (!Asset.IsValid())
             {
-                if (const FAssetId Asset = *static_cast<const FAssetId*>(Property.GetAddress(Part.Object)); Asset.IsValid())
-                {
-                    return Asset;
-                }
+                continue;
+            }
+
+            // Another use of such an asset, such as the picture of a light, is not what the entity shows
+            const FAssetEntry* const Entry = Registry.FindAsset(Asset);
+            const TOptional<FPlacedEntity> Placed = Entry != nullptr ? Desc->GetPlaced(Editor, *Entry) : TOptional<FPlacedEntity>();
+            const FString Path = FString::Format("{}.{}", MComponentRegistry::GetKey(*Part.Type->Struct), Property.Name);
+            if (!Placed.IsSet() || Placed->Values.ContainsByPredicate([&Path](const FPlacedValue& Value) { return Value.Path == Path; }))
+            {
+                Found = Asset;
             }
         }
     }
-    if (const CStaticMeshComponent* const Mesh = Entity.FindComponent<CStaticMeshComponent>())
-    {
-        return Mesh->Mesh;
-    }
-    if (const CFlipbookComponent* const Flipbook = Entity.FindComponent<CFlipbookComponent>())
-    {
-        return Flipbook->Flipbook;
-    }
-    if (const CSpriteComponent* const Sprite = Entity.FindComponent<CSpriteComponent>())
-    {
-        return Sprite->Texture;
-    }
-    return MakeError("{} has no asset.", Entity.GetName());
+    return Found.IsValid() ? TResult<FAssetId>(Found) : TResult<FAssetId>(MakeError("{} has no asset.", Entity.GetName()));
 }

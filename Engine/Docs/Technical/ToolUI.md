@@ -169,6 +169,42 @@ const int32 Pressed = LUILibrary::Tools("Garden.Tools", Shown);
 
 The name and the description show with the mouse on the button. The row breaks when the panel is narrow.
 
+### Open a menu from a button
+
+`LUILibrary::BeginMenuButton` draws a button with an arrow, and opens a menu under it:
+
+```cpp
+if (LUILibrary::BeginMenuButton("Garden.Season", Season, "Garden.Rose", "Season\nWhat grows now."))
+{
+    if (LUILibrary::MenuItem("Spring", "", Season == "Spring"))
+    {
+        Season = "Spring";
+    }
+    LUILibrary::EndPopupMenu();
+}
+```
+
+The menu can hold any widget. Give `true` after the tooltip to make the button blue, such as while the choice is not the usual one. Leave the label empty for a button with only the icon.
+
+To switch several things on and off, use `MenuSwitch`. It shows a box, and the menu stays open. `MenuChoice` does the same for one choice among several, with a circle. What people use less often can go in a fold, which opens in the same menu:
+
+```cpp
+if (LUILibrary::MenuSwitch("Roses", bRoses))
+{
+    bRoses = !bRoses;
+}
+if (LUILibrary::BeginMenuFold("Animals", bBees ? "1 on" : ""))
+{
+    if (LUILibrary::MenuSwitch("Bees", bBees))
+    {
+        bBees = !bBees;
+    }
+    LUILibrary::EndMenuFold();
+}
+```
+
+The text at the right of a fold tells what is in it while it is closed. The menu remembers which folds were open.
+
 ### Icons
 
 The icons are PNG files in the folder `Resources/Icons` of a module. The engine has these:

@@ -22,18 +22,18 @@ public: // Functions
      * Gives Asset, of the type Type, the data that MakeText makes of its data now, as a change by the editor that undo takes back.
      * Title names it, or is empty for "Change" and the asset's name. The text to show, or why nothing changed
      */
-    [[nodiscard]] static TResult<FString> ChangeAsset(class MTransactions& Transactions, class MAssetRegistry& Assets, FStringView Title,
+    [[nodiscard]] static TResult<FString> ChangeAsset(class MHistory& History, class MAssetRegistry& Assets, FStringView Title,
         FAssetId Asset, FName Type, const TFunction<TResult<FString>(const FString& Before)>& MakeText);
 
     /** Runs Edit on the head of Asset, whatever its type, and saves it as ChangeAsset does */
-    [[nodiscard]] static TResult<FString> ChangeAssetHead(class MTransactions& Transactions, class MAssetRegistry& Assets,
+    [[nodiscard]] static TResult<FString> ChangeAssetHead(class MHistory& History, class MAssetRegistry& Assets,
         FStringView Title, FAssetId Asset, const TFunction<void(struct FAssetMeta& Meta)>& Edit);
 
     /**
-     * Keeps already-written Edits in Transactions as a change titled Title. Undo and redo find the files of assets in Assets,
+     * Keeps already-written Edits in History as a change titled Title. Undo and redo find the files of assets in Assets,
      * wherever they moved, and write with Jobs, as Write does
      */
-    static void Record(class MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits,
+    static void Record(class MHistory& History, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits,
         const class MAssetRegistry* Assets = nullptr, class MJobSystem* Jobs = nullptr);
 
     /** The text of Path that an edit changes: an asset file's head or data, or another file whole */
@@ -44,6 +44,6 @@ public: // Functions
 
 private: // Functions
     /** Changes the head of Asset, or its data, to what MakeText makes of it now */
-    [[nodiscard]] static TResult<FString> ChangePart(class MTransactions& Transactions, class MAssetRegistry& Assets, FStringView Title,
+    [[nodiscard]] static TResult<FString> ChangePart(class MHistory& History, class MAssetRegistry& Assets, FStringView Title,
         FAssetId Asset, bool bHead, const TFunction<TResult<FString>(const FString& Before)>& MakeText);
 };

@@ -1,0 +1,7 @@
+[Asset]
+Id = "6043d61e-f6f5-510a-89e4-cb8487dbce07"
+Type = "TileSet"
+#~ data
+[TileSet]
+Texture = "46f4d461-d2fc-5557-9127-ff41d2e37da9"
+TileSize = [64.0, 64.0]

@@ -3,6 +3,7 @@
 #include "Assets/Types/FAssetId.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialNode.h"
+#include "World/Types/FSceneValue.h"
 
 // The nodes that come with the engine
 
@@ -58,6 +59,28 @@ struct MSTRUCT(DisplayName("Color"), Category("Values"), Tooltip("A color. With 
 
     MPROPERTY(EditAnywhere)
     FColor Value = FColor(200, 200, 200, 255);
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Write(MMaterialWriter& Writer) const override;
+};
+
+// A value of the scene
+struct MSTRUCT(DisplayName("Scene Value"), Category("Values"), Tooltip("A value that the scene has once for all its materials, such as how wet the world is. The World Settings and the code of the game give it")) FMaterialSceneValueNode final : public FMaterialNode
+{
+    MPROPERTY(EditAnywhere, Tooltip("The name that the value has among the Scene Values of the World Settings"))
+    FString Name;
+
+    MPROPERTY(EditAnywhere)
+    ESceneValueKind Kind = ESceneValueKind::Number;
+
+    MPROPERTY(EditAnywhere, DisplayName("Otherwise"), EditCondition("Kind == Number"), Tooltip("What it gives in a scene without the value"))
+    float ElseNumber = 0.0f;
+
+    MPROPERTY(EditAnywhere, DisplayName("Otherwise"), EditCondition("Kind == Color"), Tooltip("What it gives in a scene without the value"))
+    FColor ElseColor = FColor::White();
+
+    MPROPERTY(EditAnywhere, DisplayName("Otherwise"), EditCondition("Kind == Vector"), Tooltip("What it gives in a scene without the value"))
+    FVector ElseVector;
 
     void Describe(FGraphNodeDesc& Out) const override;
     void Write(MMaterialWriter& Writer) const override;
@@ -338,6 +361,56 @@ struct MSTRUCT(DisplayName("Edge Glow"), Category("Patterns"), Tooltip("0 where 
 {
     MPROPERTY(EditAnywhere, ClampMin(0.1), Tooltip("How close to the edges it stays"))
     float Power = 3.0f;
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Write(MMaterialWriter& Writer) const override;
+};
+
+// Gives a value a name, by which any other place of the graph reads it
+struct MSTRUCT(DisplayName("Set Value"), Category("Named Values"), Tooltip("Keeps a value under a name. Get Value reads it anywhere in the graph, without a link")) FMaterialSetValueNode final : public FMaterialNode
+{
+    MPROPERTY(EditAnywhere, Tooltip("The name that Get Value asks for. Each one is there once"))
+    FString Name = "Value";
+
+    MPROPERTY(EditAnywhere)
+    float Value = 0.0f;
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Write(MMaterialWriter& Writer) const override;
+};
+
+// Reads a value that has a name
+struct MSTRUCT(DisplayName("Get Value"), Category("Named Values"), Tooltip("Reads what Set Value keeps under the same name")) FMaterialGetValueNode final : public FMaterialNode
+{
+    MPROPERTY(EditAnywhere, Tooltip("The name that a Set Value of this graph has"))
+    FString Name = "Value";
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Write(MMaterialWriter& Writer) const override;
+};
+
+// How many numbers a piece of shader code gives
+enum class EMaterialCodeResult : uint8
+{
+    Number,
+    Two,
+    Color,
+};
+
+// Shader code that a person writes
+struct MSTRUCT(DisplayName("Code"), Category("Math"), Tooltip("Shader code of your own, in Slang")) FMaterialCodeNode final : public FMaterialNode
+{
+    MPROPERTY(EditAnywhere, Tooltip("What it does, for its title"))
+    FString Name;
+
+    MPROPERTY(EditAnywhere, MultiLine, Tooltip("One value, such as A * 2, or lines that end with a return. It can use its inputs by their names, and At, the point of the surface"))
+    FString Code = "A * B";
+
+    MPROPERTY(EditAnywhere, Tooltip("The names of its inputs. One without a link is 0"))
+    TArray<FString> Inputs = TArray<FString>({FString("A"), FString("B")});
+
+    MPROPERTY(EditAnywhere, Tooltip("How many numbers it gives"))
+    EMaterialCodeResult Result = EMaterialCodeResult::Color;
 
     void Describe(FGraphNodeDesc& Out) const override;
     void Write(MMaterialWriter& Writer) const override;

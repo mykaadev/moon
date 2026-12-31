@@ -21,83 +21,90 @@ static constexpr int32 TileSamples = Side * Side;
 
 bool MTerrainModifiers::Gather(FEntity Terrain)
 {
-    TArray<FModifier> Found;
-    TArray<FVolume> FoundVolumes;
-    Collect(Terrain, Terrain, Found, FoundVolumes);
-    Found.StableSort([](const FModifier& A, const FModifier& B)
+    // This is asked in each frame, so nothing is copied while all is as it was
+    TArray<TFound<CTerrainModifierComponent>> Found;
+    TArray<TFound<CTerrainVolumeComponent>> FoundVolumes;
+    Collect(Terrain.ComputeWorldTransform(), Terrain, Found, FoundVolumes);
+    const auto IsBefore = [](const auto& A, const auto& B)
     {
-        return A.Values.Order < B.Values.Order;
-    });
+        return A.Values->Order < B.Values->Order;
+    };
+    Found.StableSort(IsBefore);
+    FoundVolumes.StableSort(IsBefore);
+    const auto AreAsKept = [](const auto& All, const auto& Kept)
+    {
+        bool bSame = All.Num() == Kept.Num();
+        for (int32 Index = 0; bSame && Index < All.Num(); ++Index)
+        {
+            bSame = All[Index].IsAs(Kept[Index]);
+        }
+        return bSame;
+    };
+    const bool bVolumesChanged = !AreAsKept(FoundVolumes, Volumes);
+    if (bVolumesChanged)
+    {
+        Volumes.Clear();
+        for (const TFound<CTerrainVolumeComponent>& Each : FoundVolumes)
+        {
+            Each.CopyTo(Volumes.Emplace());
+        }
+        VolumeInputs = 0;
+    }
+    if (AreAsKept(Found, Modifiers))
+    {
+        return bVolumesChanged;
+    }
 
     // What changed, went away or moved in the order marks where it was and where it is
-    bool bChanged = false;
+    TArray<FModifier> New;
+    New.SetNum(Found.Num());
     for (int32 Index = 0; Index < LMathLibrary::Max(Found.Num(), Modifiers.Num()); ++Index)
     {
-        FModifier* const New = Found.IsValidIndex(Index) ? &Found[Index] : nullptr;
         FModifier* const Old = Modifiers.IsValidIndex(Index) ? &Modifiers[Index] : nullptr;
-        if (New != nullptr && Old != nullptr && New->Entity == Old->Entity && New->Space == Old->Space
-            && New->Values == Old->Values && New->Spline == Old->Spline)
+        if (Old != nullptr && Found.IsValidIndex(Index) && Found[Index].IsAs(*Old))
         {
-            *New = MoveTemp(*Old);
+            New[Index] = MoveTemp(*Old);
             continue;
         }
-        bChanged = true;
         if (Old != nullptr)
         {
             StaleBoxes.Add({Old->Min, Old->Max});
         }
-        if (New != nullptr)
+        if (Found.IsValidIndex(Index))
         {
-            Prepare(*New);
-            StaleBoxes.Add({New->Min, New->Max});
+            Found[Index].CopyTo(New[Index]);
+            Prepare(New[Index]);
+            StaleBoxes.Add({New[Index].Min, New[Index].Max});
         }
     }
-    Modifiers = MoveTemp(Found);
-    FoundVolumes.StableSort([](const FVolume& A, const FVolume& B)
-    {
-        return A.Values.Order < B.Values.Order;
-    });
-    if (FoundVolumes != Volumes)
-    {
-        bChanged = true;
-        Volumes = MoveTemp(FoundVolumes);
-        VolumeInputs = 0;
-    }
-    return bChanged;
+    Modifiers = MoveTemp(New);
+    return true;
 }
 
-void MTerrainModifiers::Collect(FEntity Terrain, FEntity Entity, TArray<FModifier>& Out, TArray<FVolume>& OutVolumes)
+void MTerrainModifiers::Collect(const FTransform& TerrainSpace, FEntity Entity, TArray<TFound<CTerrainModifierComponent>>& Out,
+    TArray<TFound<CTerrainVolumeComponent>>& OutVolumes)
 {
+    const auto Find = [&TerrainSpace]<typename ComponentType>(FEntity Child, TArray<TFound<ComponentType>>& All)
+    {
+        if (const ComponentType* const Values = Child.FindComponent<ComponentType>())
+        {
+            TFound<ComponentType>& Found = All.Emplace();
+            Found.Entity = Child;
+            Found.Values = Values;
+            Found.Spline = Child.FindComponent<CSplineComponent>();
+            Found.Space = Child.ComputeWorldTransform().GetRelativeTo(TerrainSpace);
+        }
+    };
     for (const FEntity Child : Entity.GetChildren())
     {
         // A terrain inside another one keeps its modifiers
-        if (!Child.IsActiveSelf() || Child.HasComponent<CGeneratedComponent>() || Child.HasComponent<CTerrainComponent>())
+        if (Child.HasComponent<CGeneratedComponent>() || !Child.IsActiveSelf() || Child.HasComponent<CTerrainComponent>())
         {
             continue;
         }
-        if (const CTerrainModifierComponent* const Values = Child.FindComponent<CTerrainModifierComponent>())
-        {
-            FModifier& Modifier = Out.Emplace();
-            Modifier.Entity = Child;
-            Modifier.Values = *Values;
-            Modifier.Space = Child.ComputeWorldTransform().GetRelativeTo(Terrain.ComputeWorldTransform());
-            if (const CSplineComponent* const Spline = Child.FindComponent<CSplineComponent>())
-            {
-                Modifier.Spline = *Spline;
-            }
-        }
-        if (const CTerrainVolumeComponent* const Values = Child.FindComponent<CTerrainVolumeComponent>())
-        {
-            FVolume& Volume = OutVolumes.Emplace();
-            Volume.Entity = Child;
-            Volume.Values = *Values;
-            Volume.Space = Child.ComputeWorldTransform().GetRelativeTo(Terrain.ComputeWorldTransform());
-            if (const CSplineComponent* const Spline = Child.FindComponent<CSplineComponent>())
-            {
-                Volume.Spline = *Spline;
-            }
-        }
-        Collect(Terrain, Child, Out, OutVolumes);
+        Find(Child, Out);
+        Find(Child, OutVolumes);
+        Collect(TerrainSpace, Child, Out, OutVolumes);
     }
 }
 
@@ -115,14 +122,11 @@ void MTerrainModifiers::Prepare(FModifier& Modifier)
         return;
     }
 
-    // Paint may wander a little beyond the area
+    // An action may reach a little beyond the area
     float More = LMathLibrary::Max(Modifier.Values.Falloff, 0.0f);
     for (const TAnyOf<FTerrainAction>& Action : Modifier.Values.Actions)
     {
-        if (const FTerrainPaintAction* const Paint = Action.Find<FTerrainPaintAction>())
-        {
-            More = LMathLibrary::Max(More, Paint->Ragged + Paint->Seam);
-        }
+        More = LMathLibrary::Max(More, Action.IsSet() ? Action.Get()->GetSpread() : 0.0f);
     }
     Modifier.Min -= FVector2(More, More);
     Modifier.Max += FVector2(More, More);
@@ -298,21 +302,8 @@ void MTerrainModifiers::Apply(FTerrainGround& Ground, MJobSystem* Jobs, MAssetLo
             Work.Add(Index);
         }
     }
-    const FJobWork Run = [this, &Ground, &From, &Made, &Work](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            MakeTile(Ground, From, Work[Index], Made);
-        }
-    };
-    if (Jobs != nullptr && Work.Num() > 1)
-    {
-        Jobs->ParallelFor(Work.Num(), 4, Run);
-    }
-    else
-    {
-        Run(0, Work.Num(), 0);
-    }
+    const bool bPainted = LTerrainPaintsLibrary::HasPaint(From);
+    MJobSystem::RunEach(Jobs, Work.Num(), 4, [&](int32 Index) { MakeTile(Ground, From, bPainted, Work[Index], Made); });
     TileCount += Work.Num();
     Last = Ground;
     Result = MakeShared<const FTerrainSculpt>(MoveTemp(Made));
@@ -322,9 +313,10 @@ void MTerrainModifiers::Apply(FTerrainGround& Ground, MJobSystem* Jobs, MAssetLo
 
 float MTerrainModifiers::SampleHeight(const FTerrainGround& Sculpted, FVector2 Point, FEntity Ignored) const
 {
-    // Only the tiles around the point are worked out
-    const FTerrainSculpt From = Sculpted.Sculpt.IsValid() ? *Sculpted.Sculpt : FTerrainSculpt(Sculpted.Columns, Sculpted.Rows);
-    FTerrainSculpt Made = From;
+    // Only the tiles around the point are worked out, without paint, and nothing reads the others
+    FTerrainSculpt Made = FTerrainSculpt(Sculpted.Columns, Sculpted.Rows);
+    const FTerrainSculpt Plain = Sculpted.Sculpt.IsValid() ? FTerrainSculpt() : Made;
+    const FTerrainSculpt& From = Sculpted.Sculpt.IsValid() ? *Sculpted.Sculpt : Plain;
     const FVector2 Place = LTerrainSurfaceLibrary::ToGrid(Sculpted, Point);
     const int32 Column = LMathLibrary::Clamp(static_cast<int32>(LMathLibrary::Floor(Place.X)), 0, Sculpted.Columns - 2);
     const int32 Row = LMathLibrary::Clamp(static_cast<int32>(LMathLibrary::Floor(Place.Y)), 0, Sculpted.Rows - 2);
@@ -332,7 +324,7 @@ float MTerrainModifiers::SampleHeight(const FTerrainGround& Sculpted, FVector2 P
     {
         for (int32 X = Column / Side; X <= (Column + 1) / Side; ++X)
         {
-            MakeTile(Sculpted, From, Y * From.GetTilesAcross() + X, Made, Ignored);
+            MakeTile(Sculpted, From, false, Y * From.GetTilesAcross() + X, Made, Ignored);
         }
     }
     FTerrainGround Ground = Sculpted;
@@ -426,7 +418,7 @@ bool MTerrainModifiers::FadeOut(FTerrainPatch& Patch, float Falloff)
 }
 
 void MTerrainModifiers::MakeTile(
-    const FTerrainGround& Ground, const FTerrainSculpt& From, int32 Index, FTerrainSculpt& Out, FEntity Ignored) const
+    const FTerrainGround& Ground, const FTerrainSculpt& From, bool bPainted, int32 Index, FTerrainSculpt& Out, FEntity Ignored) const
 {
     const int32 Across = From.GetTilesAcross();
     const int32 FirstColumn = Index % Across * Side;
@@ -456,7 +448,7 @@ void MTerrainModifiers::MakeTile(
     Patch.Places.SetNum(Count);
 
     // What brushes painted, which modifiers paint over
-    if (LTerrainPaintsLibrary::HasPaint(From))
+    if (bPainted)
     {
         Patch.Weights.SetNum(LTerrainPaintsLibrary::MaxSurfaces * Count);
         for (int32 Each = 0; Each < Patch.Weights.Num(); ++Each)
@@ -478,7 +470,7 @@ void MTerrainModifiers::MakeTile(
         const bool bAny = FadeOut(Patch, Modifier.Values.Falloff);
         for (const TAnyOf<FTerrainAction>& Action : Modifier.Values.Actions)
         {
-            if (Action.IsSet() && (bAny || Action.Find<FTerrainPaintAction>() != nullptr))
+            if (Action.IsSet() && (bAny || Action.Get()->GetSpread() > 0.0f))
             {
                 Action.Get()->Apply(Patch);
             }

@@ -56,3 +56,30 @@ TEST_CASE("Waiting on its own job runs its queued batches on the waiting thread 
     Release.Store(1);
     Jobs.Wait(Blocker);
 }
+
+TEST_CASE("A thread that sleeps while it waits wakes for new batches and for the end of its job")
+{
+    // While this thread sleeps, the only worker starts another job, which only this thread is free to run
+    MJobSystem Jobs(1);
+    TAtomic<int32> Started;
+    TAtomic<int32> HelpedBy;
+    HelpedBy.Store(-1);
+    const FJobHandle Long = Jobs.Start(1, 1, [&Jobs, &Started, &HelpedBy](int32, int32, int32)
+    {
+        Started.Store(1);
+        LSystemLibrary::Sleep(0.02);
+        const FJobHandle Small = Jobs.Start(1, 1, [&HelpedBy](int32, int32, int32 WorkerIndex) { HelpedBy.Store(WorkerIndex); });
+        for (int32 Step = 0; Step < 1000 && HelpedBy.Load() == -1; ++Step)
+        {
+            LSystemLibrary::Sleep(0.005);
+        }
+        Jobs.WaitOwn(Small);
+    });
+    while (Started.Load() == 0)
+    {
+        LSystemLibrary::YieldThread();
+    }
+    Jobs.Wait(Long);
+    CHECK(MJobSystem::IsDone(Long));
+    CHECK(HelpedBy.Load() == 0);
+}

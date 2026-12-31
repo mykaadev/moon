@@ -15,6 +15,9 @@ TArray<FString> LDebugTogglesLibrary::GetGroups(const SDebugDrawSubsystem& Debug
     {
         Groups.AddUnique(Category.Group);
     }
+
+    // By name, so that a menu looks the same whatever module came first
+    Groups.Sort();
     return Groups;
 }
 
@@ -50,7 +53,7 @@ void LDebugTogglesLibrary::ShowEditorDefaults(MEditor& Editor)
 void LDebugTogglesLibrary::Save(MEditor& Editor)
 {
     // What is chosen for a running game lasts until it stops
-    if (Editor.IsGameDebug())
+    if (Editor.GetPlay().IsGameDebug())
     {
         return;
     }

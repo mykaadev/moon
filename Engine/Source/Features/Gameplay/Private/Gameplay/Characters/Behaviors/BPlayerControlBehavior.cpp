@@ -3,9 +3,13 @@
 #include "Gameplay/Characters/Behaviors/BCharacterBehavior.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "World/Objects/MWorld.h"
+#include "World/Types/FScenePlane.h"
 
 /** The log category of player controls */
 static constexpr FLogCategory LogPlayerControl = FLogCategory("PlayerControl");
+
+/** How far down the player holds to drop through a platform in place of a jump */
+static constexpr float DropAsked = 0.5f;
 
 void BPlayerControlBehavior::OnSetup()
 {
@@ -63,22 +67,52 @@ void BPlayerControlBehavior::OnUpdate(float)
         return;
     }
 
-    // Forward is where the camera looks, along the ground
-    const FEntity Camera = GetWorld().FindViewCamera();
-    const FQuat Heading =
-        Camera.IsValid() ? Camera.ComputeWorldTransform().Rotation.GetYawOnly() : FQuat::Identity();
+    // Forward is where the camera looks, along the ground. In a 2D scene it is up in the picture
     const FVector2 Asked = Input->GetAxis2D(MoveAction);
-    Character->Move(Heading.RotateVector(FVector::Forward()) * Asked.Y + Heading.RotateVector(FVector::Right()) * Asked.X);
+    const FScenePlane Plane = FScenePlane::Of(GetWorld());
+    const bool bFromSide = Plane.bFlat && Plane.Plane == EScenePlane::Side;
+    if (bFromSide)
+    {
+        // Seen from the side it only goes left and right: up or down beside that, a diagonal, does not slow it
+        Character->Move(Plane.FromPlane(FVector2(Asked.X * LMathLibrary::Sqrt(2.0f), 0.0f)));
+    }
+    else if (Plane.bFlat)
+    {
+        Character->Move(Plane.FromPlane(Asked));
+    }
+    else
+    {
+        const FEntity Camera = GetWorld().FindViewCamera();
+        const FQuat Heading = Camera.IsValid() ? Camera.ComputeWorldTransform().Rotation.GetYawOnly() : FQuat::Identity();
+        Character->Move(Heading.RotateVector(FVector::Forward()) * Asked.Y + Heading.RotateVector(FVector::Right()) * Asked.X);
+    }
     Character->SetRunning(RunAction.IsValid() && Input->IsActionActive(RunAction));
     if (JumpAction.IsValid() && Input->WasActionPressed(JumpAction))
     {
-        Character->Jump();
+        // Down and jump, as in most platform games
+        if (bFromSide && Asked.Y < -DropAsked)
+        {
+            Character->DropDown();
+        }
+        else
+        {
+            Character->Jump();
+        }
     }
 }
 
 BPlayerControlBehavior* BPlayerControlBehavior::FindPlayer(MWorld& World)
 {
     return FindRunning(World, nullptr);
+}
+
+void BPlayerControlBehavior::StartPlayer(MWorld& World, const TOptional<FVector>& Place)
+{
+    const BPlayerControlBehavior* const Player = Place.IsSet() ? FindPlayer(World) : nullptr;
+    if (BCharacterBehavior* const Character = Player != nullptr ? Player->GetEntity().FindBehavior<BCharacterBehavior>() : nullptr)
+    {
+        Character->Teleport(Place.GetValue());
+    }
 }
 
 BPlayerControlBehavior* BPlayerControlBehavior::FindRunning(MWorld& World, const BPlayerControlBehavior* Ignored)

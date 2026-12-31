@@ -1,0 +1,13 @@
+[Object]
+Id = "ad6675c5-c6f8-580d-91a3-098abb943f52"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.SceneSettings]
+Plane = "Side"
+bFlat = true
+Notes = "A 2D character seen from the side. Move with A and D, run with Left Shift and jump with Space. It walks up the stairs and the ramp, pushes the crates and the hanging chain, rides on the platform, jumps up through the ledges and walks over the hill."

@@ -1,0 +1,14 @@
+[Object]
+Id = "f3910674-6c75-54ac-b222-ca36f3c2d966"
+Name = "Plateau 1 2"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 550.0, 18.75]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [100.0, 87.5]
+DrawOrder = 0
+Tint = "#C8A080FF"

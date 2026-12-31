@@ -1,0 +1,48 @@
+[Object]
+Id = "4d0edb83-aaab-581e-b68c-d7e56b7d1a90"
+Name = "River"
+Format = 1
+Parent = "d80d4962-e974-5708-9eab-a5df8bf14599"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.Water]
+Body = { Type = "WaterRiver", Extra = 150.0 }
+Level = -70.0
+Color = "#2C5A4CFF"
+Look = { Clearness = 180.0, WaveHeight = 7.0, WaveLength = 220.0, Flow = 180.0, Foam = 25.0 }
+
+[Components.TerrainModifier]
+Area = { Type = "TerrainSplineArea", Extra = 250.0 }
+Actions = [
+    { Type = "TerrainFlattenAction", bFill = false },
+    { Type = "TerrainCarveAction", Depth = 220.0, Bank = 350.0 },
+    { Type = "TerrainPaintAction", Surface = 3, Ragged = 120.0 },
+]
+Falloff = 900.0
+Order = 4
+
+[[Components.Spline.Points]]
+Location = [9000, 2600, 2600]
+Width = 500
+
+[[Components.Spline.Points]]
+Location = [6500, 900, 1500]
+Width = 600
+
+[[Components.Spline.Points]]
+Location = [3800, 1900, 700]
+Width = 700
+
+[[Components.Spline.Points]]
+Location = [900, 600, 330]
+Width = 800
+
+[[Components.Spline.Points]]
+Location = [-1500, 1500, 140]
+Width = 900
+
+[[Components.Spline.Points]]
+Location = [-4300, 1300, 100]
+Width = 1000

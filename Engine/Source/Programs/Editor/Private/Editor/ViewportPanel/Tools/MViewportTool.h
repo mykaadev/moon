@@ -46,11 +46,11 @@ private:
     /** Draws the edit world as the current pane sees it, with its overlay and sprites */
     void RenderEditView(class MRenderer& Renderer, TOptional<FFrozenCulling>& Frozen);
 
-    /** Starts the current pane's scene in view Mode and draws meshes, drop preview and debug */
-    void RenderScene(class MRenderer& Renderer, const struct FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen);
+    /** Starts the current pane's scene in view Mode and draws meshes, drop preview and debug. Gives the frame, whose tiles and fog go with the sprites */
+    struct FRenderFrame RenderScene(class MRenderer& Renderer, const struct FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen);
 
     /** Draws the sprite quads, textured, or as outlines when bWireframe */
-    void DrawSpriteQuads(class MRenderer& Renderer, const TArray<FSpriteQuad>& Quads, bool bWireframe);
+    void DrawSpriteQuads(class MRenderer& Renderer, TArrayView<const FSpriteQuad> Quads, bool bWireframe);
 
     /** Makes WorldRenderer's meshes follow the editor's rules with bEdit, else the game's */
     void UseMeshRules(bool bEdit);
@@ -87,7 +87,8 @@ private: // Variables
     FViewportOverlayView Marks;
 
     /** Each badge picture's texture, by picture */
-    TStaticArray<TUniquePtr<class ATextureAsset>, static_cast<int32>(EBadgePicture::Count)> BadgeTextures;
+    TMap<FName, TUniquePtr<class ATextureAsset>> BadgeTextures;
+    TUniquePtr<ATextureAsset> RingTexture;
 
     /** The badge textures' size in pixels; 0 before they are made */
     int32 BadgeTextureSize = 0;

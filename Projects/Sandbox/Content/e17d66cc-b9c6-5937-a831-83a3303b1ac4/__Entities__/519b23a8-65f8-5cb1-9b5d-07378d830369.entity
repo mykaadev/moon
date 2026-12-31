@@ -1,0 +1,13 @@
+[Object]
+Id = "519b23a8-65f8-5cb1-9b5d-07378d830369"
+Name = "Drops"
+Format = 1
+Folder = "Hall"
+
+[Components.Transform]
+Local.Location = [1150.0, 0.0, 70.0]
+
+[Components.Sound]
+Sound.Sound = "172c549f-d3d4-5c11-9602-6c84d7ed51f2"
+Sound.Reach.Near = 300.0
+Sound.Reach.Far = 3500.0

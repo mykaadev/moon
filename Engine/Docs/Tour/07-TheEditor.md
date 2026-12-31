@@ -76,7 +76,7 @@ This function runs one time in each frame. It updates the client, then the world
 
 ## MEditor::OnUpdate
 
-<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "8094f9a41eed"} -->
+<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "5270013381d5"} -->
 
 The editor updates its tools, runs its shortcuts and lets each tool draw its bars and dialogs. During play it also updates the game, but not while you pause it. When nothing plays, it updates each open scene instead, so that the subsystems with an edit update, such as the terrain, follow your edits.
 
@@ -84,7 +84,7 @@ The editor updates its tools, runs its shortcuts and lets each tool draw its bar
 
 ## Drawing the panels
 
-<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/Objects/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "IsSteppedAside(Desc)", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "f4708d2d962e"} -->
+<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/Objects/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "IsSteppedAside(Desc)", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "79dcbc025041"} -->
 
 Each open panel draws itself again in each frame. Before its first draw, a panel runs its Create once. A panel reads the current data each time, so it always shows the correct values. Of the documents in the middle, only the one in front draws; while it is not the scene, the panels about the scene step aside. At the end, each floating group of tabs gets its minimize, maximize and close buttons.
 
@@ -92,7 +92,7 @@ Each open panel draws itself again in each frame. Before its first draw, a panel
 
 ## The viewport
 
-<!-- stop {"id": "ed-view", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::RenderPane(", "to": null, "mark": ["SetRenderTarget(Pane.Picture", "RenderGame(", "RenderEditView("], "checked": "cb3125aa6204"} -->
+<!-- stop {"id": "ed-view", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::RenderPane(", "to": null, "mark": ["SetRenderTarget(Pane.Picture", "RenderGame(", "RenderEditView("], "checked": "bd819dab50dd"} -->
 
 The viewport draws a world into an image, and the panel shows that image. During play, it draws the game. At other times, it draws the scene that you edit.
 

@@ -2,8 +2,8 @@
 
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
+#include "GameUI/Objects/MWidgetLayout.h"
 #include "GameUI/Objects/MWidgetWords.h"
-#include "GameUI/Types/FWidgetClick.h"
 #include "GameUI/Types/FWidgetPath.h"
 #include "GameUI/Types/FWidgetStyleSet.h"
 #include "GameUI/Types/FWidgetTree.h"
@@ -28,16 +28,25 @@ public: // Functions
     void DrawPreview(const class WUICanvasWidget& Canvas, const FWidgetBindings& Bindings);
 
     /** The button clicked during the Draw of this frame or the one before; empty for none */
-    [[nodiscard]] const FString& GetClickedButton() const;
+    [[nodiscard]] const FString& GetClickedButton() const { return GetClicked().Name; }
+
+    /** The item that the clicked button is in, of the list widget List or of the nearest one; IndexNone for none */
+    [[nodiscard]] int32 GetClickedItem(FStringView List = {}) const { return GetClicked().GetItem(List); }
 
     /** Moves the focus Step buttons on among the shown ones, and wraps around */
-    void MoveFocus(int32 Step);
+    void MoveFocus(int32 Step) { Layout.MoveFocus(Step); }
 
-    /** Gives the focus to the button Name */
-    void Focus(FStringView Name);
+    /** Moves the focus to the nearest button in Direction, such as (0, 1) for down */
+    void MoveFocusTowards(FVector2 Direction) { Layout.MoveFocusTowards(Direction); }
+
+    /** Gives the focus to the button Name; to the one in the item Item for a button in a list */
+    void Focus(FStringView Name, int32 Item = IndexNone) { Layout.Focus(Name, Item); }
 
     /** The focused button's name; empty when the screen has none shown */
-    [[nodiscard]] FString GetFocusedButton() const;
+    [[nodiscard]] FString GetFocusedButton() const { return Layout.GetButton(Layout.GetFocused()).Name; }
+
+    /** The item that the focused button is in, of the list widget List or of the nearest one; IndexNone for none */
+    [[nodiscard]] int32 GetFocusedItem(FStringView List = {}) const { return Layout.GetButton(Layout.GetFocused()).GetItem(List); }
 
     /** The widgets */
     [[nodiscard]] const FWidgetTree& GetTree() const { return Tree; }
@@ -48,8 +57,8 @@ public: // Functions
     /** The styles that the widgets pick from */
     [[nodiscard]] const FWidgetStyleSet& GetStyles() const { return Styles; }
 
-    /** Where each widget was last drawn, in points from the canvas's corner */
-    [[nodiscard]] const TArray<FWidgetRect>& GetRects() const { return Rects; }
+    /** Where the widgets were last drawn */
+    [[nodiscard]] const MWidgetLayout& GetLayout() const { return Layout; }
 
     /** The text color of the style named Name, so code can pick colors that the style file sets */
     [[nodiscard]] FColor GetStyleColor(FStringView Name) const;
@@ -61,7 +70,7 @@ public: // Functions
     [[nodiscard]] float GetScale(float PictureHeight) const { return PictureHeight / Tree.Height; }
 
 private: // Functions
-    // The screen's drawing reads its tree, rects, words, styles, focus and assets
+    // The screen's drawing reads its tree, layout, styles and assets
     friend class WWidgetScreenWidget;
 
     /** A screen of WidgetId in InApplication, not loaded yet */
@@ -72,6 +81,9 @@ private: // Functions
 
     /** Places each widget, and the words it shows, on a picture of Size with Bindings */
     void Arrange(FVector2 Size, const FWidgetBindings& Bindings);
+
+    /** The button of the last click, while the game can still ask for it */
+    [[nodiscard]] const FWidgetButton& GetClicked() const;
 
     /** Reads the files and loads the fonts; keeps the screen as it was when one fails */
     TResult<void> Reload();
@@ -113,17 +125,17 @@ private: // Variables
     /** The names that components give by themselves */
     TArray<FWidgetPath> Paths;
 
-    /** What the game gave, with the words of its localized texts and what the components give, kept to reuse its memory */
-    FWidgetBindings AllBindings;
+    /** What the components give */
+    FWidgetBindings Found;
 
-    /** The click during the last Draw */
-    FWidgetClick Click;
+    /** Where each widget was last drawn, and the focus */
+    MWidgetLayout Layout;
 
-    /** Where each widget was last drawn, in points */
-    TArray<FWidgetRect> Rects;
+    /** The button that was clicked during the last Draw */
+    FWidgetButton Clicked;
 
-    /** The focused button, by its place in the tree; -1 for none */
-    int32 Focused = -1;
+    /** The application's frame of the last Draw */
+    uint64 DrawnFrame = 0;
 
     /** The registry's change count when the screen last looked for changed files */
     uint64 SeenChanges;

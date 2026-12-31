@@ -36,7 +36,7 @@ The shadow map is a very large image of the scene as the sun sees it, and only t
 
 ## Remember what changed
 
-<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "Caster.Moved", "ChangedCasters.Add("], "checked": "674c6e96d067"} -->
+<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "Caster.Moved", "ChangedCasters.Add("], "checked": "0b3d551556cd"} -->
 
 When a mesh moves, the old shadow must go and a new one must appear. So the instance list calls this function two times: before the change with the old place of the mesh, and after it with the new one. Only the sphere around the mesh is kept, a larger one when the wind bends the mesh, and how far the mesh moved. Far away, where one texel of the shadow map is wide, a tiny step does not show, so the shadow waits until the steps add up. A mesh that casts no shadow leaves no mark.
 
@@ -52,9 +52,9 @@ When a mesh moves, the old shadow must go and a new one must appear. So the inst
 
 ## The GPU plans its own work
 
-<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "ShadowSettle, Update, VkExtent2D(PageGroups, 1));", "mark": ["ShadowChange", "ShadowSway", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile", "ShadowSettle"], "checked": "ae47633a5ee5"} -->
+<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "ShadowSettle, Update, VkExtent2D(PageGroups, 1));", "mark": ["ShadowChange", "ShadowSway", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile", "ShadowSettle"], "checked": "0e8740ad98b6"} -->
 
-The map is divided into pages of 128 by 128 texels, and the pages live in one image with a fixed number of places. These small shaders manage the places like memory. They mark the pages that a change touched, keep the ones that are still right, collect the missing ones, and give them a free place, or the place of a page that nobody looked at for the longest time. `ShadowTile` gives the pages a place to be drawn: first where something moved, then where a page already waited, and last where plants only sway. A page that gets no such place keeps its old content, and `ShadowSettle` makes it wait for the next frame. The CPU only starts the steps. `ShadowGive` even gets its number of threads from a buffer that the steps before it wrote.
+The map is divided into pages of 128 by 128 texels, and the pages live in one image with a fixed number of places. These small shaders manage the places like memory. They mark the pages that a change touched, keep the ones that are still right, collect the missing ones, and give them a free place, or the place of a page that nobody looked at for the longest time. `ShadowTile` gives the pages a place to be drawn: first where something moved, then where a page already waited, and last where the GPU only moves something a little, such as plants in the wind. A page that gets no such place keeps its old content, and `ShadowSettle` makes it wait for the next frame. The CPU only starts the steps. `ShadowGive` even gets its number of threads from a buffer that the steps before it wrote.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp)
 
@@ -102,7 +102,7 @@ After the meshes are drawn, their depth tells where each pixel is in the world. 
 
 ## Look at the pages
 
-<!-- stop {"id": "shadows-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ShadowLevels(\"shadow.levels\"", "to": "AddMode(Registries, MoveTemp(ShadowUpdates));", "mark": ["\"shadow.levels\"", "\"shadow.pages\"", "\"shadow.updates\""], "checked": "e9a849aa3123"} -->
+<!-- stop {"id": "shadows-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ShadowLevels(\"shadow.levels\"", "to": "AddMode(Registries, MoveTemp(ShadowUpdates));", "mark": ["\"shadow.levels\"", "\"shadow.pages\"", "\"shadow.updates\""], "checked": "29dbabc0d9bb"} -->
 
 Type `show shadow.updates` in the command bar. Red is a page that is drawn in this frame, and green is a page that was kept. Yellow is a place whose own page is missing, so it shows a coarser one. While nothing moves, not even the camera, nothing is red. If much stays red, look for a mesh that moves without need, or a sun that turns quickly. The Directional Light has the settings: `Distance`, `Sharpness`, and two biases against dark stripes.
 
@@ -112,10 +112,10 @@ Type `show shadow.updates` in the command bar. Red is a page that is drawn in th
 
 ## A shadow for a mesh from code
 
-<!-- stop {"id": "shadows-own", "file": "Engine/Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp", "from": "const FEntity Child = LGeneratedChildrenLibrary::FindOrMake(", "to": "&CStaticMeshComponent::bCastShadows,", "mark": ["FindOrMake(", "LGeneratedChildrenLibrary::SetMesh(", "&CStaticMeshComponent::bCastShadows,"], "checked": "7d311dc9765a"} -->
+<!-- stop {"id": "shadows-own", "file": "Engine/Source/Features/MeshPartition/Private/MeshPartition/Partition/Objects/MPieceChildren.cpp", "from": "void MPieceChildren::ShowPiece(", "to": null, "mark": ["FindOrMake(", "LGeneratedChildrenLibrary::SetMesh(", "&CStaticMeshComponent::Material"], "checked": "6b261b7a3538"} -->
 
-Blockout shapes are meshes that the engine makes in code, and this is all they do to get a shadow. To do the same, fill an `FMeshData`. For a large mesh, call `LMeshClustersLibrary::Cut` on it, in a job. Give it to the asset loader with `MAssetLoader::AddMeshData` under an id of your own, and put that id in a Static Mesh component, as `SetMesh` does here. `bCastShadows` is on unless you turn it off. The instance list then marks each change, and the shadow follows. Only the sun and the moon cast shadows, not lamps.
+Blockout shapes and terrain are meshes that the engine makes in code, and this is all they do to get a shadow. To do the same, fill an `FMeshData`. For a large mesh, call `LMeshClustersLibrary::Cut` on it, in a job. Give it to the asset loader with `MAssetLoader::AddMeshData` under an id of your own, and put that id in a Static Mesh component, as `SetMesh` does here. `bCastShadows` is on unless you turn it off. The instance list then marks each change, and the shadow follows. Only the sun and the moon cast shadows, not lamps.
 
-[`Engine/Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp`](../../Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp)
+[`Engine/Source/Features/MeshPartition/Private/MeshPartition/Partition/Objects/MPieceChildren.cpp`](../../Source/Features/MeshPartition/Private/MeshPartition/Partition/Objects/MPieceChildren.cpp)
 
 [`Engine/Docs/Technical/Shadows.md`](../Technical/Shadows.md)

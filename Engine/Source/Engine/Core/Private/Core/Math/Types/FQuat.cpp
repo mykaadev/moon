@@ -21,34 +21,6 @@ FQuat FQuat::FromTo(const FVector& From, const FVector& To)
     return FQuat(Cross.X, Cross.Y, Cross.Z, 1.0f + Dot).GetNormalized();
 }
 
-FQuat FQuat::operator*(const FQuat& Other) const
-{
-    return FQuat(
-        W * Other.X + X * Other.W + Y * Other.Z - Z * Other.Y,
-        W * Other.Y - X * Other.Z + Y * Other.W + Z * Other.X,
-        W * Other.Z + X * Other.Y - Y * Other.X + Z * Other.W,
-        W * Other.W - X * Other.X - Y * Other.Y - Z * Other.Z);
-}
-
-FVector FQuat::RotateVector(const FVector& Vector) const
-{
-    // V' = V + 2W(Q x V) + Q x (2(Q x V)), with Q the axis part
-    const FVector Axis = FVector(X, Y, Z);
-    const FVector Twice = FVector::CrossProduct(Axis, Vector) * 2.0f;
-    return Vector + Twice * W + FVector::CrossProduct(Axis, Twice);
-}
-
-FQuat FQuat::GetNormalized() const
-{
-    const float SquaredLength = X * X + Y * Y + Z * Z + W * W;
-    if (SquaredLength <= LMathLibrary::SmallNumber)
-    {
-        return Identity();
-    }
-    const float Scale = 1.0f / LMathLibrary::Sqrt(SquaredLength);
-    return FQuat(X * Scale, Y * Scale, Z * Scale, W * Scale);
-}
-
 FQuat FQuat::GetYawOnly() const
 {
     FRotator YawOnly;
@@ -91,10 +63,12 @@ FQuat FQuat::Slerp(const FQuat& A, const FQuat& B, float Alpha)
         Target = FQuat(-B.X, -B.Y, -B.Z, -B.W);
     }
 
-    // Almost the same rotation: a straight blend is exact enough and avoids dividing by zero
+    // Up to about 11 degrees apart, as what turns is from one step to the next, a straight blend is less than a hundredth of a degree
+    // off, and it takes no sine
+    static constexpr float NearCosine = 0.995f;
     float FromA = 1.0f - Alpha;
     float FromB = Alpha;
-    if (Cosine < 0.9999f)
+    if (Cosine < NearCosine)
     {
         const float Angle = LMathLibrary::Acos(Cosine);
         const float SinAngle = LMathLibrary::Sin(Angle);

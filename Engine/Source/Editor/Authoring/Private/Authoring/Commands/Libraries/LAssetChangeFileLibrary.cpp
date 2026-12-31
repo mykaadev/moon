@@ -1,5 +1,7 @@
 #include "Authoring/Commands/Libraries/LAssetChangeFileLibrary.h"
 
+#include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Libraries/LAssetTablesLibrary.h"
 #include "Authoring/Commands/Objects/MFreePaths.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
@@ -17,10 +19,9 @@ TResult<void> LAssetChangeFileLibrary::Write(FStringView ContentDirectory, TArra
     return LFileSystemLibrary::WriteTextFile(GetFile(ContentDirectory), MakeRecord(ContentDirectory, Moves));
 }
 
-TResult<void> LAssetChangeFileLibrary::Append(FStringView ContentDirectory, const FAssetMove& Move)
+TResult<void> LAssetChangeFileLibrary::Append(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves)
 {
-    return LFileSystemLibrary::AppendTextFile(
-        GetFile(ContentDirectory), MakeRecord(ContentDirectory, TArrayView<const FAssetMove>(&Move, 1)));
+    return LFileSystemLibrary::AppendTextFile(GetFile(ContentDirectory), MakeRecord(ContentDirectory, Moves));
 }
 
 FString LAssetChangeFileLibrary::MakeRecord(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves)
@@ -87,7 +88,8 @@ FString LAssetChangeFileLibrary::GetDeletedDirectory(FStringView ContentDirector
 FString LAssetChangeFileLibrary::TakeDeletedPath(FStringView ContentDirectory, FStringView Path, bool bFile, MFreePaths& Paths)
 {
     const FString Content = LPathLibrary::Normalize(ContentDirectory);
-    const FString Moved = LPathLibrary::Normalize(Path);
+    // A row of a table becomes a file of its own there
+    const FString Moved = LAssetTablesLibrary::GetShownPath(LPathLibrary::Normalize(Path));
     const FString Deleted = GetDeletedDirectory(Content);
     const FString Place = LPathLibrary::GetDirectory(Moved.Mid(Content.Len() + 1));
     const FString Directory = Place.IsEmpty() ? Deleted : LPathLibrary::Combine(Deleted, Place);
@@ -145,7 +147,7 @@ TResult<void> LAssetChangeFileLibrary::TakeBackOne(const FAssetMove& Move, FStri
     // Something new, perhaps half of it, goes to the deleted files; what was not made takes no place there
     if (Move.Before.IsEmpty())
     {
-        return LFileSystemLibrary::Exists(Move.After)
+        return LAssetFileLibrary::Exists(Move.After)
             ? PutBack(Move.After, TakeDeletedPath(ContentDirectory, Move.After, Move.Type == EAssetMoveType::File, Paths))
             : TResult<void>();
     }
@@ -154,11 +156,18 @@ TResult<void> LAssetChangeFileLibrary::TakeBackOne(const FAssetMove& Move, FStri
 
 TResult<void> LAssetChangeFileLibrary::PutBack(FStringView From, FStringView To)
 {
+    // A move into a table or out of it writes the asset in its new place before it takes the old one away.
+    // Cut off in between, it is in both, and the new one goes
+    const bool bTable = LAssetTablesLibrary::IsRow(From) || LAssetTablesLibrary::IsRow(To);
+    if (const FAssetId Id = bTable ? LAssetFileLibrary::LoadMetaOf(From).Id : FAssetId(); Id.IsValid() && LAssetFileLibrary::LoadMetaOf(To).Id == Id)
+    {
+        return LAssetTablesLibrary::IsRow(From) ? LAssetTablesLibrary::RemoveRow(From) : LFileSystemLibrary::DeleteFile(From);
+    }
+
     // A name that changes only its capitals finds itself
-    if (!LFileSystemLibrary::Exists(From) || (!LPathLibrary::IsSame(From, To) && LFileSystemLibrary::Exists(To)))
+    if (!LAssetFileLibrary::Exists(From) || (!LPathLibrary::IsSame(From, To) && LAssetFileLibrary::Exists(To)))
     {
         return {};
     }
-    ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(To)));
-    return LFileSystemLibrary::Move(From, To);
+    return LAssetFileLibrary::Move(From, To);
 }

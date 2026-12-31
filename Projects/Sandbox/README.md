@@ -50,31 +50,50 @@ The reports go into a new folder in `Saved/Benchmarks`.
 
 | Scene | What it has |
 | --- | --- |
+| `Animation/Characters` | A character in each of its clips, and one of glass |
+| `Animation/CharacterCrowd` | 200 characters that walk |
+| `Animation/CharacterGraph`, `BlendedPoses` | A character that you move with an animation graph, which also blends poses |
 | `Assets/Loading` | One copy of most models. The benchmark also measures the cook, and the load from source files |
 | `Assets/MeshSwap` | 6,000 objects, of which 600 change their mesh in each step |
 | `Atmosphere/Noon`, `LowSun`, `Sunset`, `Dusk`, `OpenSky` | The sky at different times of the day |
 | `Atmosphere/CloudsDay`, `CloudsSunset` | Clouds by day and at sunset |
 | `Atmosphere/NightMoon`, `NightStars`, `NightSpace` | The moon and the stars, from the ground and from space |
 | `Atmosphere/Fog...` | Fog in a valley, between walls, with and without light shafts, without a sky, and from space |
+| `Atmosphere/Fog2D` | Fog in a 2D scene |
+| `Atmosphere/Meadow` | 500,000 tufts of grass in the wind, on a square of 810 m |
+| `Atmosphere/TallGrass` | Grass that gives way to a character |
+| `Atmosphere/Wilderness` | Woods, bushes and grass on a square of 400 m, with walkers that push the grass aside |
+| `Atmosphere/Wind`, `WindAroundWalls` | Wind over a meadow, and around walls, a house and a rock |
+| `Audio/Rooms` | Sounds with walls: a bell with an echo, a hall that rings, a hut and a pool that muffle |
 | `Audio/SoundSwarm` | 64 sound loops, and 16 short sounds in each step |
+| `Cloth/Cloths` | A flag, curtains, washing, a tablecloth and a cape |
 | `CullingAndLod/CrateField` | 10,000 crates, pillars and spheres on a square of 400 m |
 | `CullingAndLod/OcclusionWall` | The same field, behind a wall |
+| `Effects/...` | Particles: a campfire, fireworks, an explosion, rain, ribbons, collisions, effects in 2D, and a storm of 100,000 to measure |
+| `Flows/Gate` | Flows that run doors, a talk and a gate |
 | `Input/Square` | A square that you move |
+| `Lights/Bumps2D`, `BumpyTiles2D` | Sprites and tiles with normal maps, between lamps |
 | `Lights/LightField` | 1,024 point lights over 4,096 crates, seen from low above |
 | `Lights/LocalLights` | Point and spot lights |
 | `Lights/ManyLights` | 256 point lights |
 | `Lights/SkyLight` | The sky light |
+| `Lights/Street2D` | A 2D street at night: lights on sprites, shadows, banners of cloth, a fire and a radio |
 | `Materials/BlockoutColors` | Each color of the Blockout module, and its grid on ramps, a ball and a turned wall |
 | `Materials/Fence` | A material with holes |
 | `Materials/GraphHolesAndGlass` | Materials with holes and one of glass, made of nodes |
 | `Materials/ImageMaterial` | A material made of images, on a ball, a box, a cylinder and the ground |
+| `Materials/MaterialGraph` | Materials made of nodes |
 | `Materials/MaterialProbes` | Shapes and cards with different materials |
 | `Materials/MaterialSample` | A material with each type of image |
 | `Materials/NormalMap` | A normal image |
 | `Physics2D/BouncingCrates` | 3,000 bodies between four walls |
+| `Physics2D/Courtyard` | A 2D character that you move, seen from above |
+| `Physics2D/Platforms` | A 2D character that you move, seen from the side, with stairs, a ramp, a hill, crates, ledges to jump through, a chain to swing and a moving platform |
+| `Physics2D/TileLevel` | A level of tiles with slopes, for a 2D character that you move |
 | `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |
 | `Rendering/DepthCheck` | A post process that reads the scene's depth and checks it. Green is right, blue has nothing, and other colors are wrong |
 | `Rendering/GlassAndWater` | Panes of glass and a pool, with things behind and in them |
+| `Rendering/GlassLayers` | Panes of glass behind each other, and in the water of a pool |
 | `Rendering/LightReference` | A reference to compare light with |
 | `Rendering/SphereField` | 2,500 spheres with many triangles |
 | `Selene/ClusterField` | 4,000 copies of a rock with a million triangles, which code makes at the start |
@@ -94,6 +113,8 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Terrain/LakeAndRiver` | A lake, a river, and a stream that falls into a pool |
 | `Terrain/PaintedMap` | A brush that paints an image made in code, on a terrain and on a ball |
 | `Terrain/RoadAndHills` | Hills, a road and painted surfaces that modifiers make |
+| `Terrain/Floating`, `Floating2D` | Crates and rafts that float down a river and on a lake, in 3D and in 2D |
+| `Terrain/Water2D`, `Water2DAbove` | Water in 2D, seen from the side and from above |
 | `UI/NameTags` | 2,500 name tags, with 500 objects that move |
 | `Views/ViewTour` | Many debug views, one after the other |
 | `World/Churn` | 10,000 objects, of which 500 are replaced in each step |

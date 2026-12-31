@@ -1,0 +1,15 @@
+[Object]
+Id = "aee66b41-e228-51fb-ab82-90dd9f741e37"
+Name = "Dome 7"
+Format = 1
+Folder = "Domes"
+
+[Components.Transform]
+Local.Location = [0.0, -122.721, -127.279]
+Local.Rotation = [-0.906308, 0.000000, 0.000000, -0.422618]
+
+[Components.Sprite]
+Texture = "6a95e0a9-7f9a-5ffd-91c5-bd5f9d76e2ba"
+Size = [100.0, 100.0]
+DrawOrder = 1
+bMirror = true

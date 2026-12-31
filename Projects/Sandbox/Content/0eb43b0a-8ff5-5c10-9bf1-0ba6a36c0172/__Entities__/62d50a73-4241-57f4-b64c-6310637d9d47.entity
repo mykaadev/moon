@@ -1,0 +1,14 @@
+[Object]
+Id = "62d50a73-4241-57f4-b64c-6310637d9d47"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.000, 0.000]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.SceneSettings]
+Plane = "Side"
+bFlat = true
+Notes = "Sprites with normal maps in 2D. The bright side of each dome faces the lamp, however the dome is turned or mirrored. Between two lamps, each side takes the color of its own."

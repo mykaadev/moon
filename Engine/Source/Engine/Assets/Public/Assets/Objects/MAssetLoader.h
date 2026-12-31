@@ -29,8 +29,12 @@ public: // Functions
     [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id, bool bWithImages = false);
 
     /** Makes Data, built in code, the mesh Id; it has no images and only Release forgets it.
-     * Drawing cuts it into clusters: for a large one, call LMeshClustersLibrary::Cut on a worker first */
-    void AddMeshData(FAssetId Id, FMeshData Data);
+     * Drawing cuts it into clusters: for a large one, call LMeshClustersLibrary::Cut on a worker first. A copy of another
+     * mesh with other materials alone comes with Shape, what GetShape gave for that mesh; it costs little to draw */
+    void AddMeshData(FAssetId Id, FMeshData Data, uint64 Shape = 0);
+
+    /** The number of the triangles of mesh Id, which only copies of them share; 0 when it is not read */
+    [[nodiscard]] uint64 GetShape(FAssetId Id) const;
 
     /** The heights of the image Id, read now the first time. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FGrayImage>> LoadHeightMap(FAssetId Id);
@@ -89,6 +93,9 @@ private:
     {
         /** The data, once read */
         TSharedPtr<const FMeshData> Data;
+
+        /** The number of its triangles, as GetShape gives it */
+        uint64 Shape = 0;
 
         /** The decoded images, until they are taken */
         TOptional<TArray<FImage>> Images;
@@ -182,4 +189,7 @@ private: // Variables
 
     /** How many times a mesh got new data */
     uint32 MeshReads = 0;
+
+    /** The number that the next triangles get */
+    uint64 NextShape = 1;
 };

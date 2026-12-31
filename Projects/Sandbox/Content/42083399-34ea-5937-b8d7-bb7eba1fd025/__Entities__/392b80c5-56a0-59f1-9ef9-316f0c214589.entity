@@ -1,0 +1,14 @@
+[Object]
+Id = "392b80c5-56a0-59f1-9ef9-316f0c214589"
+Name = "Back 3 0"
+Format = 1
+Folder = "Back"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -150.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [300.0, 300.0]
+DrawOrder = -10
+Tint = "#3A4660FF"

@@ -412,7 +412,7 @@ void LUIInspectorLibrary::EditToken(FUIInspectorData& Data, const FUIStyle& Styl
 
 FString LUIInspectorLibrary::GetTokenEdit(const FUIInspectorData& Data, const FUIStyle& Style, FStringView Token)
 {
-    if (const FString* const Edit = Data.TokenEdits.Find(FString(Token)))
+    if (const FString* const Edit = Data.TokenEdits.Find(Token))
     {
         return *Edit;
     }

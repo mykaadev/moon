@@ -71,6 +71,9 @@ enum class EUIIcon : uint8
     Type,               // A capital T
     LayoutPanelTop,     // A wide box above two small boxes
     ChevronUp,          // An angle pointing up
+    Magnet,             // A horseshoe magnet
+    Globe,              // A globe with its lines
+    Video,              // A film camera
     Count,              // Not an icon: the number of icons
 };
 

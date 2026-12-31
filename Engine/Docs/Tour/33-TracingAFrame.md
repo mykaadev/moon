@@ -34,11 +34,11 @@ Log lines go into the frame too. Those from before the first frame, such as from
 
 ## One line in the code
 
-<!-- stop {"id": "trace-scope", "file": "Engine/Source/Engine/Core/Public/Core/Profiling/Objects/MTraceScope.h", "from": "class MTraceScope final", "to": 22, "mark": ["LTraceLibrary::BeginZone(Name)", "LTraceLibrary::EndZone()", "#if ENGINE_BUILD_SHIPPING", "(Name \"\")"], "checked": "4318742acabc"} -->
+<!-- stop {"id": "trace-scope", "file": "Engine/Source/Engine/Core/Public/Core/Profiling/Objects/MTraceScope.h", "from": "class MTraceScope final", "to": 22, "mark": ["LTraceLibrary::BeginZone(Name)", "LTraceLibrary::EndZone()", "#if ENGINE_BUILD_SHIPPING", "(Name \"\")"], "checked": "a38450722efc"} -->
 
 The line makes an object that begins the zone. The compiler destroys the object at the end of the block, also after an early return, and that ends the zone. In a Shipping build the line is empty.
 
-The two quotes after Name are a trick. Next to a text in quotes they change nothing, but next to a variable they do not compile. So a name is always text that lives as long as the program.
+The two quotes after Name are a trick. Next to a text in quotes they change nothing, but next to a variable they do not compile. So a name is always text that lives as long as the program. ENGINE_TRACE_SCOPE_TEXT is for a name that is made while the program runs, such as the id of a panel. KeepName keeps one copy of each such name.
 
 [`Engine/Source/Engine/Core/Public/Core/Profiling/Objects/MTraceScope.h`](../../Source/Engine/Core/Public/Core/Profiling/Objects/MTraceScope.h)
 

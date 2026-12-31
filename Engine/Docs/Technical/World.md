@@ -213,27 +213,99 @@ The table shows the places to add a subsystem:
 | --- | --- |
 | `World.AddSubsystem<SScoreSubsystem>(Group)` | As long as this world |
 | `Application.GetSession().AddSubsystem<SScoreSubsystem>(Group)` | As long as the program, through each world |
-| `Types.RegisterSubsystem<SScoreSubsystem>(Type)` in `Register` of your module | As long as its world. Each new world makes its own |
+| A static function `RegisterSubsystem` in the class, as below | As long as its world. Each new world makes its own |
 | The same, with `Type.Scope` set to `ESubsystemScope::Session` | As long as the program. The session makes it when the program starts |
 
-`Type` is an `FSubsystemType`. It says when the subsystem runs:
+The build finds the function in the headers of your module, so you do not call it. `Type` is an `FSubsystemType`. It says when the subsystem runs:
 
 ```cpp
 #include "World/Registries/MComponentRegistry.h"
 
-void Register(MRegistries& Registries) override
+// Declared in the class as: static void RegisterSubsystem(class MComponentRegistry& Types);
+void SScoreSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
     Type.Group = ETickGroup::PostPhysics;
-    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<SScoreSubsystem>(Type);
+    Types.RegisterSubsystem<SScoreSubsystem>(Type);
 }
 ```
+
+Subsystems start, and run in their group, in the order in which they are registered. The build registers those that it finds in the order of their header files. When a subsystem needs another one to be ready first, it says so:
+
+```cpp
+Type.RunAfter<SLandSubsystem>();
+```
+
+Your module can also register its subsystems itself, with a call such as `SScoreSubsystem::RegisterSubsystem(Types)` in `Register`. The last call for a subsystem decides its place, so the order of these calls is the order in which they start.
 
 A session subsystem registered with a `Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends. A world made without a session gives it an empty one.
 
 In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<SAudioSubsystem>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<SAudioSubsystem>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
 
 A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<SPrefabLibrarySubsystem>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
+
+### Keep something for each entity with a component
+
+Some subsystems make something for each entity with their component, such as the surface of a lake. Use a `TEntityFollower`. It keeps one record for each such entity, and tells you which are new, changed or gone. Entities that rest cost nothing.
+
+```cpp
+#include "World/Subsystems/SSubsystem.h"
+#include "World/Types/TEntityFollower.h"
+
+class SFlagsSubsystem final : public SSubsystem
+{
+public: // Functions
+    void OnUpdate(MWorld& World, float DeltaTime) override
+    {
+        const auto Leave = [](FFlag& Flag) { TakeDown(Flag); };
+        const auto Change = [](FFlag& Flag) { Sew(Flag); };
+        (void)Flags.Follow(World, Leave, Change);
+    }
+
+private: // Types
+    struct FFlag final
+    {
+        FEntity Entity; // The follower sets it
+        FAssetId Mesh;
+    };
+
+private: // Variables
+    TEntityFollower<FFlag, CFlagComponent> Flags;
+};
+```
+
+- The first `Follow` calls `Change` for each entity that is there already. Later calls look only at what changed since the last one.
+- An entity has a record while it is active and has the component and a transform.
+- In `Leave`, the entity may be gone already. Check `Flag.Entity.IsValid()` before you use it.
+- Name more components after the first to hear of their changes too: `TEntityFollower<FFlag, CFlagComponent, CSplineComponent>`.
+- `Find(Entity)` gives the record of an entity, and `GetRecords()` all of them. A record stays at its place in memory while it lives.
+- A move is no change of the component. Read the transform each frame when you need it.
+
+It works the same in the editor. Call the same code from `OnEditUpdate`.
+
+To keep only a small value for many entities, and to look at it all the time, use `TEntityMap` from `World/Types/TEntityMap.h`. Its key is `Entity.GetNumber()`. It is the fastest map for entities, but you must remove the entities that are gone.
+
+### Find what is solid
+
+`GetSolids` tells what is in the way, whichever physics knows it. The same code then works in 2D and in 3D, also in a module that uses neither physics.
+
+```cpp
+#include "World/Solids/Objects/MWorldSolids.h"
+
+const TOptional<FSolidHit> Hit = World.GetSolids().FindSolid(Lamp, Player);
+const bool bInShadow = Hit.IsSet();
+```
+
+| Function | What it tells |
+| --- | --- |
+| `FindSolid(From, To)` | The first solid thing on a line: its entity, the point, the way its surface faces and how far away it is |
+| `FindLastStill(From, To)` | Where a line meets the last thing that does not move by itself, such as the ground under a house |
+| `GetStillNumber(Min, Max)` | A number that changes when something in the box that does not move by itself came, went or moved |
+| `MayHaveSolid(Min, Max)` | False when nothing solid is near the box. It is quicker than a line, so ask it first when you have many of them |
+
+`FindLooseBody` gives the place, the size, the mass and the speed of a body that physics moves by itself, and `AddForceAt` pushes it through the next step. Call it in `OnFixedUpdate`, for a magnet or a fan that works in 2D and in 3D. [Things that float](Water.md#let-things-float) use nothing else.
+
+In a 2D scene, 2D colliders are solid as well. To make something of your own solid, derive a subsystem from `ISolids` too, and return it from its `GetSolids`.
 
 ### React to an event
 
@@ -253,6 +325,33 @@ The connection ends with the behavior. To offer an event of your own, make a `TB
 ### Turn things on and off
 
 `Entity.SetActive(false)` hides an entity and its children, and stops their behaviors. `SetEnabled(false)` stops one behavior only.
+
+### Rest while nobody looks
+
+What only looks good can rest while no picture shows it. The world knows from where the last frame was drawn:
+
+```cpp
+void SFirefliesSubsystem::OnUpdate(MWorld& World, float DeltaTime)
+{
+    const MWorldViews& Views = World.GetViews();
+    for (FSwarm& Swarm : Swarms)
+    {
+        if (Views.MaySee(Swarm.Middle, Swarm.Radius))
+        {
+            Move(Swarm, DeltaTime);
+        }
+    }
+}
+```
+
+| Function | Result |
+| --- | --- |
+| `MaySee(Middle, Radius)` | True when some of the ball may be in the picture |
+| `MaySeeWithShadow(Middle, Radius)` | The same for a thing whose shadow may be in the picture without it |
+| `GetDistance(Location)` | How far the closest eye is, in centimeters |
+| `GetPixels(Middle, Size)` | How large the thing is, in pixels of a picture that is 2160 high |
+
+They work in 2D and in 3D, and with several views. While nothing has drawn the world, as in a test, everything counts as seen from close up. Do not let the rules of the game depend on them: a hit must count behind the camera too.
 
 ### Animate a value
 

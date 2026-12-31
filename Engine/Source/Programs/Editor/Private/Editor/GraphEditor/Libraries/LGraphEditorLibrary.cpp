@@ -5,8 +5,10 @@
 #include "Authoring/Graphs/Libraries/LGraphFilesLibrary.h"
 #include "Authoring/Graphs/Libraries/LGraphLayoutLibrary.h"
 #include "Authoring/Graphs/Libraries/LGraphLevelsLibrary.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyIdsLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Editor/Objects/MEditor.h"
@@ -34,7 +36,10 @@ void LGraphEditorLibrary::MakePanes(FGraphEditorData& Data, MEditor& Editor)
         TUniquePtr<MGraphPane> Made = Desc.Create && IsFor(Desc, Data.Kind->Name, Editor) ? Desc.Create(Editor, Data.Asset) : nullptr;
         if (Made.IsValid())
         {
-            FGraphEditorPane& Pane = Data.Panes.Emplace();
+            // One without a panel goes last, so that the numbers of the tabs are those of the panels
+            const int32 Place = Desc.Title.IsEmpty() ? Data.Panes.Num() : Data.PanelCount++;
+            Data.Panes.Insert(FGraphEditorPane(), Place);
+            FGraphEditorPane& Pane = Data.Panes[Place];
             Pane.Title = Desc.Title;
             Pane.Pane = MoveTemp(Made);
         }
@@ -96,7 +101,7 @@ TResult<FString> LGraphEditorLibrary::Save(FGraphEditorData& Data, MEditor& Edit
     }
 
     // Only the part that shows on the side and the nodes with a new value in their boxes can have changed
-    const TResult<void> Saved = LGraphFilesLibrary::Change(Editor.GetTransactions(), Editor.GetAuthoringContext(), "", *Entry, [&Data](const MGraph& Graph) -> TResult<void>
+    const TResult<void> Saved = LGraphFilesLibrary::Change(Editor.GetAssetHistory(Data.Asset), Editor.GetAuthoringContext(), "", *Entry, [&Data](const MGraph& Graph) -> TResult<void>
     {
         const MGraph Own = GetGraph(Data);
         TArray<FString> Parts = Data.Edited;
@@ -140,7 +145,7 @@ TResult<void> LGraphEditorLibrary::Select(FGraphEditorData& Data, FStringView Na
     }
     const MGraph Graph = GetGraph(Data);
     const TArray<FString> Ids = GetIds(Graph);
-    FString Id = Ids.Contains(FString(Name)) ? FString(Name) : FString();
+    FString Id = Ids.Contains(Name) ? FString(Name) : FString();
     for (int32 Index = 0; Index < Ids.Num() && Id.IsEmpty(); ++Index)
     {
         Id = LGraphLevelsLibrary::GetName(Graph, Ids[Index]) == Name ? Ids[Index] : FString();
@@ -246,28 +251,18 @@ void LGraphEditorLibrary::OpenAddMenu(FGraphEditorData& Data, MEditor& Editor, c
     Data.Menu.Clear();
     Data.bOpenMenu = true;
     Data.bSearchMenu = true;
-    TArray<const FKindEntry*> Types;
-    for (const FKindEntry& Entry : Data.Kind->Values->GetEntries())
-    {
-        Types.Add(&Entry);
-    }
-    Types.StableSort([](const FKindEntry* A, const FKindEntry* B)
-    {
-        const FStructInfo& First = *A->Type->Struct;
-        const FStructInfo& Second = *B->Type->Struct;
-        return First.Category != Second.Category ? First.Category < Second.Category : First.DisplayName < Second.DisplayName;
-    });
 
     // Only the types that this level takes, and after a link was dropped only those that it can join
     const bool bLinked = Event.Type == EGraphEvent::AddLinked;
     const MStructObject Copy = MakeCopy(Data);
     const MGraph Graph = MGraph(*Data.Kind, Copy.Get());
     FString Section;
-    for (const FKindEntry* const Entry : Types)
+    for (const FKindChoice& Choice : LKindChoicesLibrary::Gather(*Data.Kind->Values))
     {
+        const FString Type = Choice.GetName();
         if (bLinked || Data.Kind->CanAdd != nullptr)
         {
-            const TResult<FString> Added = Graph.AddNode(Entry->Name, FVector2(), Data.Level);
+            const TResult<FString> Added = Graph.AddNode(Type, FVector2(), Data.Level);
             const bool bFits = Added.IsOk()
                 && (!bLinked || Graph.AddLinkAnywhere(Event.From.IsEmpty() ? *Added : Event.From, Event.Out, Event.To.IsEmpty() ? *Added : Event.To, Event.In).IsOk());
             if (!bFits)
@@ -275,14 +270,14 @@ void LGraphEditorLibrary::OpenAddMenu(FGraphEditorData& Data, MEditor& Editor, c
                 continue;
             }
         }
-        const FStructInfo& Struct = *Entry->Type->Struct;
+        const FStructInfo& Struct = Choice.GetStruct();
         const FString Category = Struct.Category.IsEmpty() ? FString("Nodes") : Struct.Category;
         if (Category != Section)
         {
             Section = Category;
             Data.Menu.Add(LMenusLibrary::Section(Section));
         }
-        Data.Menu.Add(LMenusLibrary::Action(Struct.DisplayName, EGraphEditorAction::Add, false, true, Entry->Name, Struct.Tooltip));
+        Data.Menu.Add(LMenusLibrary::Action(Struct.DisplayName, EGraphEditorAction::Add, false, true, Type, Struct.Tooltip));
     }
     if (bLinked)
     {
@@ -513,7 +508,7 @@ void LGraphEditorLibrary::RunSteps(FGraphEditorData& Data, MEditor& Editor, FStr
     const TArray<FString> Before = GetIds(GetGraph(Data));
     if (!Steps.IsEmpty())
     {
-        const MScopedTransaction Transaction(Editor.GetTransactions(), Title, EChangeSource::Editor);
+        const MScopedTransaction Transaction(Editor.GetAssetHistory(Data.Asset), Title, EChangeSource::Editor);
         for (const FStep& Step : Steps)
         {
             FCommandArguments Arguments = FCommandArguments(Step.Arguments);

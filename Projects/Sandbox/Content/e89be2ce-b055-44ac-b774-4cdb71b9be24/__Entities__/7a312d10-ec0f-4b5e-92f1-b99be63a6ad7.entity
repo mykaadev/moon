@@ -1,0 +1,13 @@
+[Object]
+Id = "7a312d10-ec0f-4b5e-92f1-b99be63a6ad7"
+Name = "Hero"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -150.0, -75.0]
+
+[Components.Sprite]
+Texture = "6a86178a-034f-420f-ab64-c1ec2c37bfa3"
+Piece = "Hero_Run_2"
+Size = [85.0, 128.0]
+DrawOrder = -1

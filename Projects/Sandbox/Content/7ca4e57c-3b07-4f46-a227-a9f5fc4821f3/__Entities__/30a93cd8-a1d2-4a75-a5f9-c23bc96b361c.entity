@@ -1,0 +1,13 @@
+[Object]
+Id = "30a93cd8-a1d2-4a75-a5f9-c23bc96b361c"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.SceneSettings]
+Plane = "Side"
+bFlat = true
+Notes = "A level painted with a tile layer, and another layer behind it. Move with A and D, run with Left Shift and jump with Space. The slopes and the ground are one outline, so nothing stops the hero where tiles meet, and the planks stop only what comes from above. Tiles mode paints both layers."

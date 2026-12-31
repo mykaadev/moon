@@ -125,18 +125,18 @@ void BHeroBehavior::OnStart()
 
 ## Add your own notify
 
-A notify is something that happens at a time of a sequence. The engine has **Name**, **Sound**, **Effect**, **Spawn Prefab** and **Box**. Derive a struct from `FAnimationNotify` to add another. It appears in the list after the next build.
+A notify is something that happens at a time of a sequence. The engine has **Name**, **Box**, and each [action](Actions.md), such as **Play Sound**. For something that happens at once, [add an action](Actions.md#add-your-own-action), and flows have it too. For something that lasts, derive a struct from `FAnimationNotify`. It appears in the list after the next build.
 
 ```cpp
 #include "Animation/AnimationSets/Types/FAnimationNotify.h"
 
-// Shakes the camera
-struct MSTRUCT(DisplayName("Shake"), Tooltip("Shakes the camera")) FShakeNotify final : public FAnimationNotify
+// Shakes the camera while its range lasts
+struct MSTRUCT(DisplayName("Shake"), Tooltip("Shakes the camera while its range lasts")) FShakeNotify final : public FAnimationNotify
 {
     MPROPERTY(EditAnywhere, ClampMin(0))
     float Strength = 1.0f;
 
-    void OnBegin(const FAnimationNotifyRun& Run) const override;
+    void OnTick(const FAnimationNotifyRun& Run, float DeltaTime) const override;
 };
 ```
 

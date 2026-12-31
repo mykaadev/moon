@@ -20,9 +20,7 @@ bool LVulkanClustersLibrary::HasClusters(const MInstanceScene::FBatch& Batch)
 
 bool LVulkanClustersLibrary::IsShown(const FVulkanScenePass& Pass)
 {
-    const ESceneViewMode Mode = Pass.Scene->View.ViewMode;
-    return Mode == ESceneViewMode::Clusters || Mode == ESceneViewMode::ClusterCull || Mode == ESceneViewMode::ClusterLevels
-        || Mode == ESceneViewMode::DetailError || Mode == ESceneViewMode::ClusterBlocks;
+    return Pass.Scene->View.Look.bClusters;
 }
 
 void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceScene::FBatch> Batches, int32 ViewCount,
@@ -39,8 +37,9 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
     }
 
     // Each run asks for room for every cluster of its full meshes, as a view may see all of them; a caster is mostly
-    // drawn into the pages of a few levels at once
+    // drawn into the pages of a few levels at once. Few casters get room for all levels, which a first frame draws
     static constexpr uint64 CasterLevels = 4;
+    static constexpr uint64 FewCasterDraws = 4096;
     Plan.RunBins.SetNum(Draws.Num(), IndexNone);
     TArray<uint64> Asked;
     TArray<uint64> Wholes;
@@ -55,6 +54,12 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
         for (int32 Start = 0; Start < Batches.Num();)
         {
             const int32 End = LVulkanSceneDrawsLibrary::GetRunEnd(Batches, Start, bShadows);
+            if (bShadows && !MInstanceScene::IsSolid(Batches[Start].Run))
+            {
+                // Culling adds no glass and no water to a shadow
+                Start = End;
+                continue;
+            }
             uint64 Clusters = 0;
             uint64 Whole = 0;
             for (int32 Index = Start; Index < End; ++Index)
@@ -63,8 +68,9 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
                 if (bShadows)
                 {
                     // Whole meshes have room apart, so that clusters never leave one without a shadow
-                    Whole += static_cast<uint64>(Batches[Index].Count) * CasterLevels
-                        + static_cast<uint64>(Pass.ShadowLevels);
+                    const uint64 Casters = static_cast<uint64>(Batches[Index].Count);
+                    const uint64 EveryLevel = Casters * static_cast<uint64>(Pass.ShadowLevels);
+                    Whole += LMathLibrary::Min(EveryLevel, LMathLibrary::Max(Casters * CasterLevels, FewCasterDraws));
                 }
                 if (HasClusters(Batches[Index]))
                 {
@@ -90,9 +96,21 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
         }
     }
 
-    // When they ask for too much, those that used it last time come first, and what does not fit is drawn whole
-    const TArray<uint64> Used = ReadUsed(Pass, Asked.Num());
-    const TArray<uint64> Shares = LClusterRoomLibrary::Share(Asked, Used, static_cast<uint64>(Pass.Scene->MostClusters));
+    // What did not fit was drawn whole, so there is room for it from now on. When there cannot be, those that used it last time come first
+    FVulkanViewState& State = *Pass.State;
+    TArray<uint64> Used;
+    if (const TArray<FClusterBin> Last = ReadUsed(Pass, Asked.Num() + 1); !Last.IsEmpty())
+    {
+        for (int32 Index = 0; Index < Asked.Num(); ++Index)
+        {
+            Used.Add(Last[Index].Reserved);
+        }
+        const FClusterBin& Lack = Last[Asked.Num()];
+        State.TaskRoom = LMathLibrary::Max(State.TaskRoom, LClusterRoomLibrary::AddSpare(Lack.Reserved));
+        State.ShadowTaskRoom = LMathLibrary::Max(State.ShadowTaskRoom, LClusterRoomLibrary::AddSpare(Lack.Count));
+    }
+    GrowRoom(Pass, LClusterRoomLibrary::GetWanted(Asked, Used));
+    const TArray<uint64> Shares = LClusterRoomLibrary::Share(Asked, Used, State.ClusterRoom);
     uint64 ShadowDraws = 0;
     for (int32 Index = 0; Index < Asked.Num(); ++Index)
     {
@@ -104,8 +122,11 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
         Plan.DrawCapacity += Bin.Capacity;
         Plan.Bins.Add(Bin);
     }
-    Tasks = LMathLibrary::Min<uint64>(Tasks, MostTasks);
-    Plan.ShadowTaskCapacity = static_cast<uint32>(LMathLibrary::Min<uint64>(ShadowTasks, MostTasks - Tasks));
+    Plan.Bins.Emplace();
+    Tasks = LMathLibrary::Min(Tasks, LMathLibrary::Clamp(State.TaskRoom, FirstTaskRoom, MostTasks));
+    const uint64 Rest = FirstTaskRoom - LMathLibrary::Min(Tasks, FirstTaskRoom);
+    Plan.ShadowTaskCapacity =
+        static_cast<uint32>(LMathLibrary::Min(ShadowTasks, LMathLibrary::Clamp(State.ShadowTaskRoom, Rest, MostTasks)));
     Plan.TaskCapacity = static_cast<uint32>(Tasks) + Plan.ShadowTaskCapacity;
 
     // Few meshes need that many, and those past the half become tasks
@@ -116,22 +137,31 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
     Plan.ShadowCapacity = Pass.ShadowLevels > 0 ? static_cast<uint32>(ShadowDraws * 2 + LargeCasters) : 0;
 }
 
-TArray<uint64> LVulkanClustersLibrary::ReadUsed(FVulkanScenePass& Pass, int32 BinCount)
+TArray<FClusterBin> LVulkanClustersLibrary::ReadUsed(FVulkanScenePass& Pass, int32 BinCount)
 {
-    TArray<uint64> Used;
+    TArray<FClusterBin> Bins;
     const FVulkanViewSlot& InFlight = Pass.GetSlot();
-    if (InFlight.UsedBinCount == BinCount && BinCount > 0)
+    if (InFlight.UsedBinCount == BinCount)
     {
         Pass.Device->InvalidateBuffer(*InFlight.UsedBins);
-        TArray<FClusterBin> Bins;
         Bins.SetNum(BinCount);
         std::memcpy(Bins.GetData(), InFlight.UsedBins->Mapped, static_cast<size_t>(BinCount) * sizeof(FClusterBin));
-        for (const FClusterBin& Bin : Bins)
-        {
-            Used.Add(Bin.Reserved);
-        }
     }
-    return Used;
+    return Bins;
+}
+
+void LVulkanClustersLibrary::GrowRoom(FVulkanScenePass& Pass, uint64 Wanted)
+{
+    // Each has a draw and a place in the list of what is visible, and buffers grow by more than they need
+    static constexpr uint64 BytesEach = 2 * (sizeof(FClusterDraw) + sizeof(FClusterPlace) + sizeof(uint32));
+    uint64& Room = Pass.State->ClusterRoom;
+    Room = LMathLibrary::Max(Room, FirstClusterRoom);
+    if (Wanted > Room)
+    {
+        // The rest of the free memory is for textures and meshes that load later
+        Room = LMathLibrary::Clamp(Wanted, Room, Room + Pass.Device->GetFreeMemory() / 4 / BytesEach);
+    }
+    Room = LMathLibrary::Min(Room, static_cast<uint64>(Pass.Scene->Settings.MostClusters));
 }
 
 void LVulkanClustersLibrary::CopyUsed(FVulkanScenePass& Pass)
@@ -188,6 +218,7 @@ VkDeviceAddress LVulkanClustersLibrary::Prepare(FVulkanScenePass& Pass)
         Storage, false, "Single clusters");
     Device.ReserveBuffer(State.SingleDispatch, sizeof(FClusterDispatch), Indirect, false, "Single cluster dispatch");
     Device.ReserveBuffer(State.ClusterDraws, Draws * sizeof(FClusterDraw), Indirect, false, "Cluster draws");
+    Device.ReserveBuffer(State.ClusterPlaces, Draws * sizeof(FClusterPlace), Storage, false, "Cluster places");
     Device.ReserveBuffer(InFlight.ClusterBins, BinBytes, Indirect | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, "Cluster bins");
     Device.ReserveBuffer(InFlight.ClusterWork, sizeof(FClusterWork), Storage, true, "Cluster work");
     if (Pass.ShadowLevels > 0)
@@ -211,6 +242,7 @@ VkDeviceAddress LVulkanClustersLibrary::Prepare(FVulkanScenePass& Pass)
     Work.SingleDispatch = State.SingleDispatch->Address;
     Work.Bins = InFlight.ClusterBins->Address;
     Work.Draws = State.ClusterDraws->Address;
+    Work.Places = State.ClusterPlaces->Address;
     Work.Shown = IsShown(Pass) ? State.ClusterShown->Address : 0;
     if (Pass.ShadowLevels > 0)
     {
@@ -225,9 +257,10 @@ VkDeviceAddress LVulkanClustersLibrary::Prepare(FVulkanScenePass& Pass)
     }
     Work.TaskCapacity = Plan.TaskCapacity;
     Work.ShadowTaskCapacity = Plan.ShadowTaskCapacity;
+    Work.LackBin = static_cast<uint32>(Plan.Bins.Num() - 1);
     Work.SingleCapacity = Plan.SingleCapacity;
     Work.FirstVisible = Plan.FirstVisible;
-    Work.ShowCulled = Pass.Scene->View.ViewMode == ESceneViewMode::ClusterCull ? 1u : 0u;
+    Work.ShowCulled = Pass.Scene->View.Look.bCulledClusters ? 1u : 0u;
     const FDetailView Pixel = LVulkanCullingLibrary::GetDetailView(*Pass.Scene, 1.0f);
     Work.PixelBase = Pixel.Base;
     Work.PixelPerDistance = Pixel.PerDistance;
@@ -269,7 +302,8 @@ void LVulkanClustersLibrary::ResetTasks(FVulkanScenePass& Pass)
 
     // The culling of whole meshes reserves room in the bins, and draws whole casters
     const FGpuAccess Binned[] = {FGpuAccess(*Pass.GetSlot().ClusterBins, EGpuUse::ShaderWrite),
-        FGpuAccess(*Pass.State->ClusterDraws, EGpuUse::ShaderWrite)};
+        FGpuAccess(*Pass.State->ClusterDraws, EGpuUse::ShaderWrite),
+        FGpuAccess(*Pass.State->ClusterPlaces, EGpuUse::ShaderWrite)};
     LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Binned);
     if (!Pass.Clusters.bClusters)
     {
@@ -313,7 +347,7 @@ FClusterCullConstants LVulkanClustersLibrary::GetConstants(const FCullConstants&
     Constants.Pass = Cull.Pass;
     Constants.BatchCount = Cull.BatchCount;
     Constants.Shadows = Cull.Shadows;
-    Constants.Forces = Cull.Forces;
+    Constants.Movements = Cull.Movements;
     return Constants;
 }
 
@@ -361,19 +395,20 @@ void LVulkanClustersLibrary::Record(FVulkanScenePass& Pass, const FCullConstants
     RecordBlocks(Pass, Cull);
 
     // The shaders read the dispatches too, which the barriers of the tasks and single clusters cover
-    FGpuAccess Accesses[20] = {
+    FGpuAccess Accesses[21] = {
         FGpuAccess(*State.SingleClusters, EGpuUse::ShaderRead),
         FGpuAccess(*State.SingleDispatch, EGpuUse::IndirectRead),
         FGpuAccess(*State.ClusterTasks, EGpuUse::ShaderRead),
         FGpuAccess(*State.ClusterDispatch, EGpuUse::IndirectRead),
         FGpuAccess(*State.ClusterDraws, EGpuUse::ShaderWrite),
+        FGpuAccess(*State.ClusterPlaces, EGpuUse::ShaderWrite),
         FGpuAccess(*InFlight.ClusterBins, EGpuUse::ShaderWrite),
         FGpuAccess(*InFlight.Visible, EGpuUse::ShaderWrite),
         FGpuAccess(*InFlight.DrawCommands, EGpuUse::ShaderRead),
         FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead),
         FGpuAccess(*Pass.Gpu->Sections, EGpuUse::ShaderRead),
     };
-    int32 Count = 10;
+    int32 Count = 11;
     if (State.VisibleCounter.IsValid())
     {
         Accesses[Count++] = FGpuAccess(*State.VisibleCounter, EGpuUse::ShaderWrite);
@@ -413,6 +448,7 @@ void LVulkanClustersLibrary::AddAccesses(const FVulkanScenePass& Pass, TArrayVie
         return;
     }
     Accesses[Count++] = FGpuAccess(*Pass.State->ClusterDraws, EGpuUse::IndirectRead);
+    Accesses[Count++] = FGpuAccess(*Pass.State->ClusterPlaces, EGpuUse::ShaderRead);
     Accesses[Count++] = FGpuAccess(*Pass.GetSlot().ClusterBins, EGpuUse::IndirectRead);
     if (IsShown(Pass))
     {

@@ -1,0 +1,15 @@
+[Object]
+Id = "7f84493e-9137-5c94-a0bb-b19d662ad9b3"
+Name = "Hill Top 2 2"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 3827.9282983661487, 111.1326457478294]
+Local.Rotation = [0.0178486, 0.0000000, 0.0000000, 0.9998407]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [37.02231431530475, 24.0]
+DrawOrder = 1
+Tint = "#C8A080FF"

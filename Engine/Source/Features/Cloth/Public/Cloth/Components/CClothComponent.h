@@ -13,8 +13,8 @@ enum class EClothHold : uint8
     Model, // What its model marks: the triangles whose material has the custom property ClothHeld
 };
 
-// Lets the entity's mesh hang and blow like cloth, such as a flag, a curtain or a cape
-struct MSTRUCT(DisplayName("Cloth"), Tooltip("Lets the entity's Static Mesh hang and blow like cloth. A flat mesh with many small triangles works best")) CClothComponent final
+// Lets the entity's mesh or sprite hang and blow like cloth, such as a flag, a curtain or a cape
+struct MSTRUCT(DisplayName("Cloth"), Tooltip("Lets the entity's Static Mesh or Sprite hang and blow like cloth. A flat mesh with many small triangles works best")) CClothComponent final
 {
     /** What of it stays with the entity */
     MPROPERTY(EditAnywhere, DisplayName("Held At"),
@@ -40,7 +40,7 @@ struct MSTRUCT(DisplayName("Cloth"), Tooltip("Lets the entity's Static Mesh hang
     float WindShare = 1.0f;
 
     /** True to stay outside of the colliders it meets */
-    MPROPERTY(EditAnywhere, DisplayName("Collides"), Tooltip("Stays outside of the spheres, capsules and boxes with a Collider 3D that it meets"))
+    MPROPERTY(EditAnywhere, DisplayName("Collides"), Tooltip("Stays outside of the spheres, capsules and boxes that it meets: what has a Collider 3D, and in a 2D scene a Collider 2D"))
     bool bCollides = true;
 
     /** How far it stays from colliders, in centimeters */

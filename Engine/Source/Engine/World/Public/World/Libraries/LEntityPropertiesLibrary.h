@@ -32,6 +32,9 @@ public: // Functions
     /** Sets what Path names on Entity to what Text says, as ReadText gives it. Runs OnValidate of its behaviors */
     static TResult<void> WriteText(FEntity Entity, FStringView Path, FStringView Text);
 
+    /** True when what Path names on Entity compares with Than as How says. Faster than to read its text, so fit for every step */
+    [[nodiscard]] static TResult<bool> Compare(FEntity Entity, FStringView Path, EComparison How, FStringView Than);
+
     /** True when Value and Than compare as How says: as numbers when both are, or else as texts, of which none is more or less */
     [[nodiscard]] static bool Compare(FStringView Value, EComparison How, FStringView Than);
 
@@ -43,6 +46,9 @@ public: // Functions
     [[nodiscard]] static TArray<FString> GetPaths(const MComponentRegistry& Types, bool bVectors = false);
 
 private: // Functions
+    /** What Path names on Entity, and in OutProperty how to read it; an error when it has no such thing */
+    [[nodiscard]] static TResult<const void*> FindShown(FEntity Entity, FStringView Path, const FEntityProperty*& OutProperty);
+
     /** Adds the paths of the properties of Struct to Paths, each after Prefix, with bVectors also those of whole vectors */
     static void AddPaths(TArray<FString>& Paths, const FStructInfo& Struct, FStringView Prefix, bool bVectors);
 };

@@ -3,8 +3,8 @@
 #include "Animation/AnimationGraphs/Types/FAnimationMemory.h"
 #include "Animation/AnimationGraphs/Types/FAnimationOver.h"
 #include "Animation/AnimationGraphs/Types/FAnimationProgram.h"
-#include "Conditions/Objects/MKnownEntities.h"
 #include "Core/CoreMinimal.h"
+#include "World/Objects/MKnownEntities.h"
 
 // Where the graph of an Animator is; never saved
 struct CAnimationGraphStateComponent final

@@ -13,16 +13,6 @@ public: // Functions
     }
 };
 
-FVector FTransform::TransformPosition(const FVector& Position) const
-{
-    return Rotation.RotateVector(Position * Scale) + Location;
-}
-
-FVector FTransform::TransformVector(const FVector& Vector) const
-{
-    return Rotation.RotateVector(Vector * Scale);
-}
-
 FVector FTransform::InverseTransformPosition(const FVector& Position) const
 {
     return LTransformMathLibrary::Divide(Rotation.Inverse().RotateVector(Position - Location), Scale);
@@ -39,15 +29,6 @@ void FTransform::TransformBox(const FVector& Min, const FVector& Max, FVector& O
         OutMin = FVector::Min(OutMin, Point);
         OutMax = FVector::Max(OutMax, Point);
     }
-}
-
-FTransform FTransform::operator*(const FTransform& Parent) const
-{
-    FTransform Result;
-    Result.Rotation = Parent.Rotation * Rotation;
-    Result.Scale = Scale * Parent.Scale;
-    Result.Location = Parent.TransformPosition(Location);
-    return Result;
 }
 
 FTransform FTransform::GetRelativeTo(const FTransform& Other) const

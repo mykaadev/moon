@@ -195,9 +195,9 @@ void MEditorBarSource::AddEntities(FCommandBarSearch& Search)
         Item.Id = References[Index];
         Item.Name = FString(Entity.GetName());
         Item.Context = FString(Entity.GetParent().IsValid() ? Entity.GetParent().GetName() : Entity.GetFolder());
-        Item.Tip = FString(LEntityIconsLibrary::GetName(LEntityIconsLibrary::GetType(Entity)));
-        Item.Icon = LEntityIconsLibrary::GetIcon(Entity);
-        Item.IconColor = LEntityIconsLibrary::GetColor(Entity);
+        Item.Tip = FString(LEntityIconsLibrary::GetName(Editor, Entity));
+        Item.Icon = LEntityIconsLibrary::GetIcon(Editor, Entity);
+        Item.IconColor = LEntityIconsLibrary::GetColor(Editor, Entity);
         Search.Add(MoveTemp(Item));
     }
 }
@@ -248,7 +248,7 @@ bool MEditorBarSource::Browse(const FCommandBarItem& Item)
     if (Item.Kind == FEditorBarKinds::Entity)
     {
         const TResult<FEntity> Entity = LWorldCommandsLibrary::FindEntity(Editor.GetShownWorld(), Item.Id);
-        const TResult<FAssetId> Found = Entity.IsOk() ? LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), *Entity) : TResult<FAssetId>(FAssetId());
+        const TResult<FAssetId> Found = Entity.IsOk() ? LAssetPlacementLibrary::FindAssetOf(Editor, *Entity) : TResult<FAssetId>(FAssetId());
         Asset = Found.IsOk() && Found->IsValid() ? Found->ToString() : FString();
     }
     return !Asset.IsEmpty() && RunCommand("content.browse", FCommandArguments().SetArgument("asset", Asset)).IsOk();

@@ -86,6 +86,9 @@ public: // Functions
         }
     }
 
+    /** Puts the value that Text says at Value, a number, a flag or a vector of Property; leaves it when Text says none */
+    static void ReadInto(const FPropertyInfo& Property, void* Value, FStringView Text);
+
 private: // Functions
     /** The numbers of Text, such as "[1, 0, 0]" or "1, 0"; none when a part is no number */
     [[nodiscard]] static TArray<float> ReadNumbers(FStringView Text);

@@ -8,7 +8,6 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "Localization/Types/FTextSettings.h"
 #include "LocalizationEditor/LocalizationPanel/Libraries/LLocalizationCommandsLibrary.h"
 #include "LocalizationEditor/LocalizationPanel/Libraries/LLocalizationPanelLibrary.h"
@@ -16,13 +15,14 @@
 #include "LocalizationEditor/LocalizationPanel/Widgets/WAddLanguageDialogWidget.h"
 #include "LocalizationEditor/TextLists/Libraries/LTextListsLibrary.h"
 #include "UI/Libraries/LUILibrary.h"
+#include "UI/Objects/MUIContext.h"
 #include "UI/Types/FUIPanelDesc.h"
 
 MLocalizationTool::MLocalizationTool(IEditorContext& InEditor)
     : MEditorTool(InEditor)
     , Editor(InEditor)
     , Translations(InEditor.GetApplication().GetSubsystem<MAssetRegistry>(), InEditor.GetApplication().GetComponentTypes(), InEditor.GetApplication().GetSubsystem<MJobSystem>())
-    , Fits(InEditor.GetApplication().GetSubsystem<MAssetRegistry>(), InEditor.GetApplication().GetRegistries().GetRegistry<MWidgetTypeRegistry>(), InEditor.GetApplication().GetUI()), Widget(InEditor, Translations, Fits, Data)
+    , Fits(InEditor.GetApplication().GetSubsystem<MAssetRegistry>(), InEditor.GetApplication().GetUI()), Widget(InEditor, Translations, Fits, Data)
 {
     FUIPanelDesc Panel(ToolId, "Localization");
     Panel.Group = FUIPanelGroups::Editor;
@@ -66,8 +66,9 @@ void MLocalizationTool::Update()
     {
         Translations.Refresh();
     }
-    Translations.Update(static_cast<float>(LSystemLibrary::GetSecondsSince(UpdatedAt)));
-    UpdatedAt = LSystemLibrary::GetMonotonicNanoseconds();
+    const double Now = Editor.GetApplication().GetUI().GetTime();
+    Translations.Update(static_cast<float>(Now - UpdatedAt));
+    UpdatedAt = Now;
     for (const FString& Message : Translations.TakeMessages())
     {
         LUILibrary::Notify(EUINotify::Warning, Message);

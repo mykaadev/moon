@@ -12,7 +12,7 @@ class MTextFits final
 {
 public: // Functions
     /** For the project of InAssets, whose widgets are of InTypes; measures with the fonts of InUI. All of them must outlive it */
-    MTextFits(const class MAssetRegistry& InAssets, const class MWidgetTypeRegistry& InTypes, class MUIContext& InUI);
+    MTextFits(const class MAssetRegistry& InAssets, class MUIContext& InUI);
 
     MTextFits(const MTextFits&) = delete;
     MTextFits& operator=(const MTextFits&) = delete;
@@ -59,9 +59,6 @@ private: // Functions
 private: // Variables
     /** The assets of the project */
     const MAssetRegistry& Assets;
-
-    /** The widgets that modules add */
-    const MWidgetTypeRegistry& Types;
 
     /** Has the fonts */
     MUIContext& UI;

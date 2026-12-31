@@ -67,11 +67,11 @@ static class Generated
         }
     }
 
-    /** Writes the file that registers the components, behaviors and types of kinds that Unit's headers define, and adds it to Unit */
+    /** Writes the file that registers the components, behaviors, subsystems and types of kinds that Unit's headers define, and adds it to Unit */
     public static void AddFoundTypes(Unit Unit, string Folder)
     {
-        // World's own parts are listed in its registry, which also hides its inner components
-        if (Unit.Kind is not (UnitKind.Module or UnitKind.EditorModule or UnitKind.Game) || Unit.Name == "World" || !Unit.GetLinked().Any(Each => Each.Name == "World"))
+        bool bWorld = Unit.Name == "World";
+        if (Unit.Kind is not (UnitKind.Module or UnitKind.EditorModule or UnitKind.Game) || (!bWorld && !Unit.GetLinked().Any(Each => Each.Name == "World")))
         {
             return;
         }
@@ -79,8 +79,10 @@ static class Generated
         foreach (string Each in ReflectionTables.GetHeaders(Unit))
         {
             // Inner types and templates are not registered by themselves
-            List<HeaderType> Types = [.. HeaderReader.Get(Each).Types.Where(Type => !Type.bInner && ReflectionTables.HasTable(Type, Unit))];
-            List<string> Lines = [];
+            List<HeaderType> Found = [.. HeaderReader.Get(Each).Types.Where(Type => !Type.bInner)];
+            List<HeaderType> Types = [.. Found.Where(Type => ReflectionTables.HasTable(Type, Unit))];
+            List<string> Lines = [.. Found.Where(Type => !bWorld && ReflectionTables.IsSubsystem(Type, Unit)).Select(Type =>
+                $"{ReflectionTables.Begin(Type.Condition)}    Types.RegisterFoundSubsystem<{Type.Qualified}>();\n{ReflectionTables.End(Type.Condition)}")];
             bool bKinds = false;
             foreach (HeaderType Type in Types)
             {
@@ -90,6 +92,12 @@ static class Generated
                     string Old = string.Join(", ", ReflectionTables.GetOldNames(Type).Select(Name => $"FName(\"{Name}\")"));
                     Kinds.Append($"{ReflectionTables.Begin(Type.Condition)}    Kinds.RegisterFound<{Kind.Qualified}, {Type.Qualified}>(\"{Type.Name[1..]}\", {{{Old}}});\n{ReflectionTables.End(Type.Condition)}");
                     bKinds = true;
+                }
+                if (bWorld)
+                {
+                    // Its own components and behaviors are listed in its registry, as are its subsystems, which also hides its inner ones.
+                    // The module makes that registry itself, so it is not there yet when its kinds are registered
+                    continue;
                 }
                 bool bBehavior = ReflectionTables.IsBehavior(Type, Unit);
                 CheckName(Type.Name, bBehavior, Each);
@@ -112,15 +120,15 @@ static class Generated
             return;
         }
         // The file includes the registry, so the module sees World's headers
-        Unit World = Unit.GetLinked().First(Each => Each.Name == "World");
-        if (!Unit.GetSeen().Contains(World))
+        Unit World = bWorld ? Unit : Unit.GetLinked().First(Each => Each.Name == "World");
+        if (World != Unit && !Unit.GetSeen().Contains(World))
         {
             Unit.Dependencies.Add(World);
         }
         string TypesFile = $"{Folder}/{Unit.Name}Types.cpp";
         Files.WriteIfChanged(TypesFile, $"{Header}#include \"World/Registries/MComponentRegistry.h\"\n#include \"Core/Modules/Registries/MKindRegistry.h\"\n#include \"Core/Modules/Objects/MRegistries.h\"\n{Includes}\n"
             + $"void RegisterTypesOf{Unit.Name}([[maybe_unused]] MComponentRegistry& Types)\n{{\n{Calls}}}\n\n"
-            + $"void RegisterModuleTypesOf{Unit.Name}(MRegistries& Registries)\n{{\n    RegisterTypesOf{Unit.Name}(Registries.GetRegistry<MComponentRegistry>());\n"
+            + $"void RegisterModuleTypesOf{Unit.Name}(MRegistries& Registries)\n{{\n" + (bWorld ? "" : $"    RegisterTypesOf{Unit.Name}(Registries.GetRegistry<MComponentRegistry>());\n")
             + (Kinds.Length > 0 ? $"    MKindRegistry& Kinds = Registries.GetRegistry<MKindRegistry>();\n{Kinds}" : "") + "}\n");
         Unit.Sources.Add(TypesFile);
         Unit.bFoundTypes = true;

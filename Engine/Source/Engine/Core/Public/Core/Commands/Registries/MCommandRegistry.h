@@ -35,6 +35,10 @@ public: // Functions
     /** The command with Id, or null */
     [[nodiscard]] const FCommandDesc* FindCommand(FStringView Id) const;
 
+    /** The command that a typed line of Words starts with, or null; an id of several words, such as "stat fps", goes before a shorter one.
+     *  OutCount gets how many words the id has */
+    [[nodiscard]] const FCommandDesc* FindTyped(TArrayView<const FString> Words, int32& OutCount) const;
+
     /** The commands whose Menus name the extension point Menu, in the order they were registered */
     [[nodiscard]] TArray<const FCommandDesc*> GetMenuCommands(FStringView Menu) const;
 
@@ -50,11 +54,17 @@ public: // Functions
     /** Runs a typed line, such as "entity.create --name=Rock" */
     TResult<FCommandResult> RunLine(FStringView Line, EChangeSource Source);
 
-    /** The undo history that undoable commands record into, or null */
-    [[nodiscard]] ICommandHistory* GetHistory() const { return History; }
+    /** The undo history that the undoable command that runs now records into; while none runs the usual one, or null */
+    [[nodiscard]] ICommandHistory* GetHistory() const { return RunningHistory != nullptr ? RunningHistory : History; }
 
     /** Points the commands at InHistory from now on */
     void SetHistory(ICommandHistory& InHistory) { History = &InHistory; }
+
+    /** Has Finder tell the history of what a command's ChangesInput names; it gives null for what has none of its own */
+    void SetHistoryFinder(TFunction<ICommandHistory*(FStringView Changed)> Finder) { HistoryFinder = MoveTemp(Finder); }
+
+    /** The undo history that Command records into when it runs with Arguments, or null */
+    [[nodiscard]] ICommandHistory* FindHistory(const FCommandDesc& Command, const FCommandArguments& Arguments) const;
 
     /** Who runs the command that runs now, or unset while none runs. Of commands inside each other, the outermost counts */
     [[nodiscard]] TOptional<EChangeSource> GetRunningSource() const { return RunningSource; }
@@ -92,8 +102,14 @@ public: // Functions
     [[nodiscard]] static const FCommandInput* FindPositionalInput(const FCommandDesc& Command);
 
 private: // Variables
-    /** The undo history */
+    /** The usual undo history */
     ICommandHistory* History = nullptr;
+
+    /** Finds the history of what a command changes; null when nothing has one of its own */
+    TFunction<ICommandHistory*(FStringView Changed)> HistoryFinder{};
+
+    /** The history of the undoable command that runs now; null while none runs */
+    ICommandHistory* RunningHistory = nullptr;
 
     /** The commands, in order */
     TArray<FCommandDesc> Commands;

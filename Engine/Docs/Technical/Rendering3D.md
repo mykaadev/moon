@@ -84,8 +84,8 @@ Set **Kind** of a material:
 | **Glass** | Shows what lies behind it, tinted by the color. **Opacity** sets how much it hides |
 | **Water** | Has waves, and the ground below fades into its color with depth. See [how water looks](Water.md#change-how-it-looks) |
 
-- You see one glass through another, but the engine does not sort them by distance, so a far one can lie over a near one.
-- Behind water, you do not see other water or glass.
+- You see one glass through another. The engine draws the glass whose middle is farthest from the camera first. When two large panes cross, or when a small one is close to a large one, the order can be wrong.
+- Behind water, you see glass, but no other water.
 - Glass and water cast no shadow.
 - Fog covers glass, but the haze of the sky does not.
 
@@ -137,15 +137,20 @@ A game that you [share](../Guides/11-SharingAGame.md) has no shader compiler, so
 |---|---|
 | **Surface** | Nothing: it takes the color, the metalness, the roughness, the normal, the glow, the opacity and the occlusion |
 | **Number**, **Color** | A value |
+| **Scene Value** | A value that the scene has once for all materials. See [Change all materials of a scene at once](../Toolkit/Materials.md#change-all-materials-of-a-scene-at-once) |
 | **Image** | The color of an image at a place, and each of its four channels. Turn on **Holds Numbers** for an image that is not a picture, such as a mask |
 | **Normal Image** | The bumps of a normal map |
 | **Texture Place**, **World Place** | A place on the texture of the mesh, or in the world in cm |
 | **Facing**, **Distance to the Eye**, **Time** | The way that the surface faces, how far away it is, and the seconds that the world has run |
 | **Add**, **Subtract**, **Multiply**, **Divide**, **Power**, **Mix**, **Clamp**, **One Minus**, **Sine**, **Remap**, **Step** | Math with numbers, places and colors |
 | **Split**, **Join** | The single numbers of a value, and a value made of single numbers |
+| **Set Value**, **Get Value** | A value with a name, which any other place of the graph reads without a link |
+| **Code** | What shader code of your own works out. See [Write shader code](../Toolkit/Materials.md#write-shader-code) |
 | **Noise**, **Edge Glow** | Soft spots, and a value that grows toward the edges of what you see |
 
 A single number fits every pin that takes more of them. A color and a place in the world both have three numbers, so they fit each other. When two values do not fit, the node says so, and the material shows without its graph until you fix it.
+
+To change something everywhere, such as how wet the world is, use one **Scene Value** and not the values of each material. A new number costs nothing for the materials that read it, so it can change every frame. Only the shadows of holes that follow it are drawn again.
 
 A link to **Opacity** of **Surface** cuts holes: there is a hole where it gets less than half. The shadow has the same holes, also while they move. With **Glass** on, the surface is glass instead, and **Opacity** says how much it hides of what lies behind it: 0 for clear glass, 1 for none.
 
@@ -194,6 +199,8 @@ Do not add simpler copies for far away. The engine leaves out the nodes of a mod
 The `r.DetailError` setting controls how much error is acceptable, in pixels. The default is 1. A higher value is faster and less exact. A value of 0 always draws the full mesh.
 
 To see how detailed each part is drawn, type `show clusterlevels` in the command bar.
+
+One object can have more or less detail than the others. Add a **Detail Rules** component to it, and choose the rules. See [Detail Rules](DetailRules.md).
 
 ### Move a part of a model
 
@@ -371,7 +378,7 @@ In C++, the values are the struct `FMaterial`, and `LMaterialsLibrary` reads and
 |---|---|---|
 | `r.DetailError` | 1 | How far a mesh may stray from its full shape, in pixels. See [Selene](Selene.md) |
 | `r.OcclusionCulling` | true | Does not draw meshes that other meshes hide |
-| `r.MostClusters` | 1048576 | The most clusters that one view has room for, its shadows included |
+| `r.MostClusters` | 16777216 | The most clusters that one view may keep room for, its shadows included |
 | `r.VisibilityBuffer` | true | Works out the light of each pixel once, after all meshes are drawn. See [Inside the Renderer](Renderer.md#how-a-pixel-gets-its-light) |
 | `r.ShadowCache` | true | Keeps shadows from frame to frame |
 | `r.AntiAliasing` | true | [Smooths the edges](AntiAliasing.md) of views with perspective |
@@ -399,6 +406,7 @@ The rendering module registers these settings as the struct `FRenderSettings`, i
 | Type | Responsibility |
 |---|---|
 | `CStaticMeshComponent` | Puts a mesh on an entity |
+| `CDetailRulesComponent` | Names the [rules](DetailRules.md) for its detail |
 | `LGltfFileLibrary` | Reads the model files |
 | `SRenderAssetsSubsystem` | Loads meshes and textures |
 | `AStaticMeshAsset` | A mesh that is ready to draw |

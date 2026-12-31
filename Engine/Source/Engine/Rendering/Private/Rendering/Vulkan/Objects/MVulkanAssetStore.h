@@ -27,12 +27,6 @@ struct FMeshRange final
     VmaVirtualAllocation Vertices = VK_NULL_HANDLE;
     VmaVirtualAllocation Indices = VK_NULL_HANDLE;
 
-    /** Its first material's slot in the material buffer */
-    uint32 FirstMaterial = 0;
-
-    /** The material buffer's record of its slots; null without materials */
-    VmaVirtualAllocation Materials = VK_NULL_HANDLE;
-
     /** Where its clusters, their groups and their blocks are, as FGpuCluster, FGpuClusterGroup and FGpuClusterBlock;
      * zero when it always draws whole */
     VkDeviceAddress Clusters = 0;
@@ -44,6 +38,22 @@ struct FMeshRange final
 
     /** For a mesh that follows a pose: where its corners' positions of the frame before are; else zero */
     VkDeviceAddress LastPositions = 0;
+
+    /** The number of its triangles, by which another mesh with the same ones finds it; 0 for none */
+    uint64 Shape = 0;
+};
+
+// Where the materials of a mesh, or one on its own, lie side by side in the material buffer
+struct FMaterialRange final
+{
+    /** A number no other placed mesh or material had */
+    uint32 Serial = 0;
+
+    /** The slot of the first material */
+    uint32 FirstMaterial = 0;
+
+    /** The buffer's record of the slots; null without materials */
+    VmaVirtualAllocation Materials = VK_NULL_HANDLE;
 };
 
 // What lit drawing reads of a vertex besides its position, in the mesh pages' second stream
@@ -89,24 +99,23 @@ public: // Functions
     /** An empty store on InDevice, with its material buffer made */
     [[nodiscard]] static TResult<TUniquePtr<MVulkanAssetStore>> Create(MVulkanDevice& InDevice);
 
-    /** Waits for the GPU, runs queued releases, then queues every page and the material buffer */
+    /** Waits for the GPU and runs queued releases, by which the pages go, then queues the material buffer */
     ~MVulkanAssetStore();
 
     MVulkanAssetStore(const MVulkanAssetStore&) = delete;
     MVulkanAssetStore& operator=(const MVulkanAssetStore&) = delete;
 
-    /** Places a mesh in GPU buffers with its Materials, and with the clusters and the weights of Whole, the same mesh,
-     * when there are any; only on the device's thread */
-    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices,
-        TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
-        TArrayView<const FGpuMaterial> Materials = {}, const struct FMeshData* Whole = nullptr);
+    /** Places the mesh Data in GPU buffers, with its clusters, their Blocks and its weights when there are any; only on the device's
+     * thread. Of meshes with the same Shape, unless it is 0, the later ones get the place of the first that is left */
+    [[nodiscard]] TResult<TSharedPtr<const FMeshRange>> AllocateMesh(
+        const struct FMeshData& Data, TArrayView<const struct FMeshClusterBlock> Blocks, uint64 Shape);
 
     /** Places a copy of the mesh Rest whose CornerCount corners the GPU writes itself. It has Rest's triangles, clusters and
      * levels, so Rest has to stay as long; only on the device's thread */
-    [[nodiscard]] TResult<FMeshRange> AllocatePosedMesh(const FMeshRange& Rest, int32 CornerCount);
+    [[nodiscard]] TResult<TSharedPtr<const FMeshRange>> AllocatePosedMesh(const FMeshRange& Rest, int32 CornerCount);
 
-    /** Places Material alone in the material buffer, with the Numbers of its graph after it; only on the thread that made the device */
-    [[nodiscard]] TResult<FMeshRange> AllocateMaterial(const FGpuMaterial& Material, TArrayView<const float> Numbers = {});
+    /** Places Materials side by side in the material buffer; only on the device's thread */
+    [[nodiscard]] TResult<FMaterialRange> AllocateMaterials(TArrayView<const FGpuMaterial> Materials);
 
     /** Keeps Pipelines, the shader of a material graph, and gives the number that materials name it by, from 1 on */
     [[nodiscard]] TResult<uint32> AddGraph(const FGraphPipelines& Pipelines);
@@ -123,14 +132,17 @@ public: // Functions
     /** The shader with the number Graph, which a material uses */
     [[nodiscard]] const FGraphPipelines& GetGraph(uint32 Graph) const;
 
-    /** Gives Range's space and material slots back once the frames that may use them have finished */
-    void ReleaseLater(const FMeshRange& Range);
+    /** Lets go of Range; the last mesh that does gives its space back once the frames that may use it have finished */
+    void ReleaseLater(TSharedPtr<const FMeshRange> Range);
 
-    /** The mesh page Index */
+    /** Gives Range's slots back once the frames that may use them have finished */
+    void ReleaseLater(const FMaterialRange& Range);
+
+    /** The mesh page Index, which a placed mesh lies in */
     [[nodiscard]] const FMeshPage& GetMeshPage(int32 Index) const { return *MeshPages[Index]; }
 
-    /** How many mesh pages there are */
-    [[nodiscard]] int32 GetMeshPageCount() const { return MeshPages.Num(); }
+    /** Every mesh page; null for one that is gone, whose place the next one takes */
+    [[nodiscard]] TArrayView<const TUniquePtr<FMeshPage>> GetMeshPages() const { return MeshPages; }
 
     /** The buffer every placed mesh's materials lie in, which the mesh shader reads by slot */
     [[nodiscard]] const FVulkanBuffer& GetMaterialBuffer() const { return *MaterialBuffer; }
@@ -141,7 +153,7 @@ public: // Functions
     /** How many materials the material buffer holds */
     static constexpr uint32 MaxMaterials = 16384;
 
-    /** Copies Source into Image for shaders and counts it as texture Name; waits for the GPU */
+    /** Copies Source into Image for shaders before the next frame draws, and counts it as texture Name */
     TResult<void> UploadTexture(FVulkanImage& Image, const struct FImage& Source, FStringView Name);
 
     /** Counts Image, which holds Format, as texture Name */
@@ -157,26 +169,22 @@ private:
     /** An empty store on InDevice */
     explicit MVulkanAssetStore(MVulkanDevice& InDevice);
 
-    /** Reserves Count slots in the material buffer for Range; fails when full */
-    TResult<void> AllocateMaterials(FMeshRange& Range, int32 Count);
-
     /** Places Range's vertices and indices in the first mesh page with room, made when none has. Without indices it is a page
      * of meshes that follow poses */
     TResult<void> AllocateMeshSpace(FMeshRange& Range, int32 VertexCount, int32 IndexCount);
 
-    /** Copies a mesh's data to where Range places it; waits for the GPU */
-    TResult<void> UploadMesh(const FMeshRange& Range, TArrayView<const struct FMeshVertex> Vertices,
-        TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
-        TArrayView<const FGpuMaterial> Materials);
+    /** Copies the corners and triangles of Data to where Range places them */
+    TResult<void> UploadMesh(const FMeshRange& Range, const struct FMeshData& Data);
 
-    /** Places the clusters of Data, the mesh at Range, their groups and their blocks in a buffer; waits for the GPU */
-    TResult<void> UploadClusters(FMeshRange& Range, const struct FMeshData& Data);
+    /** Places the clusters of Data, the mesh at Range, their groups and their Blocks in a buffer */
+    TResult<void> UploadClusters(
+        FMeshRange& Range, const struct FMeshData& Data, TArrayView<const struct FMeshClusterBlock> Blocks);
 
     /** Places the bones and weights of the corners of Data, the mesh at Range, in a buffer */
     TResult<void> UploadWeights(FMeshRange& Range, const struct FMeshData& Data);
 
-    /** Gives Range's space and material slots back now */
-    void FreeMesh(const FMeshRange& Range);
+    /** Drops what waits to be copied for Range, and gives its space back once the frames that may use it have finished */
+    void FreeLater(const FMeshRange& Range);
 
     /** A new mesh page with room for at least VertexCount vertices and IndexCount indices; for poses without indices */
     TResult<TUniquePtr<FMeshPage>> CreateMeshPage(uint64 VertexCount, uint64 IndexCount);
@@ -195,11 +203,14 @@ private: // Variables
     /** The GPU the store's buffers live on */
     MVulkanDevice& Device;
 
-    /** The mesh pages, made as meshes need them */
+    /** The mesh pages, made as meshes need them; the place of one that is gone is empty until the next takes it */
     TArray<TUniquePtr<FMeshPage>> MeshPages;
 
-    /** The serial the next placed mesh gets */
-    uint32 NextMeshSerial = 1;
+    /** The placed meshes by the number of their triangles; each leaves with the last mesh that draws from it */
+    TMap<uint64, TWeakPtr<const FMeshRange>> Shapes;
+
+    /** The serial that the next placed mesh or material gets */
+    uint32 NextSerial = 1;
 
     /** The clusters of the meshes that have some, by the mesh's serial */
     TMap<uint32, TUniquePtr<FVulkanBuffer>> ClusterBuffers;

@@ -40,7 +40,7 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 ## Register<T>()
 
-<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/World/Registries/MComponentRegistry.h", "from": "void Register()", "to": "Types.Add(Type);", "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, BBehavior>", "Type.Find = &FindOn"], "checked": "738f3265b274"} -->
+<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/World/Registries/MComponentRegistry.h", "from": "void Register()", "to": "AddType(Type);", "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, BBehavior>", "Type.Find = &FindOn"], "checked": "7ee508084491"} -->
 
 The registry stores how to find, add and remove one type on an entity. With that, the editor and the scene loader can use a component by its name.
 
@@ -72,7 +72,7 @@ The Details panel makes one block for each component of the selected entity. It 
 
 ## StartNew
 
-<!-- stop {"id": "start-new", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::StartNew()", "to": null, "mark": ["Behavior.OnSetup();", "Behavior.OnStart();"], "checked": "ab43ed3d252f"} -->
+<!-- stop {"id": "start-new", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::StartNew()", "to": null, "mark": ["Behavior.OnSetup();", "Behavior.OnStart();"], "checked": "63ba03c19da8"} -->
 
 New behaviors start in rounds. All of them run OnSetup before one of them runs OnStart, so OnStart can safely use the others.
 
@@ -80,9 +80,9 @@ New behaviors start in rounds. All of them run OnSetup before one of them runs O
 
 ## RunGroup
 
-<!-- stop {"id": "run-group", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::RunGroup(", "to": null, "mark": ["ForEachSubsystem(Run, Group)", "Behavior.OnFixedUpdate", "Behavior.OnUpdate"], "checked": "79b72ab0d37e"} -->
+<!-- stop {"id": "run-group", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::RunGroup(", "to": null, "mark": ["ForEachSubsystem(Run, Group)", "Behavior.OnFixedUpdate", "Behavior.OnUpdate"], "checked": "adc51b481808"} -->
 
-The subsystems run first, and then the behaviors, in the order that you added them. This loop calls OnUpdate and OnFixedUpdate, and skips the behaviors that are off.
+The subsystems run first, and then the behaviors, in the order that you added them. This loop calls OnUpdate and OnFixedUpdate, and skips the behaviors that are off. A behavior without an OnUpdate of its own is not in the list of that step, so it costs nothing there.
 
 [`Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp`](../../Source/Engine/World/Private/World/Objects/MWorldSteps.cpp)
 

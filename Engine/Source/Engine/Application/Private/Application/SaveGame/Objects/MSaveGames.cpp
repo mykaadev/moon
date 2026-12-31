@@ -80,7 +80,7 @@ TResult<void> MSaveGames::Delete(FStringView Slot)
     ENGINE_RETURN_IF_ERROR(CheckSlotName(Slot));
     if (Directory.IsEmpty())
     {
-        MemorySlots.Remove(FString(Slot));
+        MemorySlots.Remove(Slot);
         return {};
     }
     const FString Path = GetSlotPath(Slot);
@@ -92,7 +92,7 @@ TResult<TOptional<FString>> MSaveGames::ReadSlot(FStringView Slot) const
     ENGINE_RETURN_IF_ERROR(CheckSlotName(Slot));
     if (Directory.IsEmpty())
     {
-        const FString* const Text = MemorySlots.Find(FString(Slot));
+        const FString* const Text = MemorySlots.Find(Slot);
         return Text != nullptr ? TOptional<FString>(*Text) : TOptional<FString>();
     }
     const FString Path = GetSlotPath(Slot);

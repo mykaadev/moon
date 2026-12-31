@@ -26,6 +26,24 @@ public: // Functions
     /** The time in a clip of Length seconds after Seconds of play, from its start again and again when bLoop */
     [[nodiscard]] static float GetTimeIn(float Length, float Seconds, bool bLoop);
 
+private: // Types
+    /** A pose that this frame shows */
+    struct FDue final
+    {
+        /** Whose pose it is */
+        FEntity Entity;
+
+        /** Its mesh, and which of the clips it plays */
+        TSharedPtr<const struct FMeshData> Data;
+        int32 Clip = IndexNone;
+
+        /** The time in the clip */
+        float Seconds = 0.0f;
+
+        /** The pose, once it is made */
+        TSharedPtr<const struct FMeshPose> Pose;
+    };
+
 private: // Functions
     /** Gives each entity with a clip the pose that is Blend of the way from the last step but one to the last */
     void ShowPoses(MWorld& World, float Blend);
@@ -43,6 +61,9 @@ private: // Functions
 private: // Variables
     /** Where the meshes are read; null when the session has none */
     class MAssetLoader* Loader = nullptr;
+
+    /** The workers that make poses, or null to make them on this thread */
+    class MJobSystem* Jobs = nullptr;
 
     /** The meshes and names of clips that were told not to be there, each once */
     TSet<FString> Told;

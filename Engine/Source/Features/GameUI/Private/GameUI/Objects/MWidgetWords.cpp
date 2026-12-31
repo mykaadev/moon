@@ -1,7 +1,7 @@
 #include "GameUI/Objects/MWidgetWords.h"
 
-#include "GameUI/Libraries/LWidgetLayoutLibrary.h"
 #include "GameUI/Libraries/LWidgetTreesLibrary.h"
+#include "GameUI/Types/FWidgetValues.h"
 #include "Localization/Subsystems/SLocalizationSubsystem.h"
 
 void MWidgetWords::Translate(const FWidgetTree& Tree, FStringView Path, const SLocalizationSubsystem& Localization)
@@ -12,15 +12,15 @@ void MWidgetWords::Translate(const FWidgetTree& Tree, FStringView Path, const SL
         Revision = Localization.GetRevision();
         Category = NewCategory;
         Nodes.Clear();
-        Bound.Clear();
     }
     Nodes.SetNum(Tree.Nodes.Num());
     for (int32 Index = 0; Index < Nodes.Num(); ++Index)
     {
-        const FString& Source = Tree.Nodes[Index].Text;
+        const FString* const Text = Tree.Nodes[Index].FindText();
+        const FStringView Source = Text != nullptr ? FStringView(*Text) : FStringView();
         if (Nodes[Index].Source != Source)
         {
-            Nodes[Index].Source = Source;
+            Nodes[Index].Source = FString(Source);
             Nodes[Index].Translation = Localization.Translate(FText::FromSource(Source, Category));
         }
     }
@@ -34,29 +34,13 @@ void MWidgetWords::TakeSource(const FWidgetTree& Tree, const SLocalizationSubsys
     for (const FWidgetNode& Node : Tree.Nodes)
     {
         FTranslation& Translation = Nodes.Emplace().Translation;
-        Translation.Words = Node.Text;
+        const FString* const Text = Node.FindText();
+        Translation.Words = Text != nullptr ? *Text : FString();
         Translation.Language = Localization.GetSourceLanguage();
     }
 }
 
-void MWidgetWords::AddLocalizedTexts(FWidgetBindings& Bindings, const SLocalizationSubsystem& Localization)
+FString MWidgetWords::Fill(int32 Index, const FWidgetValues& Values) const
 {
-    for (const auto& [Name, Text] : Bindings.LocalizedTexts)
-    {
-        FBoundWords& Words = Bound.FindOrAdd(Name);
-        if (Words.Text != Text)
-        {
-            Words.Text = Text;
-            Words.Words = Localization.GetText(Text);
-        }
-        Bindings.Texts.Add(Name, Words.Words);
-    }
-}
-
-void MWidgetWords::Fill(const FWidgetBindings& Bindings)
-{
-    for (FNodeWords& Node : Nodes)
-    {
-        Node.Shown = LWidgetLayoutLibrary::ResolveText(Node.Translation.Words, Node.Translation.Language, Bindings);
-    }
+    return Values.Fill(Nodes[Index].Translation.Words, Nodes[Index].Translation.Language);
 }

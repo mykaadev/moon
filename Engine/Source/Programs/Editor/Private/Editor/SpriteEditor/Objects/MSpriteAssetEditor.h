@@ -17,6 +17,8 @@ public: // Functions
 
     [[nodiscard]] TResult<FString> Save() override;
 
+    void AddFacts(TArray<FAssetFactSectionView>& Sections) const override;
+
     void DrawView(FVector2 Size) override;
 
     void DrawFields(class WAssetFieldsWidget& Fields) override;

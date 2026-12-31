@@ -3,9 +3,12 @@
 #include "Core/CoreMinimal.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
+#include "Rendering/Vulkan/Objects/MVulkanPipelineCache.h"
 
 #include <vk_mem_alloc.h>
 #include <volk.h>
+
+#include <cstring>
 
 // An image in GPU memory with its view, as a texture or a render target holds it
 struct FVulkanImage final
@@ -117,6 +120,9 @@ public: // Functions
     /** The family of the graphics queue */
     [[nodiscard]] uint32 GetQueueFamily() const { return QueueFamily; }
 
+    /** What pipelines are created with, so that a later start finds them */
+    [[nodiscard]] VkPipelineCache GetPipelineCache() const { return Pipelines->Get(); }
+
     /** The graphics queue, which also presents */
     [[nodiscard]] VkQueue GetQueue() const { return Queue; }
 
@@ -131,6 +137,9 @@ public: // Functions
 
     /** The widest and tallest image the GPU takes, in pixels */
     [[nodiscard]] uint32 GetMaxImageSize() const { return MaxImageSize; }
+
+    /** How many bytes of the GPU's own memory are free, as its driver tells it */
+    [[nodiscard]] uint64 GetFreeMemory() const;
 
     /** The most draws one indirect call may issue */
     [[nodiscard]] uint32 GetMaxIndirectDraws() const { return MaxIndirectDraws; }
@@ -163,6 +172,17 @@ public: // Functions
     /** Makes what the CPU wrote into the mapped Buffer visible to the GPU */
     void FlushBuffer(const FVulkanBuffer& Buffer) const;
 
+    /** Copies Items, at least one, into Buffer, which grows to hold them; gives its address. For what the CPU makes anew each frame */
+    template <typename Type>
+    VkDeviceAddress WriteBuffer(TUniquePtr<FVulkanBuffer>& Buffer, TArrayView<const Type> Items, FStringView Label)
+    {
+        const uint64 Bytes = static_cast<uint64>(Items.Num()) * sizeof(Type);
+        ReserveBuffer(Buffer, Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, Label);
+        std::memcpy(Buffer->Mapped, Items.GetData(), Bytes);
+        FlushBuffer(*Buffer);
+        return Buffer->Address;
+    }
+
     /** Makes what the GPU wrote into the mapped Buffer visible to the CPU */
     void InvalidateBuffer(const FVulkanBuffer& Buffer) const;
 
@@ -175,6 +195,10 @@ public: // Functions
     /** Copies the runs of Data to where Copies say before the next frame draws. Owner is a number for DropCopies */
     TResult<void> UploadLater(uint64 Owner, TArrayView<const uint8> Data, TArrayView<const FVulkanCopy> Copies);
 
+    /** The same for Bytes bytes that Fill writes into the memory they are copied from; reading that memory is slow */
+    TResult<void> UploadLater(uint64 Owner, VkDeviceSize Bytes, TArrayView<const FVulkanCopy> Copies,
+        const TFunction<void(uint8*)>& Fill);
+
     /** Copies Source into every size of Image, largest first, before the next frame draws */
     TResult<void> UploadImage(FVulkanImage& Image, const struct FImage& Source);
 
@@ -182,17 +206,21 @@ public: // Functions
     TResult<void> ChangeImage(
         FVulkanImage& Image, const struct FImage& Source, TArrayView<const struct FImageArea> Areas);
 
+    /** Makes Image, which holds nothing yet, one that shaders may read before the next frame draws */
+    void MakeReadable(FVulkanImage& Image);
+
     /** True when copies wait for RecordCopies */
     [[nodiscard]] bool HasCopies() const { return !BufferCopies.IsEmpty() || !ImageCopies.IsEmpty(); }
 
-    /** Records what UploadLater, UploadImage and ChangeImage were given since the last call */
-    void RecordCopies(VkCommandBuffer Commands);
+    /** True while so little waits to be copied that more of it does not hold up the next frame */
+    [[nodiscard]] bool HasCopyRoom() const;
+
+    /** Records what UploadLater, UploadImage, ChangeImage and MakeReadable were given since the last call. Gives the buffers it
+     * copies from, which live until the GPU has run Commands */
+    [[nodiscard]] TArray<TUniquePtr<FVulkanBuffer>> RecordCopies(VkCommandBuffer Commands);
 
     /** Forgets what waits to be copied for Owner, whose space goes away */
     void DropCopies(uint64 Owner);
-
-    /** Forgets what waits to be copied into Image, which goes away */
-    void DropCopies(const FVulkanImage& Image);
 
     /** The GPU memory Image takes, with the alignment and padding its allocation adds, in bytes */
     [[nodiscard]] uint64 GetImageBytes(const FVulkanImage& Image) const;
@@ -200,7 +228,7 @@ public: // Functions
     /** The GPU format of images stored as Format, read as sRGB when bSrgb */
     [[nodiscard]] static VkFormat GetTextureFormat(EImageFormat Format, bool bSrgb);
 
-    /** Releases Image once the frames that may use it have finished */
+    /** Forgets what waits to be copied into Image, and releases it once the frames that may use it have finished */
     void ReleaseLater(TUniquePtr<FVulkanImage> Image);
 
     /** Releases Buffer once the frames that may use it have finished */
@@ -259,6 +287,7 @@ public: // Functions
 
     /** The most textures shaders can read at once */
     static constexpr uint32 MaxTextures = 4096;
+    static_assert(MaxTextures <= 65536, "The corners of sprites name a texture in 16 bits");
 
     /** Reads a Vulkan list through Function, called once for the count, once to fill */
     template <typename ItemType, typename FunctionType, typename... ArgTypes>
@@ -302,7 +331,7 @@ private: // Types
         /** The image they go into */
         FVulkanImage* Image = nullptr;
 
-        /** The pixels, one region after the other */
+        /** The pixels, one region after the other; null when the image only becomes readable */
         TUniquePtr<FVulkanBuffer> Pixels;
 
         /** Where each region goes */
@@ -364,14 +393,26 @@ private:
     /** A buffer of Bytes that the CPU writes and copy commands read from */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateStagingBuffer(VkDeviceSize Bytes);
 
-    /** Copies what waits at once when it takes much memory, such as while no frames draw */
+    /** Copies what waits at once when it takes much memory, waits for the GPU and frees that memory */
     TResult<void> LimitCopies(VkDeviceSize Added);
 
     /** Records the copies of Runs, which lie in From one after the other */
     static void RecordRuns(VkCommandBuffer Commands, const FVulkanBuffer& From, TArrayView<const FVulkanCopy> Runs);
 
-    /** Fills every smaller size of Image, a color image being copied into, from the one before */
-    static void RecordSmallerSizes(VkCommandBuffer Commands, FVulkanImage& Image);
+    /** Fills every smaller size of Image, a color image being copied into, from the one before, where Changed says that
+     * its largest size changed */
+    static void RecordSmallerSizes(
+        VkCommandBuffer Commands, FVulkanImage& Image, TArrayView<const VkBufferImageCopy> Changed);
+
+    /** The blits that fill the size after Level of Image where Areas of Level changed; makes Areas those of that size */
+    [[nodiscard]] static TArray<VkImageBlit> MakeSmallerBlits(
+        const FVulkanImage& Image, uint32 Level, TArray<VkRect2D>& Areas);
+
+    /** Width and height of the size Level of Image, in pixels */
+    [[nodiscard]] static VkExtent2D GetLevelSize(const FVulkanImage& Image, uint32 Level);
+
+    /** Forgets what waits to be copied into Image, which goes away */
+    void DropCopies(const FVulkanImage& Image);
 
     /** Releases Buffer now; the GPU must be done with it */
     void DestroyBuffer(FVulkanBuffer& Buffer);
@@ -404,6 +445,9 @@ private: // Variables
 
     /** The graphics queue */
     VkQueue Queue = VK_NULL_HANDLE;
+
+    /** The pipelines of earlier starts */
+    TUniquePtr<MVulkanPipelineCache> Pipelines;
 
     /** GPU memory */
     VmaAllocator Allocator = nullptr;

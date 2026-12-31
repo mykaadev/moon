@@ -1,0 +1,17 @@
+[Object]
+Id = "c0a673b3-73ea-5d77-9730-d32dbc7e6840"
+Name = "Pool Wall West"
+Format = 1
+Folder = "Pool"
+
+[Components.Transform]
+Local.Location = [-210.0, -900.0, -280.0]
+Local.Scale = [0.2, 4.4, 1.8]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#7F98A0FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

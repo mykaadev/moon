@@ -9,6 +9,26 @@
 /** The table of a .material file that holds its values */
 static constexpr FStringView Table = "Material";
 
+FMaterialKindRules LMaterialsLibrary::GetRules(EMaterialKind Kind)
+{
+    FMaterialKindRules Rules;
+    switch (Kind)
+    {
+    case EMaterialKind::Solid:
+        Rules.bGraphs = true;
+        break;
+    case EMaterialKind::Glass:
+        Rules.bSeeThrough = true;
+        Rules.bSorted = true;
+        Rules.bGraphs = true;
+        break;
+    case EMaterialKind::Water:
+        Rules.bSeeThrough = true;
+        break;
+    }
+    return Rules;
+}
+
 TResult<FMaterial> LMaterialsLibrary::Load(const MAssetRegistry& Registry, FAssetId Id)
 {
     // The files from the material up to the one that is based on none
@@ -139,7 +159,7 @@ FMeshMaterial LMaterialsLibrary::MakeMeshMaterial(const FMaterial& Material)
     Surface.Roughness = Material.Roughness;
     Surface.Emissive = FLinearColor(Light.R * Strength, Light.G * Strength, Light.B * Strength, 0.0f);
     Surface.Sides = Material.Sides;
-    Surface.AlphaCutoff = Material.bCutOut && Material.Kind == EMaterialKind::Solid ? 0.5f : 0.0f;
+    Surface.AlphaCutoff = Material.bCutOut && !GetRules(Material.Kind).bSeeThrough ? 0.5f : 0.0f;
     Surface.ColorMap = Material.ColorMap;
     Surface.NormalMap = Material.NormalMap;
     Surface.NormalScale = Material.NormalStrength;

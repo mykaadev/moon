@@ -1,0 +1,15 @@
+[Object]
+Id = "47d85a5b-36e0-567b-93b4-84c4ceff18f7"
+Name = "Wall Bottom 10 0"
+Format = 1
+Folder = "Walls/Pictures"
+
+[Components.Transform]
+Local.Location = [-720.0, -420.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [60.0, 60.0]
+DrawOrder = 1
+Tint = "#C8A080FF"

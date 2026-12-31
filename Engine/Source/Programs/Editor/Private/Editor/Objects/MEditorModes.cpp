@@ -1,9 +1,11 @@
 #include "Application/Objects/MApplication.h"
+#include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Editor/Objects/MEditor.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
 #include "EditorFramework/Panels/Modes/MEditorMode.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
+#include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIContext.h"
 
 /** How many modes have keys, after Select on Alt 1 */
@@ -27,6 +29,7 @@ void MEditor::SetMode(FName Id)
     }
     if (Next != Before)
     {
+        EndDrag(true);
         for (const TUniquePtr<MEditorTool>& Tool : Tools)
         {
             if (MEditorMode* const Ended = FindActiveMode(*Tool))
@@ -36,17 +39,70 @@ void MEditor::SetMode(FName Id)
         }
         ViewTool = FName();
         Mode = Next != nullptr ? Next->Id : FName();
-        for (const TUniquePtr<MEditorTool>& Tool : Tools)
-        {
-            if (MEditorMode* const Begun = FindActiveMode(*Tool))
-            {
-                Begun->Enter();
-            }
-        }
     }
     if (Next != nullptr)
     {
         UI.FocusPanel(Next->Panel);
+    }
+}
+
+void MEditor::SetViewTool(FName Id)
+{
+    if (Id != ViewTool)
+    {
+        EndDrag(true);
+        ViewTool = Id;
+    }
+}
+
+void MEditor::BeginDrag(FStringView Title, TUniquePtr<MViewDrag> InDrag)
+{
+    EndDrag(true);
+    DragTransactions = &GetTransactions();
+    DragTransactions->Begin(Title, EChangeSource::Editor);
+    Drag = MoveTemp(InDrag);
+    bDragMoved = true;
+}
+
+bool MEditor::UpdateDrag(const FToolViewInput& Input)
+{
+    if (!Drag.IsValid())
+    {
+        return false;
+    }
+    LUILibrary::HoldShortcut("Esc");
+    const bool bTaken = LUILibrary::IsShortcutPressed("Esc", true);
+    if (bTaken || !Input.bHeld)
+    {
+        EndDrag(!bTaken);
+        return true;
+    }
+    bDragMoved = true;
+    Drag->Move(Input);
+    return true;
+}
+
+void MEditor::EndDrag(bool bKeep)
+{
+    if (!Drag.IsValid())
+    {
+        return;
+    }
+
+    // Gone first, so what it calls may start another one
+    const TUniquePtr<MViewDrag> Ended = MoveTemp(Drag);
+    MTransactions& Transactions = *DragTransactions;
+    DragTransactions = nullptr;
+    if (bKeep && Ended->Finish())
+    {
+        // A click that changed nothing leaves no step
+        Transactions.End();
+        return;
+    }
+    Ended->TakeBack();
+    if (const TResult<void> Cancelled = Transactions.Cancel(); Cancelled.IsError())
+    {
+        LUILibrary::Notify(EUINotify::Error, Cancelled.GetError().Message);
     }
 }
 

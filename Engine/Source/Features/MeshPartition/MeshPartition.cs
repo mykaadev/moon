@@ -1,4 +1,4 @@
 class MeshPartition : Module
 {
-    string[] Dependencies = ["Core", "Assets"];
+    string[] Dependencies = ["Core", "Assets", "World"];
 }

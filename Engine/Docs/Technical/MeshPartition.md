@@ -58,6 +58,39 @@ For pieces that only physics uses, give `EPieceUse::Collide` to the constructor.
 
 Without a job system, `Update` builds at once. `Finish` waits until all pieces are ready, such as before a level starts.
 
+## Show the pieces under an entity
+
+`MPieceChildren` keeps a partition for an entity and shows each piece as a generated child. [Water](Water.md), [blockout meshes](Blockout.md) and [terrain](Terrain.md) use it. Generated children are not saved, and the **Outliner** hides them.
+
+```cpp
+#include "MeshPartition/Partition/Objects/MPieceChildren.h"
+
+TUniquePtr<MPieceChildren> Rocks = MakeUnique<MPieceChildren>(Jobs, *Loader, Entity, "Rock");
+
+// When the entity changed
+Rocks->Choose(Layout).SetPieces(Pieces, Build);
+Rocks->ShowAll();
+
+// Once each frame
+Rocks->Update();
+```
+
+`Layout` is a number that stands for what all pieces share, such as how many there are along each side:
+
+- While it stays the same, each piece changes as soon as its own mesh is ready.
+- With another one, the old pieces stay until all the new ones are ready. Then they change places together.
+
+Set `Material` of a piece to draw it with that material. When a child needs more, such as a collider, give `Update` and `ShowAll` a function. It gets each child that shows a piece, and the number of the piece:
+
+```cpp
+Rocks->Update([](FEntity Child, int32 Piece)
+{
+    Child.FindOrAddComponent<CCollider3DComponent>().Shape = ECollider3DShape::Mesh;
+});
+```
+
+Destroy the `MPieceChildren` when the entity goes, as it holds the meshes.
+
 ## Keep only the detail that shows
 
 Tell the partition what looks at the surface. Each piece then leaves out of memory the clusters that are too fine for any view:
@@ -66,7 +99,7 @@ Tell the partition what looks at the surface. Each piece then leaves out of memo
 #include "World/Libraries/LCamerasLibrary.h"
 
 // At most 1 pixel of error, in the space of the surface
-Partition.SetViews({LCamerasLibrary::GetDetailView(Camera, 1.0f).ToLocal(SurfaceTransform)});
+Partition.SetViews({LCamerasLibrary::GetView(Camera).GetDetailView(1.0f, MWorldViews::Lines).ToLocal(SurfaceTransform)});
 ```
 
 When the camera comes near, the piece is built again with more detail. When it goes away, the partition takes the clusters to keep from the mesh that it has. Without views, each piece keeps all of them.
@@ -168,7 +201,6 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 | `Update()` | Takes the finished meshes. Gives the pieces that have a new mesh |
 | `Finish()` | Waits until each piece shows its last key |
 | `GetMesh(Piece)` | The mesh to show, as an asset id for a **Static Mesh** |
-| `GetFirstLevel(Piece)` | How many times the triangles that a piece keeps are halved at least. 0 for full detail |
 | `HasEveryMesh()` | True when each piece has a mesh to show |
 | `IsBuilding()` | True while a piece waits for its last mesh |
 | `GetBuildCount()` | How many meshes it built so far. Meshes that only got other materials do not count |
@@ -200,7 +232,7 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 | --- | --- | --- |
 | `FMeshCluster`, `FMeshClusterGroup` | `Assets` | One cluster of a mesh, and clusters that get simpler together |
 | `FDetailView`, `LMeshDetailLibrary` | `Assets` | The rule that picks detail |
-| `LCamerasLibrary` | `World` | The rule for a camera of the world |
+| `LCamerasLibrary`, `FWorldView` | `World` | The rule for a camera of the world |
 | `LMeshClustersLibrary` | `Assets` | Splits, cuts and trims a mesh |
 | `LClusterLevelsLibrary` | `Assets` | Makes the simpler clusters |
 | `MMeshPartition` | `MeshPartition` | Builds and keeps the pieces of a surface |

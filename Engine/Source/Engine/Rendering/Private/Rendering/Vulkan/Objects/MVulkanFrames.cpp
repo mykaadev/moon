@@ -7,8 +7,11 @@
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
+#include "Rendering/Vulkan/Objects/MVulkanFlatLights.h"
+#include "Rendering/Vulkan/Objects/MVulkanFlatPosts.h"
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 #include "Rendering/Vulkan/Objects/MVulkanSwapchain.h"
+#include "Rendering/Vulkan/Objects/MVulkanTiles.h"
 
 #include "Core/Profiling/Libraries/LTraceLibrary.h"
 
@@ -34,7 +37,7 @@ TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(
 }
 
 MVulkanFrames::MVulkanFrames(MVulkanDevice& InDevice, MVulkanSwapchain* InSwapchain)
-    : Device(InDevice), Swapchain(InSwapchain)
+    : Device(InDevice), Swapchain(InSwapchain), FlatLights(MakeUnique<MVulkanFlatLights>(InDevice)), FlatPosts(MakeUnique<MVulkanFlatPosts>(InDevice)), Tiles(MakeUnique<MVulkanTiles>(InDevice))
 {
 }
 
@@ -44,6 +47,9 @@ MVulkanFrames::~MVulkanFrames()
     vkDeviceWaitIdle(Handle);
     StopUI();
     Scene.Reset();
+    FlatLights.Reset();
+    FlatPosts.Reset();
+    Tiles.Reset();
     for (FFrameSlot& Slot : Slots)
     {
         vkDestroyCommandPool(Handle, Slot.Pool, nullptr);
@@ -77,6 +83,9 @@ void MVulkanFrames::BeginFrame(VkExtent2D Size)
     Device.CollectGarbage(Slot.FrameNumber);
     Device.BeginFrame(FrameNumber);
     Scene->ReleaseUnused(FrameNumber);
+    FlatLights->ReleaseUnused(FrameNumber);
+    FlatPosts->ReleaseUnused(FrameNumber);
+    Scene->UseReloaded();
     Slot.FrameNumber = FrameNumber;
     AcquiredImage.Reset();
 
@@ -106,6 +115,8 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     FFrameSlot& Slot = Slots[Current];
     vkResetFences(Device.GetDevice(), 1, &Slot.Done);
     UploadDrawList(Slot, List);
+    FlatLights->Upload(Current, List);
+    Tiles->Upload(Current, List);
 
     vkResetCommandPool(Device.GetDevice(), Slot.Pool, 0);
     const VkCommandBuffer Commands = Slot.Commands;
@@ -123,7 +134,10 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
         if (Device.HasCopies())
         {
             const MGpuZone UploadZone(*this, Commands, "GPU.Upload");
-            Device.RecordCopies(Commands);
+            for (TUniquePtr<FVulkanBuffer>& Copied : Device.RecordCopies(Commands))
+            {
+                Device.ReleaseLater(MoveTemp(Copied));
+            }
         }
         {
             ENGINE_TRACE_SCOPE("Render.Record");

@@ -3,6 +3,7 @@
 #include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
+#include "Rendering/Vulkan/Objects/MVulkanPipelineBatch.h"
 
 #include <volk.h>
 
@@ -18,6 +19,7 @@ enum class EScenePipeline : uint8
     MovingMaskedMesh,
 
     /** The smoothing of edges over frames, and the views of how much of the past it kept and of what it marked as thin */
+    AntiAliasTiles,
     AntiAlias,
     AntiAliasView,
     AntiAliasThin,
@@ -48,9 +50,10 @@ enum class EScenePipeline : uint8
     GraphOffset,
     GraphPlace,
 
-    /** Water over what lies behind it, the same with how far it moved, and glass */
+    /** Water over what lies behind it, the same with how far it moved, its depth alone, and glass */
     Water,
     MovingWater,
+    WaterDepth,
     Glass,
 
     /** Meshes in a debug view mode, their edges, their layers added up, and how often a pixel was drawn over */
@@ -77,7 +80,9 @@ enum class EScenePipeline : uint8
     PushPlants,
     SwayForce,
 
-    /** Culling, that of clusters, the depth pyramid, the exposure measure and the light probe, in compute */
+    /** Culling: that of groups, of what is in them, and of clusters; the depth pyramid, the exposure measure and the light probe, in compute */
+    GroupCull,
+    ShadowGroupCull,
     Cull,
     ShadowCull,
     BlockCull,
@@ -113,7 +118,7 @@ enum class EScenePipeline : uint8
     /** The grid over the scene */
     Grid,
 
-    /** The wind over the ground, for the overlays that show it: its colors, and its arrows */
+    /** The wind over the ground, for the overlays that show it: its colors, and in compute its arrows */
     WindView,
     WindArrows,
 
@@ -140,10 +145,33 @@ enum class EScenePipeline : uint8
     CloudMarch,
     CloudSmooth,
 
-    /** 2D sprites drawn over what is there, those whose light is added to it, and 2D layers added up */
+    /** The bumps of the sprites of a 2D scene, and its lights, added up in a picture; one for flat sprites and one for bumps. Then how thick its
+     * fog is at each height, in the same picture */
+    SpriteBumps,
+    FlatLights,
+    FlatLightsOnBumps,
+    FlatFog,
+
+    /** 2D sprites drawn over what is there, those whose light is added to it, both behind fog, and 2D layers added up */
     Sprites,
     AddedSprites,
+    FoggedSprites,
+    FoggedAddedSprites,
     SpriteLayers,
+
+    /** The ways that 2D sprites face, for the view that shows them */
+    SpriteNormals,
+
+    /** Water drawn among them, over a copy of what is there, and its waves as bumps */
+    FlatWater,
+    FlatWaterBumps,
+
+    /** Grids of tiles drawn among them, also behind fog, their layers added up, the ways that they face, and their bumps */
+    Tiles,
+    FoggedTiles,
+    TileLayers,
+    TileNormals,
+    TileBumps,
 
     /** How many pipelines there are; not a pipeline */
     Count,
@@ -204,10 +232,15 @@ public: // Functions
         vkCmdPushConstants(Commands, Layout, PushStages, 0, sizeof(ConstantsType), &Constants);
     }
 
-    /** Uses the shader Name for every pipeline made from it, after waiting for the GPU */
-    TResult<void> Reload(FStringView Name, TArrayView<const uint32> Spirv);
+    /** Starts to make every pipeline of the shader Name again, from Spirv. The old ones draw until TakeReloaded finds the new ones ready */
+    void Reload(FStringView Name, TArray<uint32> Spirv);
 
-    /** One pipeline of the shader that a material graph wrote, for tools called Label. Any thread may call it */
+    /** Uses what Reload started once it is ready, one shader for each call, and gives the shader's name. An error is logged and keeps the old
+     * pipelines. Call it each frame */
+    [[nodiscard]] TOptional<FString> TakeReloaded();
+
+    /** One pipeline of the shader that a material graph wrote, for tools called Label. An error when it reads other structs than
+     * this program fills. Any thread may call it */
     [[nodiscard]] TResult<VkPipeline> CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const;
 
     /** Whether the shader of a graph has Which, for a surface of Kind, with holes or without */
@@ -237,11 +270,17 @@ public: // Functions
     /** The format of how far each pixel moved, in pixels */
     static constexpr VkFormat VelocityFormat = VK_FORMAT_R16G16_SFLOAT;
 
+    /** Of the bumps of sprites: how far each tilts to the right and down on the picture */
+    static constexpr VkFormat BumpFormat = VK_FORMAT_R16G16_SFLOAT;
+
     /** The format of the visibility buffer: a visible section and a triangle */
     static constexpr VkFormat ShownFormat = VK_FORMAT_R32G32_UINT;
 
     /** The format of the marks of pixels that show something thin */
     static constexpr VkFormat ThinMarkFormat = VK_FORMAT_R8_UNORM;
+
+    /** The brightness of the tiles that tell when the light changes, and its change */
+    static constexpr VkFormat LightTileFormat = VK_FORMAT_R16G16_SFLOAT;
 
     /** The format of the outline's mask: each outline's cover and whether the scene shows it */
     static constexpr VkFormat OutlineMaskFormat = VK_FORMAT_R8G8B8A8_UNORM;
@@ -294,6 +333,20 @@ private: // Types
         VkPipeline Handle = VK_NULL_HANDLE;
     };
 
+    // A shader that changed while the program runs
+    struct FReload final
+    {
+        /** The shader file's name, and its new SPIR-V */
+        FString Name;
+        TArray<uint32> Spirv;
+
+        /** Where its pipelines go */
+        TArray<VkPipeline*> Targets;
+
+        /** The pipelines, which end before the SPIR-V they are made from; none before its turn */
+        TUniquePtr<MVulkanPipelineBatch> Batch;
+    };
+
 private: // Functions
     /** Constructor */
     explicit MVulkanScenePipelines(class MVulkanDevice& InDevice);
@@ -304,8 +357,8 @@ private: // Functions
     /** Adds how the pipeline Index is made to OutDescs, and where it goes to OutHandles: twice for one that asks for the wind */
     void AddMakings(int32 Index, TArray<FPipelineDesc>& OutDescs, TArray<VkPipeline*>& OutHandles);
 
-    /** Makes a pipeline of each of Each, on several threads: all of them, or none and an error */
-    [[nodiscard]] TResult<TArray<VkPipeline>> CreateEach(const TArray<FPipelineDesc>& Each) const;
+    /** Starts to make the pipelines of Reload; an error when it reads other structs than this program fills */
+    [[nodiscard]] TResult<void> StartReload(FReload& Reload);
 
     /** Describes every pipeline */
     void DescribeAll();
@@ -357,4 +410,7 @@ private: // Variables
 
     /** The passes modules added after the tonemap, by the index their runs name */
     TArray<TUniquePtr<FPostPipeline>> PostProcesses;
+
+    /** The shaders that changed, the oldest first. Only the first is being made */
+    TArray<TUniquePtr<FReload>> Reloads;
 };

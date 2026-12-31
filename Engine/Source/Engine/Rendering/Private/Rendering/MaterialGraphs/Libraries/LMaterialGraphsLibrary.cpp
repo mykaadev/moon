@@ -3,6 +3,7 @@
 #include "Assets/Materials/Types/FMaterial.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LStaticMeshesLibrary.h"
+#include "Rendering/MaterialGraphs/Objects/MSceneValuePlaces.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
 #include "Rendering/MaterialGraphs/Types/MaterialNodes.h"
 
@@ -29,11 +30,16 @@ FAssetId LMaterialGraphsLibrary::GetImage(const FMaterialSlot& Slot, TArrayView<
 }
 
 TArray<float> LMaterialGraphsLibrary::MakeNumbers(const FMaterialCode& Code, TArrayView<const FMaterialValue> Values,
-    const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<ATextureAsset>>& OutTextures)
+    MSceneValuePlaces& ScenePlaces, const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<ATextureAsset>>& OutTextures)
 {
     TArray<float> Numbers = Code.Numbers;
     for (const FMaterialSlot& Slot : Code.Slots)
     {
+        if (!Slot.SceneValue.IsEmpty())
+        {
+            Numbers[Slot.Place] = static_cast<float>(ScenePlaces.FindOrAdd(Slot.SceneValue));
+            continue;
+        }
         if (Slot.Value.Kind == EMaterialValueKind::Image)
         {
             Numbers[Slot.Place] = static_cast<float>(
@@ -76,7 +82,7 @@ FMaterialGraph LMaterialGraphsLibrary::MakeGraph(const FMaterial& Material)
     // The images at the left, the values under each, and what joins them in the middle
     static constexpr float Middle = 260.0f;
     static constexpr float Right = 480.0f;
-    static constexpr float Row = 130.0f;
+    static constexpr float Row = 180.0f;
     static constexpr FStringView Surface = "Surface";
     FMaterialGraph Graph;
     float Down = 0.0f;

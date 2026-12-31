@@ -1,0 +1,13 @@
+[Object]
+Id = "3cc125ea-84cb-5697-8ee7-3902b5fc36c2"
+Name = "Ledge"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.0, 3000.0, 112.0]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [300.0, 24.0]
+bOneWay = true

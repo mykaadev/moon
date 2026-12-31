@@ -91,6 +91,9 @@ struct FContentTileView final
     /** The folder's path, such as Content/Sprites; empty for an asset */
     FString Folder;
 
+    /** For a data table its path, such as Content/Rules/Items, where data assets can be dropped; empty for another asset */
+    FString Table;
+
     /** Its name, without the extension */
     FString Name;
 
@@ -213,6 +216,8 @@ enum class EContentAction : uint8
     Paste,
     CopyPath,
     Delete,
+    MakeTable,
+    SplitTable,
     NewFolder,
     NewAsset, // Value: the type's name
     Import,

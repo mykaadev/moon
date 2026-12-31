@@ -9,9 +9,9 @@ struct FSwayForceConstants
     FWind* Wind;
     FPrimitive* Primitives;
 
-    // By primitive: what moves it now, and what the pages of the shadow map read
+    // By primitive: what moves it now, and how far that is
     FSwayForce* Forces;
-    FSwayMove* Moves;
+    FMovement* Movements;
 
     // How many primitives there are, free ones too
     uint Count;
@@ -118,13 +118,11 @@ void ForceMain(uint3 Thread : SV_DispatchThreadID)
     Change.Push = Push.y;
     const FSwayKind Kind = Constants.Wind.Kinds[(Primitive.Flags >> 16) - 1];
     const float2 Moves = max(GetMoves(Kind.Stands, Force, Change, Length), GetMoves(Kind.Hangs, Force, Change, Length));
-    Force.Reach = Moves.x;
     Constants.Forces[Index] = Force;
 
-    // Where its shadow was counts as well as where it is
-    const bool bJumped = Constants.Jumped != 0;
-    FSwayMove Move;
-    Move.Reach = bJumped ? MostBend * Length : Moves.x + Moves.y;
-    Move.Moved = bJumped ? 1e9 : Moves.y;
-    Constants.Moves[Index] = Move;
+    // After a jump it may have come from as far as it can bend
+    FMovement Movement;
+    Movement.Reach = Moves.x;
+    Movement.Moved = Constants.Jumped != 0 ? Moves.x + MostBend * Length : Moves.y;
+    Constants.Movements[Index] = Movement;
 }

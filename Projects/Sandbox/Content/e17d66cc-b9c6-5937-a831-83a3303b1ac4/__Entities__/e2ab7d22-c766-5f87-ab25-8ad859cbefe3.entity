@@ -1,0 +1,21 @@
+[Object]
+Id = "e2ab7d22-c766-5f87-ab25-8ad859cbefe3"
+Name = "Hall Front Right"
+Format = 1
+Folder = "Hall"
+
+[Components.Transform]
+Local.Location = [520.0, 325.0, 0.0]
+Local.Scale = [0.4, 3.9, 5.2]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#B9B2A6FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.SoundSurface]
+Absorbs = 0.03
+LetsThrough = 0.05

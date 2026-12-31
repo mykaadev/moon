@@ -77,7 +77,7 @@ public: // Functions
     void OnUpdate(class MWorld& World, float DeltaTime) override;
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
     void OnOriginShifted(MWorld& World, const FVector& Offset) override;
-    void AddToView(MWorld& World, struct FSceneView& View) override;
+    void AddToView(MWorld& World, struct FSceneView& View) const override;
     //~ End SSubsystem
 
 private: // Functions
@@ -89,9 +89,6 @@ private: // Functions
 
     /** The effect that Play started, or null */
     [[nodiscard]] FEffectRun* FindRun(FEffectPlay Effect) const;
-
-    /** Runs Work for each of Count things, on several threads when there are */
-    void RunEach(int32 Count, const TFunction<void(int32)>& Work) const;
 
 private: // Variables
     /** Reads effects; null when the session has none */

@@ -152,7 +152,7 @@ struct FCommandDesc final
     {
     }
 
-    /** The id, an area and a verb, such as "entity.create" */
+    /** The id: an area and a verb, such as "entity.create", or the words that a person types, such as "stat fps" */
     FString Id;
 
     /** The name for people, such as "Create Entity" */
@@ -173,8 +173,14 @@ struct FCommandDesc final
     /** True when it changes the document, so it lands in the undo history */
     bool bUndoable = false;
 
+    /** The input that names what it changes, such as "graph", when that may have an undo history of its own; or empty */
+    FString ChangesInput;
+
     /** True when it removes things, such as entities */
     bool bDestructive = false;
+
+    /** True for a cheat. Shipping builds refuse it */
+    bool bCheat = false;
 
     /** True when it only answers: it changes nothing in the project, the game or the editor */
     bool bReadsOnly = false;

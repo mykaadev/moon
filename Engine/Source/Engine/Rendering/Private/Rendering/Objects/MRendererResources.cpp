@@ -13,12 +13,20 @@
 #include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShaders.h"
+#include "Rendering/MaterialGraphs/Objects/MSceneValuePlaces.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
+#include <cstring>
+
 static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
+
+bool MRenderer::HasUploadRoom() const
+{
+    return Device->HasCopyRoom();
+}
 
 TResult<TUniquePtr<FVulkanImage>> MRenderer::MakeTextureImage(
     const FImage& Image, bool bSrgb, int32 MipLevels, bool bChanges, FStringView Name)
@@ -59,8 +67,10 @@ TResult<TUniquePtr<ATextureAsset>> MRenderer::CreateTexture(const FImage& Image,
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
     Device->AddTexture(*GpuImage);
-    return TUniquePtr<ATextureAsset>(
+    TUniquePtr<ATextureAsset> Texture(
         new ATextureAsset(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Image.Width), static_cast<float>(Image.Height))));
+    Texture->NormalMap = Image.NormalMap;
+    return Texture;
 }
 
 TResult<TUniquePtr<ATextureAsset>> MRenderer::CreateChangingTexture(
@@ -117,23 +127,13 @@ TResult<TUniquePtr<ATextureAsset>> MRenderer::CreateRenderTarget(FVector2 Size)
     const uint32 Width = static_cast<uint32>(LMathLibrary::Max(static_cast<int32>(Size.X), 1));
     const uint32 Height = static_cast<uint32>(LMathLibrary::Max(static_cast<int32>(Size.Y), 1));
     TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(Width, Height, MVulkanFrames::ColorFormat,
-        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Render target");
+        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, "Render target");
     ENGINE_RETURN_IF_ERROR(Created);
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
 
     // Readable from the start, so the UI can show it before anything is drawn into it
-    FVulkanImage& Image = *GpuImage;
-    if (const TResult<void> Prepared = Device->SubmitNow(
-            [&Image](VkCommandBuffer Commands)
-    {
-        LVulkanBarriersLibrary::Use(Commands, 0, FGpuAccess(Image, EGpuUse::ShaderRead));
-    });
-        Prepared.IsError())
-    {
-        Device->ReleaseLater(MoveTemp(GpuImage));
-        return Prepared.GetError();
-    }
-    Device->AddTexture(Image);
+    Device->MakeReadable(*GpuImage);
+    Device->AddTexture(*GpuImage);
     return TUniquePtr<ATextureAsset>(
         new ATextureAsset(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Width), static_cast<float>(Height))));
 }
@@ -154,15 +154,15 @@ bool MRenderer::FitRenderTarget(TUniquePtr<ATextureAsset>& Texture, FVector2 Siz
 }
 
 TResult<TUniquePtr<AStaticMeshAsset>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images,
-    const FFindAssetTexture& FindAssetTexture, FStringView Name)
+    const FFindAssetTexture& FindAssetTexture, FStringView Name, uint64 Shape)
 {
-    const int32 VertexCount = Data.Vertices.Num();
-    const bool bInRange = !Data.Indices.ContainsByPredicate(
-        [VertexCount](uint32 Index)
+    // The GPU would read outside the mesh, so every index is looked at; the largest is found quicker than the first bad one
+    uint32 Largest = 0;
+    for (const uint32 Index : Data.Indices)
     {
-        return Index >= static_cast<uint32>(VertexCount);
-    });
-    if (VertexCount == 0 || Data.Indices.IsEmpty() || !bInRange)
+        Largest = LMathLibrary::Max(Largest, Index);
+    }
+    if (Data.Indices.IsEmpty() || Largest >= static_cast<uint32>(Data.Vertices.Num()))
     {
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
@@ -178,7 +178,7 @@ TResult<TUniquePtr<AStaticMeshAsset>> MRenderer::CreateMesh(const FMeshData& Dat
     const FMeshData& Clustered = Data.Clusters.IsEmpty() ? Cut : Data;
     TUniquePtr<AStaticMeshAsset> Mesh(new AStaticMeshAsset(*Store));
     const TArray<uint32> ImageTextures = CreateImageTextures(Images, Name, *Mesh);
-    ENGINE_RETURN_IF_ERROR(LStaticMeshesLibrary::Fill(*Mesh, Clustered, ImageTextures, FindAssetTexture, Name));
+    ENGINE_RETURN_IF_ERROR(LStaticMeshesLibrary::Fill(*Mesh, Clustered, ImageTextures, FindAssetTexture, Name, Shape));
     return Mesh;
 }
 
@@ -186,16 +186,30 @@ TResult<TUniquePtr<AMaterialAsset>> MRenderer::CreateMaterial(
     const FMeshMaterial& Material, const FMaterialGraphUse& Graph, const FFindAssetTexture& FindAssetTexture)
 {
     TArray<TSharedPtr<ATextureAsset>> Textures;
-    FGpuMaterial Gpu = LStaticMeshesLibrary::MakeMaterial(Material, {}, FindAssetTexture, Textures);
-    TArray<float> Numbers;
+    // The numbers of a graph take whole slots after the material, as every material lies in one
+    static constexpr int32 SlotNumbers = static_cast<int32>(sizeof(FGpuMaterial) / sizeof(float));
+    TArray<FGpuMaterial> Slots = {LStaticMeshesLibrary::MakeMaterial(Material, {}, FindAssetTexture, Textures)};
     if (Graph.Shader.IsValid())
     {
-        Gpu.Graph = Graph.Shader->GetNumber();
-        Numbers = LMaterialGraphsLibrary::MakeNumbers(*Graph.Code, Graph.Values, FindAssetTexture, Textures);
+        Slots[0].Graph = Graph.Shader->GetNumber();
+        const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(*Graph.Code, Graph.Values, *ScenePlaces, FindAssetTexture, Textures);
+        Slots.SetNum(1 + (Numbers.Num() + SlotNumbers - 1) / SlotNumbers);
+        if (!Numbers.IsEmpty())
+        {
+            std::memcpy(&Slots[1], Numbers.GetData(), static_cast<size_t>(Numbers.Num()) * sizeof(float));
+        }
     }
-    const TResult<FMeshRange> Range = Store->AllocateMaterial(Gpu, Numbers);
+    const TResult<FMaterialRange> Range = Store->AllocateMaterials(Slots);
     ENGINE_RETURN_IF_ERROR(Range);
-    return TUniquePtr<AMaterialAsset>(new AMaterialAsset(*Store, Range.GetValue(), MoveTemp(Textures), Material, Graph));
+    TUniquePtr<AMaterialAsset> Made(new AMaterialAsset(*Store, Range.GetValue(), MoveTemp(Textures), Material, Graph));
+    if (Graph.Shader.IsValid())
+    {
+        for (const FString& Name : Graph.Code->HoleValues)
+        {
+            Made->HoleValues.Add(ScenePlaces->FindOrAdd(Name));
+        }
+    }
+    return Made;
 }
 
 TUniquePtr<MMaterialShaders> MRenderer::CreateMaterialShaders(MJobSystem& Jobs, FStringView Folder)

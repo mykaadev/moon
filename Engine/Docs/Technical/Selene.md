@@ -51,6 +51,8 @@ A part gets simpler when that changes the picture by less than about one pixel. 
 
 Shadows pick their own detail: a mesh may stray from its full shape by about one point of the [shadow map](Shadows.md#how-it-works), which is about as wide as a pixel. Plants that sway in the wind may stray by two. With `0`, shadows have the full shape too.
 
+You can choose other limits for one kind of thing, such as coins or foliage. See [Detail Rules](DetailRules.md).
+
 `show clusterlevels` gives each cluster the color of its level. `show detailerror` shows how many pixels it is away from the full mesh. See [View Modes](Views.md#cluster-levels).
 
 ### What counts as a change
@@ -65,7 +67,7 @@ Three things make a part stray from its full shape:
 
 The leaves of a tree do not touch each other, so there is no surface to make simpler. Here the engine leaves out every second leaf and makes the others larger, until they cover the same area. It does so again and again: a far tree has few, large leaves, and looks as full as before. This starts where a leaf is about as wide as a pixel.
 
-It works for all pieces of a mesh that touch nothing else, such as blades of grass. You do nothing for it.
+It works for all pieces of a mesh that touch nothing else, such as blades of grass. A blade gets wider and not taller, and keeps its bend. You do nothing for it.
 
 If the model file has simpler copies made by hand, such as `Rock_LOD1`, the engine leaves them out.
 
@@ -86,9 +88,9 @@ Selene helps the most when:
 
 - **Meshes are far away.** A mesh with many triangles that is only a few pixels large costs only its simplest clusters.
 - **Large meshes are close by.** Most of their clusters are out of view, behind other things, or show their backs.
-- **A scene has many copies of a detailed mesh.** The cost grows much slower than the number of triangles in the scene. It does grow: each far mesh still needs at least one cluster, and each one is tested on its own.
+- **A scene has many copies of a detailed mesh.** The cost grows much slower than the number of triangles in the scene. It does grow: each far mesh still needs at least one cluster.
 
-Two things keep the tests cheap. Blocks of clusters help large meshes close by, where most clusters are out of view. Testing small meshes together helps scenes with thousands of far meshes.
+Three things keep the tests cheap. Blocks of clusters help large meshes close by, where most clusters are out of view. A small or far mesh that shows just one cluster needs no test for its clusters at all. The other small meshes are tested together. Both help scenes with thousands of far meshes, such as fields of grass.
 
 When most time goes into the pixels and not into the triangles, simpler clusters bring little.
 
@@ -107,9 +109,9 @@ A mesh with more triangles takes longer to cook.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `r.DetailError` | `1` | How many pixels a mesh may stray from its full shape |
-| `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included |
+| `r.MostClusters` | `16777216` | The most clusters that one view may keep room for, its shadows included |
 
-The engine shares this room between the camera and the shadows, by what each of them used in the frame before. A mesh that does not fit in that room draws whole, so nothing goes missing. The counter `Render.Clusters.DrawnWhole` shows how many did.
+A view starts with little room, and gets more when its meshes need it, as long as the graphics card has memory to spare. The engine shares the room between the camera and the shadows, by what each of them used in the frame before. A mesh that does not fit draws whole until there is more room, so nothing goes missing. The counter `Render.Clusters.DrawnWhole` shows how many did.
 
 ## Counters
 
@@ -124,16 +126,18 @@ The engine shares this room between the camera and the shadows, by what each of 
 ## How it works
 
 1. `LMeshClustersLibrary::Cut` cuts the mesh. It puts the triangles in the order of their clusters, so each cluster is one range of the index buffer. Then it makes simpler clusters from groups of clusters, again and again, until few are left. See [Clusters with levels](MeshPartition.md#clusters-with-levels). The cooked file keeps a sphere, a cone of directions and the two groups of each cluster.
-2. `Cull.slang` tests whole meshes, as for any mesh. It writes **tasks** instead of a draw, but for a part of a mesh that is one cluster. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead. A mesh that needs 16 clusters or fewer, as most far ones do, puts them in a list of **single clusters**.
+2. `GroupCull.slang` tests [groups of meshes](Renderer.md#how-culling-works), and `Cull.slang` the whole meshes in them, as for any mesh. It writes **tasks** instead of a draw, but for a part of a mesh that is one cluster. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead. A mesh that needs 16 clusters or fewer, as most far ones do, puts them in a list of **single clusters**. When the search leaves only one cluster that can show, the camera draws it at once. Shadows put just that one in the list.
 3. `BlockCull.slang` tests those blocks. A block has a sphere around its clusters, and the largest and the smallest error of their levels. So one test tells that all of them are out of view, hidden, too fine or too simple. Each other block becomes a task of 64 clusters.
 4. `ClusterCull.slang` runs one group for each task of clusters, and one for each 64 single clusters, whatever mesh they come from. So no group of the GPU runs almost empty. It first tests if the cluster has the right level: it is good enough, and the next simpler one is not. Then it tests if the cluster shows, and writes one draw for each row of clusters that follow each other.
 5. One indirect call draws all of them, for each view and each kind of material. The vertex and pixel shaders are the ones of every other mesh, so all view modes work.
 
-With a perspective camera, steps 2 to 5 run two times, as for whole meshes. The first time draws what the camera saw in the last frame. The second time tests everything against the depth of that, and draws what is new. Each cluster of each placed mesh has its own bit for this, so one half of a cliff can be hidden while the other half shows. The first time skips a block when none of its bits is set.
+With a perspective camera, steps 2 to 5 run two times, as for whole meshes. The first time draws what the camera saw in the last frame. The second time tests everything against the depth of that, and draws what is new. Each cluster of each placed mesh has its own bit for this, but for one that is drawn at once, so one half of a cliff can be hidden while the other half shows. The first time skips a block when none of its bits is set.
 
 A cluster's cone is tested in the space of its mesh, so it is right for a mesh that is stretched or mirrored.
 
 **Why neighbors share a draw.** A draw for each cluster means many draws. One draw for all clusters needs three corners for each triangle, because corners cannot be shared. A draw for each row of neighbors shares the corners and needs few draws. The engine draws them this way.
+
+**Why far copies share a draw.** A far mesh mostly shows one simple cluster, and many copies of it show the same one. The culling joins such copies into one draw with many instances. So a field of far plants needs few draws, and the picture is the same.
 
 The code is in `LVulkanClustersLibrary`, beside the other passes of the [renderer](Renderer.md).
 

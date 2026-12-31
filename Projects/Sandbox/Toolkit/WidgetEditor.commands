@@ -1,0 +1,24 @@
+# The pictures of the guide Engine/Docs/Toolkit/WidgetEditor.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -NoSound -RunFile=Toolkit/WidgetEditor.commands
+asset.duplicate --asset=UI/Status --folder=Content/Trial
+asset.duplicate --asset=UI/Talk --folder=Content/Trial
+asset.view Trial/Status
+script.wait --seconds=2
+script.mouse --panel=Asset.Trial/Status --at=75,120
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Widget-Window.png --panel=Asset.Trial/Status
+capture.screenshot --file=../../Engine/Docs/Technical/Images/Editor-WidgetEditor.png --panel=Asset.Trial/Status
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Widget-Anchor.png --panel=Asset.Trial/Status --area=1612,30,308,560
+script.mouse --panel=Asset.Trial/Status --at=900,400
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Status --at=208,48
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Widget-Add.png --panel=Asset.Trial/Status --area=0,30,330,220
+script.key Escape
+asset.view Trial/Talk
+script.wait --seconds=1
+script.mouse --panel=Asset.Trial/Talk --at=82,143
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Widget-List.png --panel=Asset.Trial/Talk
+capture.screenshot --file=../../Engine/Docs/Technical/Images/Editor-WidgetList.png --panel=Asset.Trial/Talk
+folder.delete --folder=Content/Trial --force

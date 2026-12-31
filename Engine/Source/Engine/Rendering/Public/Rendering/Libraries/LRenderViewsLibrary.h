@@ -12,11 +12,8 @@ public: // Functions
     /** Registers the renderer's modes and overlays in Registries */
     static void RegisterViews(class MRegistries& Registries);
 
-    /** Adds Desc to the view modes of Registries; a BarOrder above 0 puts it on the bar */
-    static void AddMode(class MRegistries& Registries, struct FRenderViewDesc Desc, int32 BarOrder = 0);
-
-    /** Has View draw in Mode: its shader output and its colors */
-    static void SetMode(const struct FRenderViewDesc& Mode, FSceneView& View);
+    /** Adds Desc to the view modes of Registries; a MenuOrder above 0 puts it among the common ones of the Show menu, in that order */
+    static void AddMode(class MRegistries& Registries, struct FRenderViewDesc Desc, int32 MenuOrder = 0);
 
     /** The legend Mode shows under its label: its ramp's colors and names */
     [[nodiscard]] static TArray<struct FDebugLegendEntry> GetLegend(const struct FRenderViewDesc& Mode);
@@ -35,6 +32,9 @@ public: // Functions
     /** Draws where Light is bright and where it ends with Renderer's depth-tested lines */
     static void DrawLightRange(class MRenderer& Renderer, const FRenderLight& Light);
 
+    /** The same on Plane, for a light of a 2D scene */
+    static void DrawFlatLightRange(class MRenderer& Renderer, const struct FScenePlane& Plane, const struct FRenderLight& Light);
+
     /** How far Light still gives Lux lux, in centimeters, with the shader's falloff; at most its range */
     [[nodiscard]] static float GetBrightRange(const FRenderLight& Light, float Lux);
 
@@ -44,14 +44,8 @@ public: // Functions
     /** The six planes View's camera culls by, facing in, relative to its eye */
     [[nodiscard]] static TStaticArray<FPlane, 6> GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection);
 
-    /** True when a view in Mode holds the scene's light that the probe reads */
-    [[nodiscard]] static bool HasSceneLight(ESceneViewMode Mode);
-
-    /** True when a view in Mode adds up what is drawn over each pixel */
-    [[nodiscard]] static bool HasLayers(ESceneViewMode Mode);
-
-    /** What a view in Mode is cleared to: black where layers add up, otherwise Usual */
-    [[nodiscard]] static FColor GetBackground(ESceneViewMode Mode, FColor Usual);
+    /** What a view with Look is cleared to: black where layers add up, otherwise Usual */
+    [[nodiscard]] static FColor GetBackground(const FViewLook& Look, FColor Usual);
 
     /** The false-color ramp's color for Stop, in whole stops from middle gray */
     [[nodiscard]] static FColor GetFalseColor(int32 Stop);
@@ -96,13 +90,13 @@ public: // Variables
 
     /** The colors of the wind's arrows, of what is pushed aside, and of the speed of the air: 125 centimeters per second, then twice
      * as fast for each color */
-    static constexpr FColor WindColor = FColor::FromHex(0xDCE6FF);
+    static constexpr FColor WindColor = FColor::FromHex(0xF0F5FF);
     static constexpr FColor PushColor = FColor::FromHex(0x9B6BFF);
     static constexpr FColor WindSpeedColors[] = {FColor::FromHex(0x2F78DE), FColor::FromHex(0x2AB0C8), FColor::FromHex(0xE6D04A),
         FColor::FromHex(0xF08C2E), FColor::FromHex(0xE04848)};
 
     /** The color of the air that a wind source moves, in every overlay of the wind */
-    static constexpr FColor WindSourceColor = FColor::FromHex(0xF2C46D);
+    static constexpr FColor WindSourceColor = FColor::FromHex(0xFFD23F);
 
     /** The mesh parts overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView PartsCategory = "parts";

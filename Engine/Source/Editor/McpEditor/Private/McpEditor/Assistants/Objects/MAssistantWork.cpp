@@ -1,5 +1,6 @@
 #include "McpEditor/Assistants/Objects/MAssistantWork.h"
 
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/Commands/Interfaces/ICommandHistory.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
@@ -178,28 +179,30 @@ FString MAssistantWork::GetReasonToWait(bool bLoading, bool bDragging) const
     {
         return "The scene still loads";
     }
-    const ICommandHistory* const History = Commands.GetHistory();
+    const ICommandHistory* const History = Command != nullptr ? FindHistory(Next) : nullptr;
     return Call.bChanges && History != nullptr && History->IsOpen() ? FString("The person still changes something") : FString();
 }
 
 TResult<void> MAssistantWork::RunNext()
 {
-    ICommandHistory* const History = Commands.GetHistory();
     const FCommandDesc* const Command = Commands.FindCommand(Ids[Next]);
-    if (Command != nullptr && Command->bUndoable && History != nullptr)
+    if (Command != nullptr && Command->bUndoable && Commands.GetHistory() != nullptr)
     {
-        return RunEdits(*History);
+        return RunEdits();
     }
     ENGINE_RETURN_IF_ERROR(RunCommand(Next));
     Next += Later ? 0 : 1;
     return {};
 }
 
-TResult<void> MAssistantWork::RunEdits(ICommandHistory& History)
+TResult<void> MAssistantWork::RunEdits()
 {
     const int32 First = Next;
     const int32 Kept = Answers.Num();
-    History.Begin(Title.IsEmpty() ? Commands.FindCommand(Ids[First])->Title : Title, EChangeSource::Assistant);
+    const FString Name = Title.IsEmpty() ? Commands.FindCommand(Ids[First])->Title : Title;
+
+    // One step in each history that they change: that of the scene, and those of open assets
+    TArray<ICommandHistory*> Histories;
     while (Next < Items.Num())
     {
         const FCommandDesc* const Command = Commands.FindCommand(Ids[Next]);
@@ -207,9 +210,19 @@ TResult<void> MAssistantWork::RunEdits(ICommandHistory& History)
         {
             break;
         }
+        if (ICommandHistory* const History = Command->bUndoable ? FindHistory(Next) : nullptr; History != nullptr && !Histories.Contains(History))
+        {
+            Histories.Add(History);
+            History->Begin(Name, EChangeSource::Assistant);
+        }
         if (const TResult<void> Done = RunCommand(Next); Done.IsError())
         {
-            const TResult<void> Back = History.Cancel();
+            TResult<void> Back;
+            for (ICommandHistory* const History : Histories)
+            {
+                const TResult<void> Canceled = History->Cancel();
+                Back = Back.IsOk() ? Canceled : Back;
+            }
             for (int32 Index = First; Index < Next; ++Index)
             {
                 Call.Steps[Index].State = EAssistantStep::TakenBack;
@@ -231,8 +244,18 @@ TResult<void> MAssistantWork::RunEdits(ICommandHistory& History)
         }
         ++Next;
     }
-    History.End();
+    for (ICommandHistory* const History : Histories)
+    {
+        History->End();
+    }
     return {};
+}
+
+ICommandHistory* MAssistantWork::FindHistory(int32 Index) const
+{
+    const FCommandDesc& Command = *Commands.FindCommand(Ids[Index]);
+    const TResult<FCommandArguments> Inputs = LAssistantCallsLibrary::ReadInputs(Command, Items[Index]);
+    return Commands.FindHistory(Command, Inputs.IsOk() ? *Inputs : FCommandArguments());
 }
 
 TResult<void> MAssistantWork::RunCommand(int32 Index)

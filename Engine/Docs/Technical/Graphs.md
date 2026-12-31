@@ -302,9 +302,11 @@ To show your command in one kind of graph only, write the name of the graph's st
 FCommandDesc Delay("mygame.add-delay", "Add Delay");
 Delay.Inputs = {FCommandInput::MakeRequired("graph", "asset", "The graph"), FCommandInput::MakeRequired("link", "link id", "The link")};
 Delay.Menus = {"Graph.Flow.Link"};
+Delay.bUndoable = true;
+Delay.ChangesInput = "graph";
 ```
 
-In `Run`, change the graph with [the commands above](#change-a-graph-with-commands), inside one `MScopedTransaction`. Then one undo takes back all of it. `sandbox.add-delay` in `Projects/Sandbox/Source/Sandbox/Private/Sandbox/Commands/Libraries/LSandboxCommandsLibrary.cpp` does this.
+In `Run`, change the graph with [the commands above](#change-a-graph-with-commands). Set `bUndoable`, and write the name of the input with the graph in `ChangesInput`. Then one undo in the tab of the graph takes back all of it. `sandbox.add-delay` in `Projects/Sandbox/Source/Sandbox/Private/Sandbox/Commands/Libraries/LSandboxCommandsLibrary.cpp` does this.
 
 ## Add a panel to the window
 

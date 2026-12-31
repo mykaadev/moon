@@ -13,10 +13,18 @@ public: // Functions
     static void AddColliderShapes(
         const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
 
-    /** Draws a short-lived dot where Contact's bodies touched, with a line from A to B */
-    static void DrawContact(class SDebugDrawSubsystem& Debug, const struct FScenePlane& Plane, const struct FContact2D& Contact);
+    /** Adds the sides of the outlines in view, such as those of tile layers, while colliders or bodies are shown */
+    static void AddOutlineShapes(
+        const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
 
-    /** Draws in Debug the way a body at Location goes on Plane in a quarter of a second at Velocity */
+    /** Adds a line from each joint to the body that it holds on to, and a ring where a hinge turns, while bodies are shown */
+    static void AddJointShapes(
+        const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
+
+    /** Draws a short-lived dot where Contact's bodies touched, with a line from A to B */
+    static void DrawContact(class MWorld& World, const struct FScenePlane& Plane, const struct FContact2D& Contact);
+
+    /** Draws in World the way a body at Location goes on Plane in a quarter of a second at Velocity */
     static void DrawVelocity(
-        class SDebugDrawSubsystem& Debug, const struct FScenePlane& Plane, const FVector& Location, FVector2 Velocity);
+        class MWorld& World, const struct FScenePlane& Plane, const FVector& Location, FVector2 Velocity);
 };

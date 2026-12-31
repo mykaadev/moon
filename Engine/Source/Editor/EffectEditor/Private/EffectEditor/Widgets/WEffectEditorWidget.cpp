@@ -29,18 +29,11 @@ static constexpr float SnapStep = 0.05f;
 
 void WEffectEditorWidget::Draw(FEffectEditorData& Data, IEditorContext& Editor, FVector2 Size)
 {
-    if (!Data.Problem.IsEmpty())
-    {
-        LUILibrary::BeginRegion("EffectEditor.Problem", Size);
-        LUILibrary::TextWrapped(FString::Format("The file cannot be read. {}", Data.Problem), EUITone::Error);
-        LUILibrary::EndRegion();
-        return;
-    }
     const float Rows = static_cast<float>(LMathLibrary::Clamp(Data.Effect.Emitters.Num(), 2, 6));
     const float Timeline = LMathLibrary::Min(LUILibrary::Scaled(TimelineRest + TimelineRow * Rows), Size.Y * 0.45f);
     LUILibrary::BeginGroup();
     LUILibrary::BeginRegion("EffectEditor.Preview", FVector2(Size.X, Size.Y - Timeline - LUILibrary::GetItemSpacing().Y), true);
-    DrawBar(Data, Editor);
+    DrawBar(Data);
     {
         const WUICanvasWidget Canvas("EffectEditor.Canvas", LUILibrary::GetAvailableSize());
         const FUIColors& Colors = LUILibrary::GetStyle().Colors;
@@ -58,7 +51,7 @@ void WEffectEditorWidget::Draw(FEffectEditorData& Data, IEditorContext& Editor, 
     HandleKeys(Data, Editor);
 }
 
-void WEffectEditorWidget::DrawBar(FEffectEditorData& Data, IEditorContext& Editor)
+void WEffectEditorWidget::DrawBar(FEffectEditorData& Data)
 {
     static constexpr FStringView SpeedNames[] = {"0.1\xC3\x97", "1\xC3\x97", "2\xC3\x97"};
     static constexpr FStringView SceneNames[] = {"3D", "2D"};
@@ -101,16 +94,6 @@ void WEffectEditorWidget::DrawBar(FEffectEditorData& Data, IEditorContext& Edito
         Options.Decimals = 0;
         (void)LUILibrary::DragFloat("Floor", Data.Floor, Options);
         LUILibrary::Tooltip("How high the floor of this preview is, seen from the middle of the effect. In a scene, particles hit what has a collider");
-    }
-    if (Data.bReadOnly)
-    {
-        LUILibrary::SameLine();
-        LUILibrary::AlignRight(LUILibrary::GetButtonWidth("Copy to Change", EUIIcon::Copy));
-        if (LUILibrary::Button("Copy to Change", EUIButton::Primary, EUIIcon::Copy))
-        {
-            WMenuListWidget::Notify(LEffectEditorLibrary::MakeCopy(Data, Editor));
-        }
-        LUILibrary::Tooltip("Copy to Change\nThis effect comes with the engine, so it stays as it is. Puts a copy into Content and opens it.");
     }
 }
 

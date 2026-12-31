@@ -1,0 +1,13 @@
+[Object]
+Id = "1ae290f7-d8b3-5783-94d4-0de24eefd360"
+Name = "Bell Beam"
+Format = 1
+Folder = "Bell"
+
+[Components.Transform]
+Local.Location = [-752.5, -300.0, 220.0]
+Local.Scale = [0.19, 1.4, 0.15]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6B4A2CFF"

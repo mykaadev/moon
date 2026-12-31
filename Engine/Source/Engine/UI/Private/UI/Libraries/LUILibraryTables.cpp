@@ -3,10 +3,11 @@
 #include "UI/Libraries/LUIDrawLibrary.h"
 #include "UI/Libraries/LUIImGuiLibrary.h"
 #include "UI/Types/FUIRecordScope.h"
+#include "UI/Types/FUITableSort.h"
 
 #include <imgui_internal.h>
 
-bool LUILibrary::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height, bool bShowHeader, FUISite Site)
+bool LUILibrary::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height, bool bShowHeader, FUITableSort* Sort, FUISite Site)
 {
     ImGuiTableFlags Flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_PadOuterX;
 
@@ -45,10 +46,46 @@ bool LUILibrary::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns,
         ImGui::TableSetupScrollFreeze(bSideways ? 1 : 0, 1);
         const MUIFontScope Scope(EUIFont::Small);
         ImGui::PushStyleColor(ImGuiCol_Text, LUIImGuiLibrary::ToVec4(GetStyle().Colors.TextFaint));
-        ImGui::TableHeadersRow();
+        ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
+        for (int32 Index = 0; Index < Columns.Num(); ++Index)
+        {
+            if (ImGui::TableSetColumnIndex(Index))
+            {
+                DrawTableHeader(Columns[Index].Label, Index, Sort);
+            }
+        }
         ImGui::PopStyleColor();
     }
     return true;
+}
+
+void LUILibrary::DrawTableHeader(FStringView Label, int32 Column, FUITableSort* Sort)
+{
+    if (Sort == nullptr)
+    {
+        ImGui::TableHeader(FString(Label).GetCStr());
+        return;
+    }
+
+    // Up, then down, then the rows' own order again
+    const FUIRecordScope Record("TableHeader", Label, "TextFaint, Text", FUISite::Here());
+    const bool bSorted = Sort->Column == Column;
+    const FString Text = FString::Format("{}{}##Sort.{}", Label, !bSorted ? "" : Sort->bDown ? "  \xE2\x96\xBC" : "  \xE2\x96\xB2", Column);
+    if (bSorted)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, LUIImGuiLibrary::ToVec4(GetStyle().Colors.Text));
+    }
+    ImGui::TableHeader(Text.GetCStr());
+    if (bSorted)
+    {
+        ImGui::PopStyleColor();
+    }
+    if (ImGui::IsItemClicked())
+    {
+        Sort->Column = bSorted && Sort->bDown ? IndexNone : Column;
+        Sort->bDown = bSorted && !Sort->bDown;
+    }
+    Tooltip(FString::Format("{}\nClick to sort by it, again to turn the order around, and once more for the order of the file.", Label));
 }
 
 float LUILibrary::GetTableHeight(int32 Rows, bool bShowHeader)

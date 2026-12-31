@@ -9,9 +9,12 @@ class LAssistantUndoLibrary final
 public: // Functions
     LAssistantUndoLibrary() = delete;
 
-    /** The time of the change that Undo would take back now when an AI program made it, or unset */
-    [[nodiscard]] static TOptional<double> FindLastChange(const class MTransactions& History);
+    /** When an AI program made each of the done changes in Histories, from the time Since on */
+    [[nodiscard]] static TArray<double> FindChanges(const TArray<class MHistory*>& Histories, double Since);
 
-    /** Whether the changes made at Times can be taken back */
-    [[nodiscard]] static EAssistantUndo GetState(const class MTransactions& History, TArrayView<const double> Times);
+    /** Whether the changes made at Times can be taken back, each in the one of Histories that has it */
+    [[nodiscard]] static EAssistantUndo GetState(const TArray<class MHistory*>& Histories, TArrayView<const double> Times);
+
+    /** Takes back the changes made at Times, which are the newest ones of their histories */
+    [[nodiscard]] static TResult<void> Undo(const TArray<class MHistory*>& Histories, TArrayView<const double> Times);
 };

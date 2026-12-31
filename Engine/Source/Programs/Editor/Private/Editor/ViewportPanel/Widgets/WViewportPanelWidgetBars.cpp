@@ -10,6 +10,15 @@
 #include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
 #include "UI/Libraries/LUILibrary.h"
+#include "UI/Objects/MUIScopes.h"
+
+/** The room between the groups of the bar, and between the buttons of one, in pixels at the normal size */
+static constexpr float GroupGap = 8.0f;
+static constexpr float ButtonGap = 2.0f;
+
+/** The room for the name of a snap in the menu of snaps, and the width of its size, in pixels at the normal size */
+static constexpr float SnapNameWidth = 48.0f;
+static constexpr float SnapSizeWidth = 64.0f;
 
 void WViewportPanelWidget::DrawSceneStrip()
 {
@@ -72,129 +81,142 @@ void WViewportPanelWidget::DrawPilotStrip(const FSceneStripView& Strip)
 
 void WViewportPanelWidget::DrawModes()
 {
-    const TArray<const FEditorModeDesc*> Modes =
-        Editor.GetApplication().GetRegistries().GetRegistry<MEditorModeRegistry>().GetOrdered();
-    if (Modes.IsEmpty())
+    const MEditorModeRegistry& Modes = Editor.GetApplication().GetRegistries().GetRegistry<MEditorModeRegistry>();
+    if (Modes.GetAll().IsEmpty())
     {
         return;
     }
-    const bool bSelects = Editor.GetMode().IsEmpty();
-    TArray<FUITool> Buttons;
-    Buttons.Add(FUITool("Select Mode", "The viewport only selects and moves", EUIIcon::MousePointer, bSelects));
-    for (const FEditorModeDesc* const Desc : Modes)
+
+    // Lit in any mode but Select, so that nobody forgets that a click does something else
+    const FEditorModeDesc* const Mode = Modes.FindDesc(Editor.GetMode());
+    if (LUILibrary::BeginMenuButton("Viewport.EditorMode", Mode != nullptr ? FStringView(Mode->Name) : FStringView("Select"),
+            Mode != nullptr ? Mode->Icon : FUIIcon(EUIIcon::MousePointer), "Mode\nWhat a click in the viewport does.", Mode != nullptr))
     {
-        Buttons.Add(FUITool(FString::Format("{} Mode", Desc->Name), Desc->Description, Desc->Icon, Desc->Id == Editor.GetMode()));
+        DrawMenu(LViewportMenusLibrary::BuildEditorModeMenu(Editor));
+        LUILibrary::EndPopupMenu();
     }
-    if (const int32 Pressed = LUILibrary::Tools("Viewport.EditorMode", Buttons, true); Pressed != IndexNone)
-    {
-        Editor.SetMode(Pressed > 0 ? Modes[Pressed - 1]->Id : FName());
-    }
-    LUILibrary::SameLine(10.0f);
+    LUILibrary::SameLine(GroupGap);
 }
 
 void WViewportPanelWidget::DrawToolBar()
 {
+    // At the left what a drag does: the mode, the tool, its axes and its steps
     DrawModes();
-
-    // The tools, each lit while chosen
-    for (const FViewportToolView& Tool : LViewportCommandsLibrary::GetTools(Data))
+    TArray<FUITool> Buttons;
+    const TArray<FViewportToolView> Tools = LViewportCommandsLibrary::GetTools(Data);
+    for (const FViewportToolView& Tool : Tools)
     {
-        if (LUILibrary::ToolButton("", Tool.Icon, Tool.bChosen ? EUITone::Accent : EUITone::Muted))
-        {
-            LViewportLibrary::SetTool(Data, Tool.Tool);
-        }
-        LUILibrary::Tooltip(Tool.Tooltip);
-        LUILibrary::SameLine(2.0f);
+        Buttons.Add(FUITool(Tool.Tooltip, "", Tool.Icon, Tool.bChosen));
     }
-    DrawSnaps();
-
-    // The gizmo's space, and the active pane's view: perspective, or one of the orthographic views
+    if (const int32 Pressed = LUILibrary::Tools("Viewport.Tools", Buttons, true); Pressed != IndexNone)
+    {
+        LViewportLibrary::SetTool(Data, Tools[Pressed].Tool);
+    }
+    LUILibrary::SameLine(GroupGap);
     const bool bLocal = LViewportLibrary::IsLocalSpace(Data);
-    LUILibrary::SameLine(10.0f);
-    if (LUILibrary::ToolButton(bLocal ? "Local" : "World", EUIIcon::Move, bLocal ? EUITone::Accent : EUITone::Muted))
+    const FUIColors& Colors = LUILibrary::GetStyle().Colors;
+    if (LUILibrary::IconButton(bLocal ? EUIIcon::Box : EUIIcon::Globe,
+            bLocal ? "Local axes\nThe gizmo follows the selection's own axes. Click for the world's."
+                   : "World axes\nThe gizmo follows the world's axes. Click for the selection's own.",
+            bLocal ? Colors.Accent : Colors.TextMuted))
     {
         LViewportLibrary::ToggleSpace(Data);
     }
-    LUILibrary::Tooltip(LViewportLibrary::IsLocalSpace(Data) ? "The gizmo follows the selection's own axes; click for the world's"
-                                               : "The gizmo follows the world's axes; click for the selection's own");
-    LUILibrary::SameLine(2.0f);
-    if (LUILibrary::Button(LViewportNavigationLibrary::GetViewLabel(Data), EUIButton::Ghost))
-    {
-        LUILibrary::OpenPopupMenu("Viewport.ViewSwitch");
-    }
-    LUILibrary::Tooltip(LViewportNavigationLibrary::GetMoveKeys(Data));
-    if (LUILibrary::BeginPopupMenu("Viewport.ViewSwitch"))
-    {
-        DrawMenu(LViewportMenusLibrary::BuildViewMenu(Data, Editor));
-        LUILibrary::EndPopupMenu();
-    }
-    DrawModeBar();
+    LUILibrary::SameLine(GroupGap);
+    DrawSnaps();
+    DrawViewMenus();
 }
 
 void WViewportPanelWidget::DrawSnaps()
 {
-    // A click switches a snap, a right click opens its sizes
-    for (const EViewportSnap Snap : LViewportSnapsLibrary::Snaps)
+    // The magnet switches the snap of the tool in use; the arrow opens all three
+    const EViewportSnap InUse = LViewportSnapsLibrary::GetSnapOfTool(Data);
+    const FViewportSnapView Shown = LViewportSnapsLibrary::Describe(Data, InUse);
+    LUILibrary::BeginFramedGroup();
+    const FUIColors& Colors = LUILibrary::GetStyle().Colors;
+    if (LUILibrary::IconButton(EUIIcon::Magnet, Shown.Tooltip, Shown.bOn ? Colors.Accent : Colors.TextQuiet))
     {
-        const FViewportSnapView View = LViewportSnapsLibrary::Describe(Data, Snap);
-        LUILibrary::SameLine(Snap == EViewportSnap::Location ? 10.0f : 2.0f);
-        if (LUILibrary::ToolButton(View.Label, View.Icon, View.bOn ? EUITone::Accent : EUITone::Dim))
+        LViewportSnapsLibrary::Toggle(Data, InUse);
+    }
+    LUILibrary::SameLine(0.0f);
+    if (LUILibrary::BeginMenuButton("Viewport.Snaps", "", EUIIcon::None, "Snapping\nThe steps in which the gizmo moves, turns and scales."))
+    {
+        for (const EViewportSnap Snap : LViewportSnapsLibrary::Snaps)
         {
-            LViewportSnapsLibrary::Toggle(Data, Snap);
+            DrawSnap(Snap);
         }
-        if (LUILibrary::WasRightClicked())
-        {
-            LUILibrary::OpenPopupMenu(View.Id);
-        }
-        LUILibrary::Tooltip(View.Tooltip);
-        if (LUILibrary::BeginPopupMenu(View.Id))
-        {
-            DrawMenu(LViewportSnapsLibrary::BuildMenu(Data, Editor, Snap));
-            LUILibrary::EndPopupMenu();
-        }
+        LUILibrary::EndPopupMenu();
+    }
+    LUILibrary::EndFramedGroup(Colors.Field, Colors.Field);
+}
+
+void WViewportPanelWidget::DrawSnap(EViewportSnap Snap)
+{
+    // One line: its switch, then its size between two arrows that go to the next usual one
+    const FViewportSnapView View = LViewportSnapsLibrary::Describe(Data, Snap);
+    const MUIIdScope Scope(View.Name);
+    bool bOn = View.bOn;
+    if (LUILibrary::Checkbox(View.Name, bOn))
+    {
+        LViewportSnapsLibrary::Toggle(Data, Snap);
+    }
+
+    // The sizes stand under each other, whatever the names before them
+    LUILibrary::SameLine(SnapNameWidth - LUILibrary::MeasureText(View.Name) / LUILibrary::Scaled(1.0f));
+    if (LUILibrary::IconButton(EUIIcon::ChevronLeft, "Smaller\nPress [ for the tool in use.", EUIButton::Ghost))
+    {
+        LViewportSnapsLibrary::SetSize(Data, Editor, Snap, LViewportSnapsLibrary::GetNextSize(View.Sizes, View.Size, false));
+    }
+    LUILibrary::SameLine(ButtonGap);
+    LUILibrary::SetNextWidth(LUILibrary::Scaled(SnapSizeWidth));
+    float Size = SnapDraft.IsSet() && DraftedSnap == Snap ? SnapDraft.GetValue() : View.Size;
+    FUIDragFloat Options;
+    Options.Min = LViewportSnapsLibrary::SmallestSize;
+    Options.Speed = View.Sizes[0] * 0.5f;
+    Options.Unit = View.Unit;
+    Options.Decimals = View.Decimals;
+    if (LUILibrary::DragFloat("Size", Size, Options))
+    {
+        SnapDraft = Size;
+        DraftedSnap = Snap;
+    }
+
+    // The setting is saved once, when the field is let go
+    if (SnapDraft.IsSet() && DraftedSnap == Snap && !LUILibrary::IsFieldChanging())
+    {
+        LViewportSnapsLibrary::SetSize(Data, Editor, Snap, SnapDraft.GetValue());
+        SnapDraft.Reset();
+    }
+    LUILibrary::SameLine(ButtonGap);
+    if (LUILibrary::IconButton(EUIIcon::ChevronRight, "Larger\nPress ] for the tool in use.", EUIButton::Ghost))
+    {
+        LViewportSnapsLibrary::SetSize(Data, Editor, Snap, LViewportSnapsLibrary::GetNextSize(View.Sizes, View.Size, true));
     }
 }
 
-void WViewportPanelWidget::DrawModeBar()
+void WViewportPanelWidget::DrawViewMenus()
 {
-    // Right-aligned: the view mode, then the Show menu and the layout button
-    const FString Arrow = LUILibrary::IconText(EUIIcon::ChevronDown);
-    const FString ModeLabel = FString::Format("{}  {}", LViewportMenusLibrary::GetModeLabel(Editor), Arrow);
-    const FString ShowLabel = FString::Format("Show  {}", Arrow);
-    const float LayoutWidth = LUILibrary::GetFieldHeight();
+    // At the right how the view looks: from where, with what and in how many panes
     LUILibrary::SameLine();
-    LUILibrary::AlignRight(LUILibrary::GetButtonWidth(ModeLabel) + LUILibrary::GetButtonWidth(ShowLabel) + LayoutWidth + LUILibrary::GetItemSpacing().X * 2.0f);
-
-    // Outlined in any mode but the scene's own look, so that nobody forgets that one is on
-    const bool bLit = MRenderViewRegistry::Lit.Name.GetText() == LViewportMenusLibrary::GetMode(Editor);
-    if (LUILibrary::Button(ModeLabel, bLit ? EUIButton::Ghost : EUIButton::Outline))
+    LUILibrary::AlignRight(LUILibrary::GetMenuButtonWidth("", EUIIcon::Video) * 3.0f + LUILibrary::Scaled(ButtonGap) * 2.0f);
+    const FString ViewTip = FString::Format("View: {}\n{}", LViewportNavigationLibrary::GetViewLabel(Data), LViewportNavigationLibrary::GetMoveKeys(Data));
+    if (LUILibrary::BeginMenuButton("Viewport.ViewSwitch", "", EUIIcon::Video, ViewTip))
     {
-        LUILibrary::OpenPopupMenu("Viewport.Mode");
-    }
-    LUILibrary::Tooltip("View mode\nHow the viewport draws the scene.");
-    if (LUILibrary::BeginPopupMenu("Viewport.Mode"))
-    {
-        DrawMenu(LViewportMenusLibrary::BuildModeMenu(Editor));
+        DrawMenu(LViewportMenusLibrary::BuildViewMenu(Data, Editor));
         LUILibrary::EndPopupMenu();
     }
-    LUILibrary::SameLine();
-    if (LUILibrary::Button(ShowLabel, EUIButton::Ghost))
-    {
-        LUILibrary::OpenPopupMenu("Viewport.Show");
-    }
-    LUILibrary::Tooltip("Show\nOpens a menu of what the viewport draws.");
-    if (LUILibrary::BeginPopupMenu("Viewport.Show"))
+
+    // Lit in any mode but the scene's own look, so that nobody forgets that one is on
+    const bool bLit = MRenderViewRegistry::Lit.Name.GetText() == LViewportMenusLibrary::GetMode(Editor);
+    LUILibrary::SameLine(ButtonGap);
+    const FString ShowTip = FString::Format("Show\nWhat the viewport draws, and how. The view mode is {}.", LViewportMenusLibrary::GetModeLabel(Editor));
+    if (LUILibrary::BeginMenuButton("Viewport.Show", "", EUIIcon::Eye, ShowTip, !bLit))
     {
         DrawMenu(LViewportMenusLibrary::BuildShowMenu(Data, Editor));
         LUILibrary::EndPopupMenu();
     }
-    LUILibrary::SameLine();
-    if (LUILibrary::ToolButton("", EUIIcon::Grid, LViewportLibrary::GetPaneCount(Data) > 1 ? EUITone::Accent : EUITone::Muted, LayoutWidth))
-    {
-        LUILibrary::OpenPopupMenu("Viewport.Layout");
-    }
-    LUILibrary::Tooltip("Layout\nSplits the viewport into one, two or four panes.");
-    if (LUILibrary::BeginPopupMenu("Viewport.Layout"))
+    LUILibrary::SameLine(ButtonGap);
+    if (LUILibrary::BeginMenuButton("Viewport.Layout", "", EUIIcon::LayoutTemplate, "Layout\nSplits the viewport into one, two or four panes."))
     {
         DrawMenu(LViewportMenusLibrary::BuildLayoutMenu(Data, Editor));
         LUILibrary::EndPopupMenu();

@@ -1,0 +1,19 @@
+[Object]
+Id = "89e82c63-7926-5951-944d-4bb4c91f0432"
+Name = "Hero"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -60.0, -220.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "6a86178a-034f-420f-ab64-c1ec2c37bfa3"
+Size = [128.0, 192.0]
+DrawOrder = 3
+Piece = "Hero_Idle_0"
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [56.0, 180.0]
+Offset = [0.0, 90.0]

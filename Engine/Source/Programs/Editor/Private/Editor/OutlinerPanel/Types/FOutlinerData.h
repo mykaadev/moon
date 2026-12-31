@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Authoring/SceneEditing/Types/FSceneKey.h"
 #include "Core/CoreMinimal.h"
 #include "Editor/OutlinerPanel/Types/OutlinerPanelTypes.h"
 #include "World/Types/FEntity.h"
@@ -43,8 +44,17 @@ struct FOutlinerData final
     /** The list: its rows, and the lines in the order they are drawn */
     FOutlinerList List;
 
-    /** What the list was gathered from. Whatever changes the search, the filters or the folds above unsets it */
-    TOptional<FOutlinerKey> ListKey;
+    /** The world whose entities the list's rows are, by its serial number */
+    uint64 ListWorld = 0;
+
+    /** For each world shown so far, by its serial number: the change list that tells which rows to make again */
+    TMap<uint64, int32> ChangeLists;
+
+    /** What changed while the mouse was pressed in the panel, and takes its new place in the order once it is let go */
+    TArray<FEntity> Held;
+
+    /** The document as it was when the list was made. Whatever changes the search, the filters or the folds above unsets it */
+    TOptional<FSceneKey> ListKey;
 
     /** The selection change that the list followed last */
     uint64 SeenSelection = 0;

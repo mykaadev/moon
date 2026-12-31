@@ -1,14 +1,11 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
-#include "GameUI/Widgets/WWidget.h"
+#include "GameUI/Types/FWidgetContent.h"
 
 // A widget that a game draws, with one value to set
-class WTestDialWidget final : public WWidget
+struct FTestDialContent final : public FWidgetContent
 {
-public:
-    void OnDraw(const WUICanvasWidget&, const FWidgetRect&, const FWidgetBindings&, const SLocalizationSubsystem&, float) override {}
-
     /** How far it turns */
     MPROPERTY(EditAnywhere)
     float Range = 90.0f;
@@ -18,9 +15,22 @@ public:
     FString Label = "Speed";
 };
 
+// Something that a player carries
+struct FTestItem final
+{
+    MPROPERTY(EditAnywhere)
+    FString Name = "Rope";
+
+    MPROPERTY(EditAnywhere)
+    int32 Count = 2;
+};
+
 // A component that a HUD shows
 struct CTestHealthComponent final
 {
+    MPROPERTY(EditAnywhere)
+    TArray<FTestItem> Items = {FTestItem()};
+
     MPROPERTY(EditAnywhere)
     float Current = 30.0f;
 

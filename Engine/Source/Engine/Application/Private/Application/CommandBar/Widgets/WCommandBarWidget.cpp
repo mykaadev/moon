@@ -30,12 +30,6 @@ void WCommandBarWidget::RemoveSource(MCommandBarSource& Source)
     Data.bStale = true;
 }
 
-void WCommandBarWidget::SetCommands(MCommandRegistry* Commands, TFunction<FString(const FCommandDesc&)> WhyNot)
-{
-    Lines.SetCommands(Commands, MoveTemp(WhyNot));
-    Data.bStale = true;
-}
-
 void WCommandBarWidget::Open(FStringView Query)
 {
     LCommandBarLibrary::RequestOpen(Data, Query);

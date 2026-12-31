@@ -25,8 +25,12 @@ void LVulkanWindLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Inst
     State.LastWind = Pass.Scene->View.Wind;
     State.ShownWind = 0;
 
-    // The overlays show the wind also where nothing sways, but then nothing else needs it
+    // When a wind starts or ends, nothing tells how far that moves what sways
     const bool bSways = !Instances.GetSwayKinds().IsEmpty();
+    Pass.bMovesOnGpu = Pass.bMovesOnGpu || (bSways && !(State.LastWind == Pass.LastWind));
+    Pass.bLostOnGpu = Pass.bLostOnGpu || (bSways && State.LastWind.IsSet() != Pass.LastWind.IsSet());
+
+    // The overlays show the wind also where nothing sways, but then nothing else needs it
     const bool bShown = !Pass.Scene->WindView.IsEmpty();
     if (!State.LastWind.IsSet() || (!bSways && !bShown))
     {
@@ -227,27 +231,29 @@ void LVulkanWindLibrary::MakeForces(FVulkanScenePass& Pass, const FRenderWind& N
     FVulkanViewState& State = *Pass.State;
     const uint64 Count = static_cast<uint64>(Pass.PrimitiveCount);
     Pass.Device->ReserveBuffer(
-        State.SwayMoves, Count * sizeof(FVector2), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "How shadows sway");
+        State.Movements, Count * sizeof(FGpuMovement), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "What the GPU moves");
+
+    Pass.Movements = State.Movements->Address;
 
     // A wind that was changed by hand while no time passed is followed everywhere at once
     FSwayForceConstants Constants;
     Constants.Wind = Pass.Wind;
     Constants.Primitives = Pass.Gpu->Primitives->Address;
     Constants.Forces = State.SwayForces->Address;
-    Constants.Moves = State.SwayMoves->Address;
+    Constants.Movements = Pass.Movements;
     Constants.Count = static_cast<uint32>(Count);
     Constants.Passed = GetPassed(Now, Last);
-    Constants.Jumped = Constants.Passed == 0.0f ? 1u : 0u;
+    Constants.Jumped = Constants.Passed == 0.0f && !(Now == Last) ? 1u : 0u;
 
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.SwayForce");
     const FGpuAccess Written[] = {FGpuAccess(*State.SwayForces, EGpuUse::ShaderWrite),
-        FGpuAccess(*State.SwayMoves, EGpuUse::ShaderWrite), FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead)};
+        FGpuAccess(*State.Movements, EGpuUse::ShaderWrite), FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead)};
     LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Written);
     Pass.Bind(EScenePipeline::SwayForce);
     Pass.Pipelines->PushConstants(Pass.Commands, Constants);
     vkCmdDispatch(Pass.Commands, (Constants.Count + 63) / 64, 1, 1);
     const FGpuAccess Read[] = {
-        FGpuAccess(*State.SwayForces, EGpuUse::VertexRead), FGpuAccess(*State.SwayMoves, EGpuUse::ShaderRead)};
+        FGpuAccess(*State.SwayForces, EGpuUse::VertexRead), FGpuAccess(*State.Movements, EGpuUse::ShaderRead)};
     LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Read);
 }
 

@@ -24,6 +24,9 @@ public struct FShadowConstants
 
     // The wind; null when nothing sways
     public FWind* Wind;
+
+    // The scene values that materials read, by their places
+    public FSceneValue* Values;
 };
 
 [[vk::push_constant]]

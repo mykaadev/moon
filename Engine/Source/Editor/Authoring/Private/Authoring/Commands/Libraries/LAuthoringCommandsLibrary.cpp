@@ -1,5 +1,6 @@
 #include "Authoring/Commands/Libraries/LAuthoringCommandsLibrary.h"
 
+#include "Authoring/Assets/Libraries/LDataTablesLibrary.h"
 #include "Authoring/Commands/Libraries/LAssetCommandsLibrary.h"
 #include "Authoring/Commands/Libraries/LAssetValueCommandsLibrary.h"
 #include "Authoring/Commands/Libraries/LPrefabCommandsLibrary.h"
@@ -15,6 +16,7 @@ void LAuthoringCommandsLibrary::RegisterAll(MCommandRegistry& Commands, const FA
     LAssetCommandsLibrary::Register(Commands, Context);
     LGamePacksLibrary::Register(Commands, Context);
     LAssetValueCommandsLibrary::Register(Commands, Context);
+    LDataTablesLibrary::Register(Commands, Context);
     LGraphCommandsLibrary::Register(Commands, Context);
     LPrefabCommandsLibrary::Register(Commands, Context);
 }

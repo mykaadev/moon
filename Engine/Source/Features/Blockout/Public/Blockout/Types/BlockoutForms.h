@@ -5,7 +5,7 @@
 #include "Core/Style/Types/FUIIcon.h"
 
 // A shape that Blockout mode can draw: a kind, to which any module can add types
-struct MSTRUCT(DisplayName("Blockout Form")) FBlockoutForm
+struct MSTRUCT(Kind, DisplayName("Blockout Form")) FBlockoutForm
 {
     virtual ~FBlockoutForm() = default;
 

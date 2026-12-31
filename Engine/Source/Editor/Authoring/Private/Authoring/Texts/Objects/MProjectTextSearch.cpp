@@ -1,6 +1,7 @@
 #include "Authoring/Texts/Objects/MProjectTextSearch.h"
 
 #include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Libraries/LAssetTablesLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Texts/Libraries/LCodeTextsLibrary.h"
 #include "Authoring/Texts/Libraries/LDefaultTextsLibrary.h"
@@ -205,7 +206,7 @@ void MProjectTextSearch::ListFiles(FTextSource& Source) const
     for (FString& Path : Paths)
     {
         // Without a stamp the file is gone since it was listed
-        if (const TOptional<uint64> Stamp = LFileSystemLibrary::GetChangeStamp(Path); Stamp.IsSet())
+        if (const TOptional<uint64> Stamp = LFileSystemLibrary::GetChangeStamp(LAssetTablesLibrary::GetFile(Path)); Stamp.IsSet())
         {
             FTextFile& File = Source.Files.Emplace();
             const FTextFile* const Before = Known.Find(Path);

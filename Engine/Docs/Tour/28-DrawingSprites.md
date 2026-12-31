@@ -26,7 +26,7 @@ All 2D drawing of a frame goes into one list of triangles: sprites, lines, and w
 
 <!-- stop {"id": "render"} -->
 
-## [LGameDrawingLibrary::Draw](09-OneFrame.md#fgamedrawingdraw)
+## [LGameDrawingLibrary::Draw](09-OneFrame.md#lgamedrawinglibrarydraw)
 
 <!-- stop {"id": "game-draw"} -->
 
@@ -36,9 +36,9 @@ All 2D drawing of a frame goes into one list of triangles: sprites, lines, and w
 
 ## Collecting the sprites
 
-<!-- stop {"id": "sprites-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "[&Sorted, &FindShape, &FindCenter, &Plane, Alpha, bByHeight](FEntity Entity", "to": "Sorted.Add(Entry);", "mark": ["Sprite.bVisible", "FTransform::Blend(", "FindShape(", "LSpriteOrdersLibrary::Make("], "checked": "a7467f4c7a0b"} -->
+<!-- stop {"id": "sprites-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "[&Sorted, &FindShape, &FindCenter, &Plane, Alpha, bByHeight, bPoses](FEntity Entity", "to": "Sorted.Add(Entry);", "mark": ["Sprite.bVisible", "FTransform::Blend(", "FindShape(", "LSpriteOrdersLibrary::Make("], "checked": "1c8b9982d883"} -->
 
-Each sprite that is visible and has a texture becomes a small struct with a place, a size, an angle and a color. The place is a blend of the last two fixed steps, so a sprite moves smoothly at any frame rate. If the sprite shows a piece of a texture, the piece gives the part to draw, and the point of the picture that sits on the entity.
+Each sprite that is visible and has a texture becomes a small struct with a place, a size, an angle and a color. The place is a blend of the last two fixed steps, so a sprite moves smoothly at any frame rate. If the sprite shows a piece of a texture, the piece gives the part to draw, and the point of the picture that sits on the entity. A sprite that hangs as [cloth](../Technical/Cloth.md) also brings the points that it is bent by.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp)
 
@@ -56,17 +56,17 @@ A sprite has no depth, so the order is the picture. First comes your `DrawOrder`
 
 ## Runs with the same texture
 
-<!-- stop {"id": "sprites-runs", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawSpriteRun(", "to": null, "mark": ["MakeBatches(", "FindTexture(", "AddQuad(", "Renderer.DrawTriangles("], "checked": "5765d3ad149a"} -->
+<!-- stop {"id": "sprites-runs", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawSpriteRun(", "to": null, "mark": ["MakeBatches(", "FindTexture(", "AddSprite(", "Renderer.DrawTriangles("], "checked": "59ed5073760d"} -->
 
-When the meshes and the background are drawn, the sprites follow, and in a 2D scene the [effects](../Technical/Effects.md) among them. The sprites are cut into runs that share a texture, and each run is one call to `DrawTriangles`. The angle, the tint and the part of the texture are already in the four corners, so sprites that look different still share a run. A texture that is not loaded yet is skipped and requested. Its sprites appear when it is ready, and the frame does not wait.
+When the meshes and the background are drawn, the sprites follow, and in a 2D scene the [water](../Technical/Water.md) and the [effects](../Technical/Effects.md) among them. The sprites are cut into runs that share a texture and are as deep in the [fog](../Technical/Fog.md), and each run is one call to `DrawTriangles`. The angle, the tint and the part of the texture are already in the corners, so sprites that look different still share a run. A texture that is not loaded yet is skipped and requested. Its sprites appear when it is ready, and the frame does not wait.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp)
 
 ## One draw for many textures
 
-<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Area.Position", "return Last;", "Batches.Emplace()"], "checked": "0c7926648e4d"} -->
+<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Next.ViewportPosition", "return Last;", "return AddBatch("], "checked": "99a7cbec93ac"} -->
 
-Every 2D function asks here for a batch to add its triangles to. It gets the last one again, as long as the viewport, the target and the way of blending are the same. A new texture does not end a batch, because each corner carries the number of its texture. So a thousand sprites with many textures, and the lines over them, can be one draw. Type `show draws` in the command bar to see each draw in its own color.
+Every 2D function asks here for a batch to add its triangles to. It gets the last one again, as long as the viewport, the target, the way of blending, the light and the fog are the same. A new texture does not end a batch, because each corner carries the number of its texture. So a thousand sprites with many textures, and the lines over them, can be one draw. A [tile layer](../Technical/Tiles.md) has a draw of its own, however many tiles it shows, and so has [water](../Technical/Water.md). Type `show draws` in the command bar to see each draw in its own color.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp)
 
@@ -78,9 +78,11 @@ Every 2D function asks here for a batch to add its triangles to. It gets the las
 
 ## The sprite shader
 
-<!-- stop {"id": "sprites-shader", "file": "Engine/Source/Engine/Rendering/Shaders/Sprite.slang", "from": "FVertexOutput VertexMain(FVertexInput Input)", "to": 15, "mark": ["Constants.Scale", "Output.Texture", "Textures[NonUniformResourceIndex("], "checked": "4bc390d19e29"} -->
+<!-- stop {"id": "sprites-shader", "file": "Engine/Source/Engine/Rendering/Shaders/Sprite.slang", "from": "FVertexOutput VertexMain(FVertexInput Input)", "to": "return Color;", "mark": ["Constants.Scale", "Output.Texture", "Textures[NonUniformResourceIndex(", "LightUp(Color.rgb"], "checked": "7c494b44b5d6"} -->
 
 All textures are in one large array that every shader can read, and the number from the corner picks one. Texture 0 is a single white pixel. A line or a filled rectangle uses it, so white times the color is the color, and shapes need no shader of their own. That is why shapes and sprites can share a draw.
+
+In a 2D scene with lights, the engine first draws all its light into a small picture. With normal maps the picture is as large as the view, and the sides of each bump get their own light. The shader looks up how bright this place is, and lights the color with it. So the number of lights does not matter for the cost of a sprite.
 
 [`Engine/Source/Engine/Rendering/Shaders/Sprite.slang`](../../Source/Engine/Rendering/Shaders/Sprite.slang)
 
@@ -106,7 +108,7 @@ Your game class can override any of these three. The first draws behind the spri
 
 ## Draw your own shapes
 
-<!-- stop {"id": "sprites-own", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::DrawSpriteQuads(", "to": null, "mark": ["Indices[] = {0, 1, 2, 0, 2, 3}", "Renderer.DrawLine(", "FRenderVertex(", "Renderer.DrawTriangles("], "checked": "8673c8f822e3"} -->
+<!-- stop {"id": "sprites-own", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::DrawSpriteQuads(", "to": null, "mark": ["Indices[] = {0, 1, 2, 0, 2, 3}", "Renderer.DrawLine(", "FRenderVertex(", "Renderer.DrawTriangles("], "checked": "b3a821ce80ce"} -->
 
 The viewport of the editor draws its sprites with the same functions that your game has. Override `OnRender` in your game class, and you have the renderer. For any shape, fill corners with a place in pixels, a color, and a place in the texture from 0 to 1. Then list the corners of each triangle, and call `DrawTriangles`. Without a texture, pass `nullptr`, and the shape has only its colors.
 

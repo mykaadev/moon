@@ -23,6 +23,7 @@ const TResult<int32> Run = Flows.Play(Flow, GetEntity());
 | `Play` | Starts a flow and gives the number of its run. It also takes an `FFlowPlay`, with who plays which part and a name for saves |
 | `Stop` | Ends a run where it is |
 | `Skip` | Takes a run to the next step that needs a player, as if all before were over |
+| `Jump` | Takes a run to any step, as if the steps on the shortest way to it were over |
 | `Send` | Sends a signal, which the step **Wait for Signal** waits for |
 | `GetAnswers`, `Answer` | The answers that a step waits for, and what the player chose |
 | `Find`, `GetRuns` | The runs, with where they are and their values |
@@ -92,7 +93,7 @@ These functions of a step are optional:
 | Function | Write it when |
 | --- | --- |
 | `End` | `Update` began something that must end, also when the flow is stopped |
-| `Settle` | The step changes the world for good. It makes the world as it is after the step, for a skip and for a loaded save. Say where things end, not how far they go |
+| `Settle` | The step changes the world for good. It makes the world as it is after the step, for a skip, for a loaded save and for **Play From Here**. Say where things end, not how far they go |
 | `GetSkipExit` | Nobody can skip the step: give an empty text |
 | `AddAnswers` | The step waits for a choice of the player |
 | `Explain`, `GetProgress` | A person who tries the flow wants to know what it waits for, and how far it is |

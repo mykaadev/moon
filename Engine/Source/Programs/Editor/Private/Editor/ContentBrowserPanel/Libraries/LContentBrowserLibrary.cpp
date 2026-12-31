@@ -135,10 +135,8 @@ TArray<FMenuItem> LContentBrowserLibrary::BuildFilterMenu(const FContentBrowserD
         }
         if (Count > 0 || Data.TypeFilters.Contains(Type->Name))
         {
-            FMenuItem Item = LMenusLibrary::Action(FString::Format("{}  ({})", Type->GetLabel(), Count),
-                EContentAction::ToggleType, Data.TypeFilters.Contains(Type->Name), true);
-            Item.Value = FString(Type->Name.GetText());
-            Items.Add(MoveTemp(Item));
+            Items.Add(LMenusLibrary::Switch(FString::Format("{}  ({})", Type->GetLabel(), Count),
+                EContentAction::ToggleType, Data.TypeFilters.Contains(Type->Name), Type->Name.GetText()));
         }
     }
     if (HasFilters(Data))

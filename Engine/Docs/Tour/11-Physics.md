@@ -56,17 +56,17 @@ Physics joins the world as a subsystem. The world makes it only when an entity h
 
 ## One physics step
 
-<!-- stop {"id": "phys-step", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp", "from": "void SPhysics3DSubsystem::OnFixedUpdate(", "to": null, "mark": ["TakeFromEntities", "StepPhysicsWorld", "WriteToEntities", "FireEvents"], "checked": "131241a62e27"} -->
+<!-- stop {"id": "phys-step", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp", "from": "void SPhysics3DSubsystem::OnFixedUpdate(", "to": null, "mark": ["TakeFromEntities", "StepPhysicsWorld", "WriteToEntities", "FireEvents"], "checked": "45bd214b08a2"} -->
 
-One step reads the entities and pushes the bodies that your code asked to push. The Box3D library simulates them. Then the step writes the results back and reports the collisions.
+One step reads the entities and pushes the bodies that your code asked to push. The Box3D library simulates them. Then the step writes the results back and reports the collisions. It writes quietly: the world does not put on the list of physics what physics itself changed.
 
 [`Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp`](../../Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp)
 
 ## Entities to bodies
 
-<!-- stop {"id": "phys-take", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp", "from": "void SPhysics3DSubsystem::TakeFromEntities(", "to": null, "mark": ["WatchChanges", "TakeChanges", "TakeEntity(Entity"], "checked": "b77c4b5a0671"} -->
+<!-- stop {"id": "phys-take", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp", "from": "void SPhysics3DSubsystem::TakeFromEntities(", "to": null, "mark": ["WatchChanges", "AddMoved", "TakeChanges", "TakeEntity(Entity"], "checked": "d512a549588f"} -->
 
-The world gives physics a list of the entities that changed. Physics reads only these, so a large scene that does not move costs little. When the gravity of the scene changes, the bodies at rest that it pulls wake up.
+The world gives physics a list of the entities that changed. Another list has those that moved, and AddMoved takes from it only the ones that something else than physics moved. Physics reads only these, so a large scene that does not move costs little. When the gravity of the scene changes, the bodies at rest that it pulls wake up.
 
 [`Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp`](../../Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp)
 
@@ -80,7 +80,7 @@ Physics writes the new position and speed of a body to its entity. If a value is
 
 ## Collision events
 
-<!-- stop {"id": "phys-events", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystemEvents.cpp", "from": "void SPhysics3DSubsystem::FireEvents(", "to": null, "mark": ["FireTouchBegin(World, Contact.A", "FireTouchEnd"], "checked": "ae079bf5bd2e"} -->
+<!-- stop {"id": "phys-events", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystemEvents.cpp", "from": "void SPhysics3DSubsystem::FireEvents(", "to": null, "mark": ["FireTouchBegin(World, Contact.A", "FireTouchEnd"], "checked": "6d5bd5ac1041"} -->
 
 After the simulation, physics tells both entities of each pair that they touched. At this time, your code can safely move or destroy them.
 

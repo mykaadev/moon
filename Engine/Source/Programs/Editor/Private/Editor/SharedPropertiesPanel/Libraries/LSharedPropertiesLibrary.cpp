@@ -3,6 +3,7 @@
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
+#include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"

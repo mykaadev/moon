@@ -1,0 +1,17 @@
+[Object]
+Id = "b862d79a-e582-5869-ae7e-66767c8a2785"
+Name = "Crate"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 110.0, -185.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [70.0, 70.0]
+DrawOrder = 1
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [70.0, 70.0]

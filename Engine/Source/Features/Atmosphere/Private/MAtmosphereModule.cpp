@@ -1,5 +1,4 @@
 #include "Atmosphere/Libraries/LWindShapesLibrary.h"
-#include "Atmosphere/Subsystems/SAtmosphereSubsystem.h"
 #include "Atmosphere/Types/FPlantSettings.h"
 #include "Atmosphere/Types/FWindSettings.h"
 #include "Core/Modules/Objects/MModule.h"
@@ -14,7 +13,6 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
-        SAtmosphereSubsystem::RegisterSubsystem(Types);
         Types.RegisterSceneSettings<FPlantSettings>();
         Types.RegisterSceneSettings<FWindSettings>();
         LWindShapesLibrary::RegisterCategory(Registries.GetRegistry<MDebugCategoryRegistry>());

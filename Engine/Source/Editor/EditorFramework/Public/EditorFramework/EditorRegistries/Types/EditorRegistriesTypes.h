@@ -23,6 +23,9 @@ struct FAssetEditorDesc final
 
     /** Changes the picture of the asset Entry in lists, which has its icon already; may be null */
     TFunction<void(class IEditorContext& Editor, const FAssetEntry& Entry, struct FAssetThumbnailView& View)> Describe{};
+
+    /** One line about the asset Entry, such as its size, for when it is selected in the Content Browser. Null for the summary of its type */
+    TFunction<FString(class IEditorContext& Editor, const FAssetEntry& Entry)> GetSummary{};
 };
 
 // The values of one asset, read so that they can change together with those of other assets
@@ -129,7 +132,7 @@ struct FGraphPaneDesc final
     /** The kind of the graphs, which is the type of their assets; also for the types that are a kind of it. Empty for every kind */
     FName Kind;
 
-    /** Its name for people, which its tab has when a window has several */
+    /** Its name for people, which its tab has when a window has several; empty for one that only adds to the picture of the graph */
     FString Title;
 
     /** Makes the pane of the window of the asset Asset; may be null for one that only checks */

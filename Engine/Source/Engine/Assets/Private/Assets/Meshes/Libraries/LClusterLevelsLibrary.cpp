@@ -33,6 +33,9 @@ static constexpr float KeptArea = 0.9f;
 /** How many times its area a loose piece grows to at most, so that a small one never stands in for a far larger one */
 static constexpr float MostGrowth = 4.0f;
 
+// A piece whose triangles face one way with at least this share of their area is a blade
+static constexpr float BladeShare = 0.7f;
+
 /** How far the picture strays where a normal is off by 1, as a share of the side of the triangles that show it */
 static constexpr float ShadeWeight = 1.5f;
 
@@ -83,21 +86,10 @@ void LClusterLevelsLibrary::AddSection(FMeshData& Data, FMeshClusterSet& Set, TA
     {
         TArray<FWork> Works = MakeGroups(Data, Set, Pending, Places);
         const TArray<uint8> Borders = FindBorders(Data, Set, Works, Places, Fixed);
-        const FJobWork Work = [&Works, &Data, &Set, &Places, &Borders, bKeepBorder](int32 Begin, int32 End, int32)
+        MJobSystem::RunEach(Jobs, Works.Num(), 1, [&Works, &Data, &Set, &Places, &Borders, bKeepBorder](int32 Index)
         {
-            for (int32 Index = Begin; Index < End; ++Index)
-            {
-                Simplify(Works[Index], Data, Set, Places, Borders, bKeepBorder);
-            }
-        };
-        if (Jobs != nullptr)
-        {
-            Jobs->ParallelFor(Works.Num(), 1, Work);
-        }
-        else
-        {
-            Work(0, Works.Num(), 0);
-        }
+            Simplify(Works[Index], Data, Set, Places, Borders, bKeepBorder);
+        });
 
         // What could not be made simpler tries again next time, in another group with another border
         Pending.Clear();
@@ -324,12 +316,28 @@ TArray<LClusterLevelsLibrary::FPiece> LClusterLevelsLibrary::FindLoose(TArrayVie
         }
         Piece.Length = (End - Start).Length();
         Piece.Along = (End - Start) / Piece.Length;
+        Piece.Across = FindAcross(Piece, Vertices, Corners);
 
         // A blade with triangles for both of its sides is as wide as one with triangles for one side
         Piece.Width = LMathLibrary::Min(0.5f * (Piece.Area + Piece.Facing.Length()) / Piece.Length, Piece.Length);
         Loose.Add(MoveTemp(Piece));
     }
     return Loose;
+}
+
+FVector LClusterLevelsLibrary::FindAcross(const FPiece& Piece, TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Corners)
+{
+    // Both sides of a blade count as facing the same way
+    FVector Facing;
+    for (const int32 Triangle : Piece.Triangles)
+    {
+        const FVector& A = Vertices[static_cast<int32>(Corners[Triangle * 3])].Position;
+        const FVector& B = Vertices[static_cast<int32>(Corners[Triangle * 3 + 1])].Position;
+        const FVector& C = Vertices[static_cast<int32>(Corners[Triangle * 3 + 2])].Position;
+        const FVector Out = FVector::CrossProduct(B - A, C - A) * 0.5f;
+        Facing += FVector::DotProduct(Out, Facing) < 0.0f ? Out * -1.0f : Out;
+    }
+    return Facing.Length() >= Piece.Area * BladeShare ? FVector::CrossProduct(Facing, Piece.Along).GetSafeNormal() : FVector();
 }
 
 bool LClusterLevelsLibrary::Thin(FWork& Work, const FMeshData& Data, TArrayView<const FMeshVertex> Vertices,
@@ -359,7 +367,7 @@ bool LClusterLevelsLibrary::Thin(FWork& Work, const FMeshData& Data, TArrayView<
         const FPiece& Kept = First.Area >= Second.Area ? First : Second;
         const float Both = &First == &Second ? First.Area : First.Area + Second.Area;
 
-        // A blade of grass gets wider and not taller, until it is as wide as long
+        // A blade of grass gets wider and not taller, and keeps its bend, until it is as wide as long
         const float Growth = LMathLibrary::Min(Both / Kept.Area, MostGrowth);
         const float Wider = LMathLibrary::Min(Growth, Kept.Length / Kept.Width);
         const float Larger = LMathLibrary::Sqrt(Growth / Wider);
@@ -390,8 +398,9 @@ bool LClusterLevelsLibrary::Thin(FWork& Work, const FMeshData& Data, TArrayView<
                     // The box of the mesh stays as it is
                     FMeshVertex Moved = Vertices[static_cast<int32>(Vertex)];
                     const FVector Away = Moved.Position - Kept.Center;
-                    const FVector Along = Kept.Along * FVector::DotProduct(Away, Kept.Along);
-                    Moved.Position = Kept.Center + (Along + (Away - Along) * Wider) * Larger;
+                    const FVector Beside = Kept.Across.IsNearlyZero() ? Away - Kept.Along * FVector::DotProduct(Away, Kept.Along)
+                                                                      : Kept.Across * FVector::DotProduct(Away, Kept.Across);
+                    Moved.Position = Kept.Center + (Away + Beside * (Wider - 1.0f)) * Larger;
                     Moved.Position = FVector::Max(Data.BoundsMin, FVector::Min(Data.BoundsMax, Moved.Position));
                     Made.Position = Moved.Position;
                     Work.Grown.Add(Made);

@@ -10,6 +10,7 @@
 #include "Editor/ViewportPanel/Libraries/LViewportMenusLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportNavigationLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportSceneLibrary.h"
+#include "Editor/ViewportPanel/Libraries/LViewportSnapsLibrary.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
 #include "EditorFramework/Panels/Modes/MEditorMode.h"
@@ -57,7 +58,7 @@ void WViewportPanelWidget::Draw()
     DrawToolBar();
 
     // The panes in a row or a grid; the game takes the whole panel in the active pane
-    const int32 Count = Editor.IsViewingGame() ? 1 : LViewportLibrary::GetPaneCount(Data);
+    const int32 Count = Editor.GetPlay().IsViewingGame() ? 1 : LViewportLibrary::GetPaneCount(Data);
     const FVector2 Room = LUILibrary::GetAvailableSize();
     const float Gap = LUILibrary::Scaled(2.0f);
     const int32 Columns = Count >= 2 ? 2 : 1;
@@ -70,7 +71,7 @@ void WViewportPanelWidget::Draw()
     // The marks are the same in every pane, so they are made once a frame
     const FUIColors& Colors = LUILibrary::GetStyle().Colors;
     PaneRenders.SetNum(Data.Panes.Num());
-    Marks = Editor.IsViewingGame() ? FViewportOverlayView() : LViewportDrawingLibrary::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
+    Marks = Editor.GetPlay().IsViewingGame() ? FViewportOverlayView() : LViewportDrawingLibrary::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
     for (int32 Place = 0; Place < Count; ++Place)
     {
         if (Place % Columns != 0)
@@ -118,7 +119,7 @@ bool WViewportPanelWidget::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     {
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
     }
-    const bool bViewingGame = Editor.IsViewingGame();
+    const bool bViewingGame = Editor.GetPlay().IsViewingGame();
     if (bViewingGame)
     {
         DrawGameUI(Canvas, Index);
@@ -173,7 +174,7 @@ bool WViewportPanelWidget::DrawPane(int32 Index, FVector2 Size, bool bSplit)
 
 bool WViewportPanelWidget::HandlePaneInput(const WUICanvasWidget& Canvas, bool bOverNavigation)
 {
-    const bool bViewingGame = Editor.IsViewingGame();
+    const bool bViewingGame = Editor.GetPlay().IsViewingGame();
     FViewportInput Input = LViewportNavigationLibrary::ReadInput(Canvas, Editor);
     const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
 
@@ -204,7 +205,7 @@ bool WViewportPanelWidget::HandlePaneInput(const WUICanvasWidget& Canvas, bool b
 bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, const FViewportInput& Input, bool bOverNavigation)
 {
     // Not while the game shows, the gizmo is held, or the view moves: then the tools see the mouse elsewhere
-    const bool bFree = !Editor.IsViewingGame() && Data.Drag.Part == EGizmoPart::None && !Data.bFlying && !Data.bOrbiting
+    const bool bFree = !Editor.GetPlay().IsViewingGame() && Data.Drag.Part == EGizmoPart::None && !Data.bFlying && !Data.bOrbiting
         && !Data.bDiscHeld && !Input.bAlt && !Input.bDraggingRight && !Input.bDraggingMiddle;
     const FViewportPane& Pane = Data.GetPane();
     const FViewRay Ray =
@@ -218,6 +219,7 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
     bWasHeld = Input.bDraggingLeft;
     View.bShift = LUILibrary::IsShiftDown();
     View.bCtrl = Input.bCtrl;
+    View.SnapStep = LViewportSnapsLibrary::IsOn(Data, EViewportSnap::Location) ? LViewportSnapsLibrary::GetSize(Data, EViewportSnap::Location) : 0.0f;
     View.DeltaTime = LViewportNavigationLibrary::GetFrameSeconds(Editor);
     const FCameraView Camera = Pane.View.GetCameraView();
     View.PixelSize = LViewportGizmoLibrary::GetWorldPerPixel(Camera, Pane.PictureSize, Ray.Start) * Data.Density;
@@ -234,6 +236,10 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
         }
         return *Found;
     };
+    if (Editor.UpdateDrag(View))
+    {
+        return true;
+    }
     bool bTaken = false;
     for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
     {
@@ -245,6 +251,12 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
             View.bHeld = false;
             View.bPressed = false;
         }
+    }
+    if (bTaken)
+    {
+        // A drag that began now follows the mouse from this frame on
+        View.bHeld = bFree && Input.bDraggingLeft;
+        (void)Editor.UpdateDrag(View);
     }
     return bTaken;
 }
@@ -260,7 +272,7 @@ void WViewportPanelWidget::DrawGameUI(const WUICanvasWidget& Canvas, int32 Index
     {
         LDebugShapesLibrary::DrawTexts(Debug->GetShapes(), Data.PlayView, Canvas, Font);
     }
-    Editor.GetGame()->OnDrawUI(Canvas, Data.PlayView);
+    Editor.GetPlay().GetGame()->OnDrawUI(Canvas, Data.PlayView);
     if (!bTools)
     {
         return;
@@ -522,7 +534,7 @@ bool WViewportPanelWidget::DrawViewLabel(const WUICanvasWidget& Canvas, FVector2
     // The view's name, which opens this pane's view menu
     const FUIColors& Colors = LUILibrary::GetStyle().Colors;
     const FVector2 Mouse = Canvas.GetMousePosition();
-    const FString Label = LViewportNavigationLibrary::GetViewLabel(Data);
+    const FString Label = FString::Format("{}  {}", LViewportNavigationLibrary::GetViewLabel(Data), LUILibrary::IconText(EUIIcon::ChevronDown));
     const MUIFontScope Font(EUIFont::Text);
     const float LabelWidth = LUILibrary::MeasureText(Label) + LUILibrary::Scaled(16.0f);
     const float LabelHeight = LUILibrary::GetLineHeight(EUIFont::Text) + LUILibrary::Scaled(6.0f);

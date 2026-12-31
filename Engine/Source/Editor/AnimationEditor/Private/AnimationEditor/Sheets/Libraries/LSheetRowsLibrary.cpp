@@ -190,7 +190,7 @@ TResult<void> LSheetRowsLibrary::Read(TArray<FSheetRow>& Rows, FStringView Text)
 
 TResult<void> LSheetRowsLibrary::AddTo(FAnimationSet& Set, const TArray<FSheetRow>& Rows, FStringView Layer, bool bMirror)
 {
-    if (!Layer.IsEmpty() && !Set.Layers.Contains(FString(Layer)))
+    if (!Layer.IsEmpty() && !Set.Layers.Contains(Layer))
     {
         if (Set.Layers.IsEmpty() && !Set.Sequences.IsEmpty())
         {

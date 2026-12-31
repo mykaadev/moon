@@ -304,9 +304,11 @@ void Register(MRegistries& Registries) override
 }
 ```
 
+The last text is its group in the **Show** menu. A name that no other category uses makes a new group.
+
 The category is then in the debug menus and in the `show` command. A name belongs to one module: a second category with the same name stops the program and names both modules. World registers the categories that the 2D and 3D physics share, such as `MDebugCategoryRegistry::Colliders`.
 
-A view mode registers with `LRenderViewsLibrary::AddMode(Registries, ...)`, which adds it to `MRenderViewRegistry` and adds its category. A bar order above 0 puts it at the top of the menu of view modes on the viewport bar, and the rest go under **More**. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md) and [Add a view mode](Renderer.md#add-a-view-mode).
+A view mode registers with `LRenderViewsLibrary::AddMode(Registries, ...)`, which adds it to `MRenderViewRegistry` and adds its category. A menu order above 0 puts it at the top of the **Show** menu, and any other mode is under **Other Modes**. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md) and [Add a view mode](Renderer.md#add-a-view-mode).
 
 ### Asset types
 
@@ -333,21 +335,29 @@ The module keeps the name as a `static constexpr FName` in `F<Module>AssetTypes`
 
 A subsystem is code that the engine makes and runs for you. A world subsystem runs in each world. A session subsystem lives as long as the program. With a `Phase`, it runs in that phase of each frame, also when no world runs. To learn how to write one, refer to [World](World.md).
 
+The class says itself how the engine runs it, in a static function named `RegisterSubsystem`. The build finds the class in the headers of your module, as it finds components, so the module class has no line for it.
+
 ```cpp
-void Register(MRegistries& Registries) override
+// Declared in the class as: static void RegisterSubsystem(class MComponentRegistry& Types);
+void SStormSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
-    MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
+    FSubsystemType Type;
+    Type.Group = ETickGroup::PrePhysics;
+    Types.RegisterSubsystem<SStormSubsystem>(Type);
+}
 
-    FSubsystemType Storm;
-    Storm.Group = ETickGroup::PrePhysics;
-    Types.RegisterSubsystem<SStormSubsystem>(Storm);
-
-    FSubsystemType Service;
-    Service.Scope = ESubsystemScope::Session;
-    Service.Phase = EFramePhase::AfterWorld;
-    Types.RegisterSubsystem<SWeatherSubsystem>(Service);
+void SWeatherSubsystem::RegisterSubsystem(MComponentRegistry& Types)
+{
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::AfterWorld;
+    Types.RegisterSubsystem<SWeatherSubsystem>(Type);
 }
 ```
+
+When a subsystem needs another one to start first, it names that one with `Type.RunAfter<SOtherSubsystem>()`. Refer to [World](World.md).
+
+A subsystem without that function is not registered. Your code then adds it to the worlds that need it, with `World.AddSubsystem`.
 
 | Phase | When `OnFrame` runs |
 | --- | --- |
@@ -355,7 +365,7 @@ void Register(MRegistries& Registries) override
 | `AfterWorld` | After the world steps |
 | `BeforeRender` | Before the frame is drawn |
 
-The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.GetSubsystem<T>()`. The engine's own services, such as `SInputSubsystem`, `SAudioSubsystem`, `SRenderAssetsSubsystem` and `SPrefabLibrarySubsystem`, are session subsystems that their modules register in the same way. A game finds them with `Application.GetSubsystem<T>()`.
+The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.GetSubsystem<T>()`. The engine's own services, such as `SInputSubsystem`, `SAudioSubsystem`, `SRenderAssetsSubsystem` and `SPrefabLibrarySubsystem`, are session subsystems that register in the same way. A game finds them with `Application.GetSubsystem<T>()`.
 
 ## Engine modules
 
@@ -367,26 +377,27 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Platform` | The window, processes, file dialogs | `Core` |
 | `UI` | Panels of the editor and of developer tools | `Core`, `Platform` |
 | `Input` | Keyboard, mouse and gamepad | `World`, `Platform`, `UI` (for the Input Monitor only) |
-| `Audio` | Sounds and music | `World` |
+| `Audio` | Sounds and music, and what walls and rooms do to them | `World` |
 | `Conditions` | Things that are true or not while the game runs, which people pick from a list | `World` |
-| `Flows` | Steps that run one after the other, such as those of a door or a quest | `World`, `Conditions`, `Audio`, `Particles`, and `Application` for the `flows` command |
-| `Animation` | Plays the animations of characters | `World`, `Audio`, `Conditions`, `Particles`, `Rendering` |
+| `Flows` | Steps that run one after the other, such as those of a door or a quest | `World`, `Conditions`, and `Application` for the `flows` command |
+| `Animation` | Plays the animations of characters | `World`, `Conditions`, `Rendering` |
 | `Localization` | The texts of a game in the language of the player | `World`, `Platform` |
 | `Physics2D` | 2D collision and movement | `World` |
 | `Physics3D` | 3D collision and movement | `World` |
-| `MeshPartition` | Cuts any mesh into clusters, and keeps large surfaces as pieces that build and simplify on their own | `Assets` |
+| `MeshPartition` | Cuts any mesh into clusters, and keeps large surfaces as pieces that build and simplify on their own | `World` |
 | `Terrain` | Ground that you sculpt with brushes or shape from code | `World`, `Physics3D`, `MeshPartition`, `ProceduralContent` |
-| `Water` | Lakes, rivers, oceans and waterfalls | `World`, `MeshPartition` |
+| `Water` | Lakes, rivers, oceans and waterfalls | `World`, `Rendering`, `MeshPartition` |
 | `Atmosphere` | The sky and the light it gives, fog and wind | `World`, `Rendering` |
 | `Cloth` | Flags, curtains and capes | `World`, `Rendering`, `Atmosphere`, `Physics3D` |
 | `Particles` | Effects such as fire, smoke and sparks | `World`, `Rendering`, `Atmosphere` |
-| `Gameplay` | Ready-made parts for 3D games, such as the character | `World`, `Input`, `Physics3D` |
+| `Gameplay` | Ready-made parts for 3D and 2D games, such as the character | `World`, `Input`, `Animation`, `Physics3D` |
 | `ProceduralContent` | Noise, grids, scatter, tubes, placement and assembly for content that code makes from a seed | `World`, `Assets` |
 | `Blockout` | Simple shapes to build a first level with, and meshes that you draw in Blockout mode | `World`, `MeshPartition`, `Physics3D` |
+| `Tiles` | Tile sets, and the layers that show them and make them solid | `World`, `Rendering`, `Physics2D` |
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
 | `GameUI` | The menus and the HUD of a game | `Input`, `Localization`, `Rendering`, `UI`, `Application` |
-| `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Particles`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Flows`, `Animation`, `Localization` and `GameUI` |
-| `Authoring` | Changes scenes, imports assets, undo, finds the texts of a project | `Localization`, `World`, `Physics3D`, `MeshPartition` |
+| `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Particles`, `Gameplay`, `ProceduralContent`, `Blockout`, `Tiles`, `Conditions`, `Flows`, `Animation`, `Localization` and `GameUI` |
+| `Authoring` | Changes scenes, imports assets, undo, finds the texts of a project | `Localization`, `World`, `Physics3D` |
 | `Projects` | Reads and makes project files | `Assets` |
 | `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects` |
 | `EditorFramework` | The base of the editor: panels, menus, the property grid, the editor registries | `Application`, `Authoring` |
@@ -399,8 +410,9 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `EffectEditor` | The window of effects, in the editor only | `EditorFramework`, `Particles` |
 | `SplineEditor` | Draws splines in the viewport, in the editor only | `EditorFramework` |
 | `BlockoutEditor` | Blockout mode, in the editor only | `EditorFramework`, `Blockout` |
+| `TilesEditor` | Tiles mode and the tab of tile sets, in the editor only | `EditorFramework`, `Tiles` |
 
-A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Particles`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Flows`, `Animation`, `Localization` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links more modules for its own tools, such as the physics, the terrain, the water and the blockout.
+A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Particles`, `Gameplay`, `ProceduralContent`, `Blockout`, `Tiles`, `Conditions`, `Flows`, `Animation`, `Localization` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links more modules for its own tools, such as the physics, the terrain, the water and the blockout.
 
 ## Editor modules
 

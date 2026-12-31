@@ -11,6 +11,12 @@ MFlowRun::MFlowRun(MWorld& InWorld, FFlow InFlow, FFlowPlay InPlay, int32 InId)
     , Id(InId)
 {
     bAbout = Play.Entity.IsValid();
+    ResetValues();
+}
+
+void MFlowRun::ResetValues()
+{
+    Values.Clear();
     for (const FFlowValue& Value : Flow.Values)
     {
         FNamedValue& Added = Values.Emplace();
@@ -106,6 +112,13 @@ FConditionRun MFlowRun::GetConditionRun() const
     Run.Values = Values;
     Run.Roles = Play.Roles;
     Run.Known = &Known;
+    return Run;
+}
+
+FActionRun MFlowRun::GetActionRun() const
+{
+    FActionRun Run;
+    static_cast<FEntitySearch&>(Run) = GetConditionRun();
     return Run;
 }
 

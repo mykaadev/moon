@@ -1,0 +1,14 @@
+[Object]
+Id = "63816d12-ef85-547a-9284-2b9c884e9415"
+Name = "Lamp"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [0.0, -250.000, 0.000]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.PointLight]
+Intensity = 260.0
+Color = "#FFD9A0FF"
+Range = 900.0

@@ -40,6 +40,13 @@ struct MSTRUCT(DisplayName("Terrain")) CTerrainComponent final
                 "a brush stroke builds less anew"))
     int32 ChunkQuads = 64;
 
+    /** How far apart the points of the ground are at most, in centimeters: more are added along curves between those of the heights.
+     * 0 keeps the points of the heights, with straight triangles between them */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"),
+        Tooltip("How far apart the points of the ground are at most, such as 50. Between the points of the heights it then bends smoothly. "
+                "0 keeps straight triangles between those. Half as far makes four times as many triangles. No side gets more than 2,049 points"))
+    float GroundDetail = 0.0f;
+
     /** How far apart the points of caves, tunnels and arches are at most, in centimeters */
     MPROPERTY(EditAnywhere, Advanced, ClampMin(10.0f), Units("cm"),
         Tooltip("How far apart the points of caves, tunnels and arches are at most. Smaller shows finer walls and takes "

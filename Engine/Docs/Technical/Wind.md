@@ -40,6 +40,16 @@ const FVector Air = LWindsLibrary::GetVelocity(GetWorld(), GetTransform().World.
 
 `Air` is how fast the air moves there, in centimeters per second, with the gust that is there now, with every Wind Source that reaches it, and around what is solid. A mesh at the same place bends in the same gust. Use it to push smoke, sails or arrows. Without a wind it is zero.
 
+To ask for many places in one frame, find the wind once:
+
+```cpp
+const TOptional<FRenderWind> Wind = LWindsLibrary::Find(GetWorld());
+for (FArrow& Arrow : Arrows)
+{
+    Arrow.Air = LWindsLibrary::GetVelocity(Wind, Arrow.Place);
+}
+```
+
 ## Reference
 
 ### Wind component
@@ -84,7 +94,7 @@ Add these [scene settings](ScenesAndPrefabs.md) as `FWindSettings`, which the ed
 
 | Property | Default | Effect |
 |---|---|---|
-| `bFlowsAroundObstacles` | `true` | The wind goes around 3D colliders near the camera. When it is off, the wind blows through everything |
+| `bFlowsAroundObstacles` | `true` | The wind goes around colliders near the camera. When it is off, the wind blows through everything |
 
 ### Softness of a mesh
 
@@ -104,6 +114,8 @@ A model can say it for each of its parts, with the custom properties `WindBend`,
 ## Wind around obstacles
 
 What has a [Collider 3D](Physics3D.md) stops the wind. The air is calm behind a wall, goes around its ends and over its top, and is faster through a gap. Plants, cloth, particles and `GetVelocity` all feel it.
+
+In a [2D scene](Rendering.md#make-the-scene-a-2d-scene), each [Collider 2D](Physics2D.md) stops it in the same way. Seen from the side, the wind goes over a wall and is calm behind it. Seen from above, it goes around.
 
 - It works up to about 25 meters from the camera, and up to 6 meters above the highest obstacle there, at most 16 meters above the ground. Farther away, the wind blows as if nothing stood there.
 - An obstacle counts when it is at least about half a meter wide and high. So a wall counts, however thin it is, and a pole does not.
@@ -132,7 +144,7 @@ Four overlays show the wind over your own scene, in the editor and in a game. Tu
 | `show wind.sources` | How far each Wind Source reaches, and which way it moves the air |
 | `show wind.pushes` | Where something pushes plants aside |
 
-They read the same wind as the plants, on the GPU. While they are off they cost nothing. [View Modes](Views.md#wind) explains the colors.
+They read the same wind as the plants, on the GPU. The arrows are [debug shapes](Rendering.md#draw-debug-shapes). While the overlays are off they cost nothing. [View Modes](Views.md#wind) explains the colors.
 
 ## Cost
 
@@ -154,7 +166,7 @@ The scene `Atmosphere/Wilderness` of the project Sandbox has more than a hundred
 
 - The wind does not move colliders. A tree that leans still collides where it stands upright.
 - Wind bends a mesh as one piece. For flags and curtains that fold, use [Cloth](Cloth.md).
-- Only 3D colliders stop the wind, and only near the camera. A mesh without a collider does not.
+- Only colliders stop the wind, and only near the camera. A mesh or a sprite without a collider does not.
 - Plants move only on the picture. The push does not reach colliders or code.
 
 ## Source
@@ -172,7 +184,7 @@ The scene `Atmosphere/Wilderness` of the project Sandbox has more than a hundred
 | `LVulkanWindLibrary` | Gives the wind to the passes, and what it moves to the shadows |
 | `Wind.slang` | Bends the corners |
 | `PushPlants.slang` | Makes the map of what is pushed aside |
-| `LVulkanWindViewLibrary`, `WindView.slang` | Draw the arrows, the colors of the speed and what is pushed aside over the scene |
+| `LVulkanWindViewLibrary`, `WindView.slang` | Draw the colors of the speed and of what is pushed aside over the scene, and add the arrows to the debug shapes |
 | `LWindShapesLibrary` | Draws the Wind Sources |
 
 The components are in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

@@ -14,28 +14,33 @@
 #include "World/Components/CNameComponent.h"
 #include "World/Objects/MWorld.h"
 
-TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
+TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor)
 {
+    const TMap<FString, int32> Counts = LOutlinerStepsLibrary::CountTypes(Editor);
+    const auto CountType = [&Counts](FStringView Type)
+    {
+        const int32* const Count = Counts.Find(Type);
+        return Count != nullptr ? *Count : 0;
+    };
     TArray<FMenuItem> Items;
     Items.Add(LMenusLibrary::Section("Show only"));
-    Items.Add(LMenusLibrary::Action(
-        FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
-    Items.Add(LMenusLibrary::Action(FString::Format("Has Problems  ({})", Editor.GetTool<MProblemsTool>().Get().Num()),
+    Items.Add(LMenusLibrary::Switch(
+        FString::Format("Unsaved Changes  ({})", LOutlinerStepsLibrary::CountUnsaved(Editor)), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
+    Items.Add(LMenusLibrary::Switch(FString::Format("Has Problems  ({})", Editor.GetTool<MProblemsTool>().Get().Num()),
         EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
-    Items.Add(LMenusLibrary::Action(FString::Format("Prefab Instances  ({})", LOutlinerStepsLibrary::CountType(List, "Prefab")),
+    Items.Add(LMenusLibrary::Switch(FString::Format("Prefab Instances  ({})", CountType("Prefab")),
         EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));
 
     // The types that the scene has, with their counts
     Items.Add(LMenusLibrary::Separator());
     Items.Add(LMenusLibrary::Section("Types"));
-    for (const EEntityType Each : LEntityIconsLibrary::AssetTypes)
+    for (const FStringView Type : LEntityIconsLibrary::GetNames(Editor))
     {
-        const FStringView Type = LEntityIconsLibrary::GetName(Each);
-        const int32 Count = LOutlinerStepsLibrary::CountType(List, Type);
+        const int32 Count = CountType(Type);
         if (Count > 0)
         {
-            Items.Add(LMenusLibrary::Action(FString::Format("{}  ({})", Type, Count), EOutlinerAction::ToggleType,
-                !Data.HiddenTypes.Contains(FString(Type)), true, Type));
+            Items.Add(LMenusLibrary::Switch(FString::Format("{}  ({})", Type, Count), EOutlinerAction::ToggleType,
+                !Data.HiddenTypes.Contains(Type), Type));
         }
     }
     if (HasFilters(Data))
@@ -50,10 +55,10 @@ TArray<FMenuItem> LOutlinerLibrary::BuildMoreMenu(const FOutlinerData& Data)
 {
     TArray<FMenuItem> Items;
     Items.Add(LMenusLibrary::SubmenuBegin("Columns"));
-    Items.Add(LMenusLibrary::Action("Type", EOutlinerAction::ToggleTypes, Data.bShowTypes));
-    Items.Add(LMenusLibrary::Action("Id", EOutlinerAction::ToggleIds, Data.bShowIds));
+    Items.Add(LMenusLibrary::Switch("Type", EOutlinerAction::ToggleTypes, Data.bShowTypes));
+    Items.Add(LMenusLibrary::Switch("Id", EOutlinerAction::ToggleIds, Data.bShowIds));
     Items.Add(LMenusLibrary::SubmenuEnd());
-    Items.Add(LMenusLibrary::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
+    Items.Add(LMenusLibrary::Switch("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
     Items.Add(LMenusLibrary::Separator());
     if (IsTree(Data))
     {
@@ -81,11 +86,11 @@ TArray<FMenuItem> LOutlinerLibrary::BuildEntityMenu(FOutlinerData& Data, MEditor
     // What the menu is about, then opening and framing it, editing, and folders and prefabs
     TArray<FMenuItem> Items;
     Items.Add(LMenusLibrary::Header(bMany ? FString::Format("{} entities", Targets.Num())
-                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), LEntityIconsLibrary::GetName(LEntityIconsLibrary::GetType(Entity)))));
+                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), LEntityIconsLibrary::GetName(Editor, Entity))));
     if (!bMany)
     {
         LMenusLibrary::AddEditPrefab(Items, Editor, Entity);
-        Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), Entity)));
+        Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor, Entity)));
     }
     Items.Add(LMenusLibrary::Command(Editor, "view.focus"));
 
@@ -126,7 +131,7 @@ TArray<FMenuItem> LOutlinerLibrary::BuildFolderMenu(const FOutlinerData& Data, M
     FMenuItem Rename = LMenusLibrary::Action("Rename Folder\xE2\x80\xA6", EOutlinerAction::RenameFolder, false, true, Folder);
     Rename.Tooltip = "Details shows the folder's name, which renames it for every entity in it";
     Items.Add(MoveTemp(Rename));
-    const FStringView FoldLabel = Data.FoldedFolders.Contains(FString(Folder)) ? "Unfold" : "Fold";
+    const FStringView FoldLabel = Data.FoldedFolders.Contains(Folder) ? "Unfold" : "Fold";
     Items.Add(LMenusLibrary::Action(FoldLabel, EOutlinerAction::ToggleFolded, false, true, Folder));
     Items.Add(LMenusLibrary::Separator());
     FCommandArguments Arguments;
@@ -201,7 +206,7 @@ TResult<FString> LOutlinerLibrary::RunMenuItem(FOutlinerData& Data, MEditor& Edi
         LOutlinerStepsLibrary::MoveToNewFolder(Data, Editor);
         break;
     case EOutlinerAction::RenameFolder:
-        Editor.SelectFolder(Item.Value);
+        Editor.GetSelected().SelectFolder(Item.Value);
         (void)Editor.RunCommand("panel.show", FCommandArguments().SetArgument("panel", FEditorPanels::Details.GetText()));
         break;
     }

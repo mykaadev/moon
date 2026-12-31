@@ -16,7 +16,7 @@ Value = { Type = "MaterialImageNode", Name = "Wall", Image = "8db1504f-cf35-4ce4
 
 [[MaterialGraph.Nodes]]
 Id = "bumps"
-Place = [0.0, 620.0]
+Place = [0.0, 700.0]
 Value = { Type = "MaterialNormalImageNode", Name = "Wall Bumps", Image = "7ae30ca3-296f-492c-ac38-308982cb267e", Tiling = 2.0 }
 
 [[MaterialGraph.Nodes]]
@@ -26,37 +26,37 @@ Value = { Type = "MaterialColorNode", Name = "Moss", Value = "#3E5B1FFF" }
 
 [[MaterialGraph.Nodes]]
 Id = "facing"
-Place = [0.0, 240.0]
+Place = [0.0, 270.0]
 Value = { Type = "MaterialFacingNode" }
 
 [[MaterialGraph.Nodes]]
 Id = "split"
-Place = [220.0, 240.0]
+Place = [220.0, 270.0]
 Value = { Type = "MaterialSplitNode" }
 
 [[MaterialGraph.Nodes]]
 Id = "noise"
-Place = [0.0, 400.0]
+Place = [0.0, 480.0]
 Value = { Type = "MaterialNoiseNode", Size = 35.0, Detail = 4 }
 
 [[MaterialGraph.Nodes]]
 Id = "sum"
-Place = [480.0, 260.0]
+Place = [480.0, 290.0]
 Value = { Type = "MaterialAddNode" }
 
 [[MaterialGraph.Nodes]]
 Id = "much"
-Place = [480.0, 430.0]
+Place = [480.0, 480.0]
 Value = { Type = "MaterialNumberNode", Name = "Moss Starts", Value = 1.25 }
 
 [[MaterialGraph.Nodes]]
 Id = "end"
-Place = [700.0, 430.0]
+Place = [700.0, 480.0]
 Value = { Type = "MaterialAddNode", Second = 0.25 }
 
 [[MaterialGraph.Nodes]]
 Id = "step"
-Place = [900.0, 260.0]
+Place = [900.0, 290.0]
 Value = { Type = "MaterialStepNode" }
 
 [[MaterialGraph.Nodes]]
@@ -66,7 +66,7 @@ Value = { Type = "MaterialMixNode" }
 
 [[MaterialGraph.Nodes]]
 Id = "rough"
-Place = [1180.0, 260.0]
+Place = [1180.0, 290.0]
 Value = { Type = "MaterialMixNode", First = 0.8, Second = 1.0 }
 
 [[MaterialGraph.Links]]

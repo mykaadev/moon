@@ -19,6 +19,9 @@
 /** How much of a number a drag changes for each pixel */
 static constexpr float DragShare = 0.005f;
 
+/** How many lines a text with several of them shows before it scrolls */
+static constexpr int32 MostLines = 24;
+
 bool WPropertyGridWidget::Draw(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context,
     const FPropertyEditFunction& OnBeforeEdit)
 {
@@ -472,6 +475,18 @@ bool WPropertyGridWidget::DrawText(const FPropertyRowView& Row, const FPropertyG
 {
     const FString& Before = LPropertiesLibrary::Read<FString>(Row);
     FString Edited = Before;
+    if (Row.Property->bMultiLine && !Context.bCompact)
+    {
+        FUITextArea Lines;
+        Lines.Hint = Context.Hint;
+        Lines.MaxLines = MostLines;
+        if (!LUILibrary::TextArea(Row.Id, Edited, Lines))
+        {
+            return false;
+        }
+        LPropertiesLibrary::Write(Row, MoveTemp(Edited), OnBeforeEdit);
+        return true;
+    }
     FUIValueField Options;
     Options.Hint = Context.Hint;
     if (LUILibrary::ValueField(Row.Id, Edited, Options) != EUIFieldEvent::Submitted || (Edited == Before && !WasSetForOthers(Row)))

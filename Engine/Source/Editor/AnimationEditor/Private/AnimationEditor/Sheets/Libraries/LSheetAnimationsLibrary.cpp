@@ -6,6 +6,7 @@
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
@@ -69,7 +70,9 @@ TResult<FCommandResult> LSheetAnimationsLibrary::Make(const FSheetDialogData& Da
     FAnimationSet Trial = Set;
     ENGINE_RETURN_IF_ERROR(LSheetRowsLibrary::AddTo(Trial, Data.Rows, Layer, Data.Options.bMirror));
 
-    const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Make Animations of {}", Data.Name), EChangeSource::Editor);
+    // The flipbooks are new files, which undo in the Content Browser takes back; the change is that of the set
+    MHistory& History = Editor.GetAssetHistory(Data.Options.Set);
+    const MScopedTransaction Transaction(History, FString::Format("Make Animations of {}", Data.Name), EChangeSource::Editor);
     TArray<FSheetRow> Rows = Data.Rows;
     for (FSheetRow& Row : Rows)
     {
@@ -94,7 +97,7 @@ TResult<FCommandResult> LSheetAnimationsLibrary::Make(const FSheetDialogData& Da
     FCommandResult Result;
     if (Data.Options.Set.IsValid())
     {
-        ENGINE_RETURN_IF_ERROR(LFileEditsLibrary::ChangeAsset(Editor.GetTransactions(), Registry, "", Data.Options.Set, SetType, [&Set, &Struct](const FString& Before) -> TResult<FString>
+        ENGINE_RETURN_IF_ERROR(LFileEditsLibrary::ChangeAsset(History, Registry, "", Data.Options.Set, SetType, [&Set, &Struct](const FString& Before) -> TResult<FString>
         {
             return LDataFilesLibrary::Write(Struct, &Set, Before);
         }));

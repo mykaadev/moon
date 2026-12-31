@@ -7,8 +7,10 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/Types/FVulkanDetailRules.h"
 #include "Rendering/Vulkan/Types/FVulkanPushMap.h"
 #include "Rendering/Vulkan/Types/FVulkanWindGrids.h"
+#include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 #include <volk.h>
 
@@ -28,6 +30,9 @@ struct FVulkanViewSlot final
     TUniquePtr<FVulkanBuffer> LightCells;
     TUniquePtr<FVulkanBuffer> LightNames;
 
+    /** The scene values that materials read */
+    TUniquePtr<FVulkanBuffer> Values;
+
     /** The draws, each batch's draw and the sections each draw shows; camera first, then shadows */
     TUniquePtr<FVulkanBuffer> DrawCommands;
     TUniquePtr<FVulkanBuffer> BatchDraws;
@@ -38,6 +43,9 @@ struct FVulkanViewSlot final
 
     /** The views culling sees */
     TUniquePtr<FVulkanBuffer> CullViews;
+
+    /** What each kind of thing gets in the camera's view, then in the shadow map */
+    TUniquePtr<FVulkanBuffer> DetailRules;
 
     /** The wind, as FWindConstants; made the first time one blows */
     TUniquePtr<FVulkanBuffer> Wind;
@@ -53,6 +61,10 @@ struct FVulkanViewSlot final
     TUniquePtr<FVulkanBuffer> Shapes;
     int32 ShapeCount = 0;
     uint32 TestedShapes = 0;
+
+    /** What shaders add to the shapes, as FShaderShapes, and whether one does in this frame; made the first time */
+    TUniquePtr<FVulkanBuffer> ShaderShapes;
+    bool bShaderShapes = false;
 
     /** The particles that the view sees and how each emitter's look; made the first time it sees some */
     TUniquePtr<FVulkanBuffer> Particles;
@@ -78,6 +90,12 @@ struct FVulkanViewSlot final
 
     /** What occlusion culling's second pass reads */
     TUniquePtr<FVulkanBuffer> Occlusion;
+
+    /** What the test of the scene's groups reads: FGroupWork */
+    TUniquePtr<FVulkanBuffer> GroupWork;
+
+    /** The group of each section, while the view shows the scene's groups */
+    TUniquePtr<FVulkanBuffer> SectionGroups;
 
     /** What the culling of clusters reads: FClusterWork, and the bins its draws go into */
     TUniquePtr<FVulkanBuffer> ClusterWork;
@@ -118,13 +136,28 @@ struct FVulkanShadowKey final
     int32 PageCount = 0;
     FShadowPageLevel Levels[LShadowPagesLibrary::MaxLevels];
 
-    /** How far casters may stray, in texels */
-    float CasterTexels = 0.0f;
 };
 
 // What one view keeps from frame to frame
 struct FVulkanViewState final
 {
+public: // Functions
+    /** Forgets what the frames before left, as if the view was new */
+    void StartOver()
+    {
+        bStartsOver = true;
+        bSeenValid = false;
+        ShadowKey.Reset();
+        SinceSunStep = LongAgo;
+        BetweenSunSteps = LongAgo;
+        HistoryFrames = 0;
+        Turn = 0;
+    }
+
+public: // Variables
+    /** Seconds that nothing waits for */
+    static constexpr float LongAgo = 1.0e9f;
+
     /** The exposure */
     TUniquePtr<FVulkanBuffer> Exposure;
 
@@ -143,6 +176,10 @@ struct FVulkanViewState final
     /** By cluster of each placed mesh, a bit for whether the camera saw it; swapped with Seen */
     TUniquePtr<FVulkanBuffer> SeenClusters[2];
 
+    /** The groups of the scene that the camera and the shadow pages may show, and what starts the test of their members */
+    TUniquePtr<FVulkanBuffer> GroupTasks;
+    TUniquePtr<FVulkanBuffer> GroupDispatch;
+
     /** What the GPU culls blocks of clusters with, then clusters: tasks or single clusters, and how many */
     TUniquePtr<FVulkanBuffer> BlockTasks;
     TUniquePtr<FVulkanBuffer> BlockDispatch;
@@ -151,9 +188,15 @@ struct FVulkanViewState final
     TUniquePtr<FVulkanBuffer> SingleClusters;
     TUniquePtr<FVulkanBuffer> SingleDispatch;
 
-    /** The draws of clusters that culling makes, and what a debug view shows of them */
+    /** The draws of clusters that culling makes, what each copy of them shows, and what a debug view shows of them */
     TUniquePtr<FVulkanBuffer> ClusterDraws;
+    TUniquePtr<FVulkanBuffer> ClusterPlaces;
     TUniquePtr<FVulkanBuffer> ClusterShown;
+
+    /** For how many cluster draws, and tasks of the camera and of shadows, there is room. It grows with what the view asked for */
+    uint64 ClusterRoom = 0;
+    uint64 TaskRoom = 0;
+    uint64 ShadowTaskRoom = 0;
 
     /** Which of Seen holds last frame's answers */
     int32 LastSeen = 0;
@@ -187,8 +230,8 @@ struct FVulkanViewState final
 
     /** The light's direction in steps last frame, and the seconds since its last step and between the last two */
     FVector SunStep;
-    float SinceSunStep = 1.0e9f;
-    float BetweenSunSteps = 1.0e9f;
+    float SinceSunStep = LongAgo;
+    float BetweenSunSteps = LongAgo;
 
     /** The sky's tables and the view around the eye; made the first time the view has a sky */
     TUniquePtr<FVulkanImage> SkyTransmittance;
@@ -203,22 +246,29 @@ struct FVulkanViewState final
     TUniquePtr<FVulkanImage> CloudShadow;
     TOptional<FVulkanCloudShadowKey> CloudShadowKey;
 
-    /** The smoothed picture of this frame and the last, which pixels show something thin, how many frames are in it, of which scene
-        and of which start */
+    /** The smoothed picture of this frame and the last, which pixels show something thin, how many frames are in it, and of which scene */
     TUniquePtr<FVulkanImage> History[2];
     TUniquePtr<FVulkanImage> ThinMarks[2];
+
+    /** How bright each tile of the picture was drawn, before the smoothing: a light that changes at once shows in all of them */
+    TUniquePtr<FVulkanImage> LightTiles[2];
     int32 LastHistory = 0;
     uint32 HistoryFrames = 0;
     uint64 HistoryScene = 0;
-    uint32 HistoryStart = 0;
 
-    /** True when the view's edges are smoothed; how far its picture is drawn aside, in pixels, and the next one's number */
+    /** Which start of the views its frames are of, and whether this is the first frame of it, when the exposure does not adapt slowly */
+    uint32 Start = 0;
+    bool bStartsOver = false;
+
+    /** How many frames it had since it started over, for what takes turns from frame to frame */
+    uint32 Turn = 0;
+
+    /** True when the view's edges are smoothed, and how far its picture is drawn aside, in pixels */
     bool bSmoothed = false;
 
     /** True when particles were drawn over a copy of the smoothed picture this frame */
     bool bLightHasParticles = false;
     FVector2 Shift;
-    uint32 ShiftFrame = 0;
 
     /** What the view was last drawn with, without the shift, and its eye; unset before its first frame */
     TOptional<FMatrix44> LastViewProjection;
@@ -236,9 +286,17 @@ struct FVulkanViewState final
     /** Where FWindConstants is for the overlays that show the wind; zero while none is on, and without a wind */
     VkDeviceAddress ShownWind = 0;
 
-    /** By primitive: what the wind does to it, and how the shadow of it moves; made the first time one blows */
+    /** By primitive: what the wind does to it; made the first time one blows */
     TUniquePtr<FVulkanBuffer> SwayForces;
-    TUniquePtr<FVulkanBuffer> SwayMoves;
+
+    /** By primitive: how the GPU moves it, as FGpuMovement; made the first time it does */
+    TUniquePtr<FVulkanBuffer> Movements;
+
+    /** The detail rules that it was last drawn with, those of the camera first */
+    TArray<FGpuDetailRule> Rules;
+
+    /** The shapes that shaders add; made the first time one does */
+    TUniquePtr<FVulkanBuffer> ShaderShapes;
 
     /** The target it is drawn into: its serial, 0 for the frame */
     uint64 TargetSerial = 0;
@@ -257,6 +315,9 @@ struct FVulkanSceneImages final
     /** Copies of the light and depth of what is solid, which water and glass show; made the first time a view has some */
     TUniquePtr<FVulkanImage> BehindLight;
     TUniquePtr<FVulkanImage> BehindDepth;
+
+    /** The depth of the water alone; made the first time a view has both water and glass */
+    TUniquePtr<FVulkanImage> WaterDepth;
 
     /** The visibility buffer: which triangle each pixel shows; made the first time a view needs it */
     TUniquePtr<FVulkanImage> Shown;
@@ -327,6 +388,9 @@ struct FVulkanGpuScene final
     TUniquePtr<FVulkanBuffer> Primitives;
     TUniquePtr<FVulkanBuffer> Sections;
 
+    /** The groups of its sections */
+    TUniquePtr<FVulkanBuffer> Groups;
+
     /** The primitives sent this frame as they were before it, by record; the others are old */
     TUniquePtr<FVulkanBuffer> LastPrimitives;
 
@@ -344,7 +408,7 @@ struct FVulkanGpuScene final
 // The room one view's cluster culling has in one frame
 struct FVulkanClusterPlan final
 {
-    /** The bins, one per run of draws with clusters, and per run that casts shadows */
+    /** The bins, one per run of draws with clusters, and per run that casts shadows; then one for the tasks that did not fit */
     TArray<struct FClusterBin> Bins;
 
     /** By draw of every view in order: the bin of the run it starts, or -1 */
@@ -422,9 +486,11 @@ struct FVulkanScenePass final
     /** True when the camera's meshes are drawn in two passes, the second after occlusion culling */
     bool bTwoPasses = false;
 
-    /** True when water, or glass, is drawn after everything solid */
+    /** True when water is in view, which is drawn after everything solid */
     bool bWater = false;
-    bool bGlass = false;
+
+    /** The draws of the glass in view, which is drawn after everything solid too, the farthest first */
+    TArray<int32> Glass;
 
     /** The camera's second set of draws: after its first and that of the shadow pages */
     int32 SecondView = 0;
@@ -433,15 +499,37 @@ struct FVulkanScenePass final
     VkDeviceAddress Wind = 0;
     TOptional<FRenderWind> LastWind;
 
+    /** Where the scene values are that materials read, as FDrawSceneValue; zero when no material reads one */
+    VkDeviceAddress Values = 0;
+
     /** Where it is what the wind does to each primitive, as FGpuSwayForce; zero when nothing sways */
     VkDeviceAddress SwayForces = 0;
+
+    /** Where it is how the GPU moves each primitive, as FGpuMovement; zero when it moves none */
+    VkDeviceAddress Movements = 0;
+
+    /** Whether something that the GPU moves is not where it was, and whether it can be anywhere else, without a movement that tells how
+     * far. Set by whatever moves it */
+    bool bMovesOnGpu = false;
+    bool bLostOnGpu = false;
+
+    /** What each kind of thing gets in the camera's view and in the shadow map, and whether that of the shadows changed */
+    FVulkanDetailRules CameraRules;
+    FVulkanDetailRules ShadowRules;
+    bool bNewShadowRules = false;
 
     /** How many levels of shadow pages culling sees, 0 without shadows */
     int32 ShadowLevels = 0;
 
-    /** How many section records the scene has, and how many primitive records, free ones too */
-    int32 SectionCount = 0;
+    /** How many groups of sections the scene has, and how many primitive records, free ones too */
+    int32 GroupCount = 0;
     int32 PrimitiveCount = 0;
+
+    /** True when water or glass is in view */
+    [[nodiscard]] bool HasSeeThrough() const { return bWater || !Glass.IsEmpty(); }
+
+    /** True when both are, so that some of the glass may lie behind the water */
+    [[nodiscard]] bool HasGlassAndWater() const { return bWater && !Glass.IsEmpty(); }
 
     /** Binds the pipeline Pipeline, the one for a wind when something in the scene sways in it */
     void Bind(EScenePipeline Pipeline) const { Pipelines->Bind(Commands, Pipeline, Wind != 0); }
@@ -481,12 +569,9 @@ struct FVulkanShadowFrame final
     int32 LevelCount = 0;
     int32 PageCount = 0;
 
-    /** How far casters may stray from their full mesh, in texels */
-    float CasterTexels = 0.0f;
-
-    /** How many casters changed, and whether the wind moves others */
+    /** How many casters changed, and whether the GPU moves others */
     int32 ChangedCount = 0;
-    bool bSways = false;
+    bool bMovesOnGpu = false;
 
     /** True when no page of last frame holds, when nothing of it does, and when the light turned */
     bool bForgetPages = false;

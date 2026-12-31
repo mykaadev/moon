@@ -1,9 +1,7 @@
 #pragma once
 
 #include "Animation/AnimationSets/Types/FAnimationNotify.h"
-#include "Assets/Types/FAssetId.h"
-#include "Audio/Types/FSoundCue.h"
-#include "World/Types/FWorldAssetTypes.h"
+#include "World/Actions/Types/FAction.h"
 
 // The notifies that come with the engine
 
@@ -19,43 +17,11 @@ struct MSTRUCT(DisplayName("Name"), Tooltip("Tells the behaviors of the entity a
     [[nodiscard]] FString FindProblem() const override;
 };
 
-// Plays a sound where the entity is
-struct MSTRUCT(DisplayName("Sound"), Tooltip("Plays a sound where the entity is")) FSoundNotify final : public FAnimationNotify
+// Does an action
+struct MSTRUCT(DisplayName("Do"), Shows("Action"), Tooltip("Does something at once, such as to play a sound")) FDoNotify final : public FAnimationNotify
 {
     MPROPERTY(EditAnywhere)
-    FSoundCue Sound;
-
-    void OnBegin(const FAnimationNotifyRun& Run) const override;
-    [[nodiscard]] FString FindProblem() const override;
-};
-
-// Plays an effect where the entity is
-struct MSTRUCT(DisplayName("Effect"), Tooltip("Plays an effect once, such as dust below a foot. It stays where it was made")) FEffectNotify final : public FAnimationNotify
-{
-    MPROPERTY(EditAnywhere, AssetType("Effect"), Tooltip("One that ends by itself, such as Explosion"))
-    FAssetId Effect;
-
-    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("How far from the entity, as it faces. In a 2D scene Y is right and Z is up, and a mirrored sequence mirrors it"))
-    FVector Offset;
-
-    MPROPERTY(EditAnywhere, ClampMin(0.01f), Tooltip("How large it is: 1 is as it was made"))
-    float Scale = 1.0f;
-
-    void OnBegin(const FAnimationNotifyRun& Run) const override;
-    [[nodiscard]] FString FindProblem() const override;
-};
-
-// Makes an instance of a prefab
-struct MSTRUCT(DisplayName("Spawn Prefab"), Tooltip("Makes an instance of a prefab, such as dust below a foot")) FSpawnNotify final : public FAnimationNotify
-{
-    MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab))
-    FAssetId Prefab;
-
-    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("How far from the entity: X to the right and Y up. A mirrored sequence mirrors it"))
-    FVector2 Offset;
-
-    MPROPERTY(EditAnywhere, Tooltip("On to move with the entity, off to stay where it was made"))
-    bool bAttached = false;
+    TAnyOf<FAction> Action;
 
     void OnBegin(const FAnimationNotifyRun& Run) const override;
     [[nodiscard]] FString FindProblem() const override;

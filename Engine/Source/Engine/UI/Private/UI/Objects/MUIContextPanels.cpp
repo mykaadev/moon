@@ -1,5 +1,6 @@
 #include "UI/Objects/MUIContext.h"
 
+#include "Core/Profiling/Objects/MTraceScope.h"
 #include "UI/Libraries/LUIDockTreesLibrary.h"
 #include "UI/Libraries/LUIImGuiLibrary.h"
 #include "UI/Libraries/LUILayoutsLibrary.h"
@@ -96,6 +97,20 @@ TArray<FName> MUIContext::GetDocumentPanels() const
         }
     }
     return Ids;
+}
+
+FName MUIContext::FindFocusedPanel() const
+{
+    const ImGuiWindow* const Focused = ImGui::GetCurrentContext()->NavWindow;
+    if (Focused == nullptr)
+    {
+        return {};
+    }
+    const FUIPanel* const Found = Panels.GetPanels().FindByPredicate([Name = FStringView(Focused->RootWindow->Name)](const FUIPanel& Panel)
+    {
+        return Panel.bOpen && LUIDockTreesLibrary::GetWindowName(Panel.Desc) == Name;
+    });
+    return Found != nullptr ? Found->Desc.Id : FName();
 }
 
 FName MUIContext::GetFrontDocumentPanel() const
@@ -196,7 +211,9 @@ void MUIContext::DrawPanels()
     const ImGuiID DockSpaceId = GetDockSpaceId();
     BuildPendingLayout(DockSpaceId);
     PlacePanels(DockSpaceId);
+    ImGui::PushStyleColor(ImGuiCol_Border, ImGui::GetStyleColorVec4(ImGuiCol_Separator));
     ImGui::DockSpaceOverViewport(DockSpaceId, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+    ImGui::PopStyleColor();
     UpdateMiddle();
 
     // By index: a panel's drawing may register more panels
@@ -251,6 +268,7 @@ void MUIContext::BuildPendingLayout(uint32 DockSpaceId)
 
 void MUIContext::DrawPanel(const FUIPanel& Panel)
 {
+    ENGINE_TRACE_SCOPE_TEXT(Panel.Desc.Id.GetText());
     const FUIPanelDesc& Desc = Panel.Desc;
     const FName Id = Desc.Id;
     const FString Name = LUIDockTreesLibrary::GetWindowName(Desc);
@@ -291,8 +309,14 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y));
     }
+
+    // A tab behind another one is muted; ImGui takes the color of its name here
+    const FUIColors& Colors = GetStyle().Colors;
+    const bool bFrontTab = Last == nullptr || !Last->DockIsActive || Last->DockTabIsVisible;
+    ImGui::PushStyleColor(ImGuiCol_Text, LUIImGuiLibrary::ToVec4(bFrontTab ? Colors.Text : Colors.TextMuted));
     bool bOpen = true;
     const bool bVisible = ImGui::Begin(Name.GetCStr(), Desc.bDocument && !bFloats ? &bOpen : nullptr, Flags);
+    ImGui::PopStyleColor();
     if (Desc.bEdgeToEdge)
     {
         ImGui::PopStyleVar();
@@ -601,7 +625,9 @@ bool MUIContext::IsPanelShown(FName Id) const
         return false;
     }
     const ImGuiWindow* const Window = ImGui::FindWindowByName(LUIDockTreesLibrary::GetWindowName(Panel->Desc).GetCStr());
-    return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active && !Window->Collapsed);
+
+    // A window is only active once it drew in this frame, so before that the last frame counts
+    return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : (Window->Active || Window->WasActive) && !Window->Collapsed);
 }
 
 bool MUIContext::FindPanelArea(FName Id, FVector2& OutPosition, FVector2& OutSize) const

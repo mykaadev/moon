@@ -24,7 +24,7 @@ Worker threads read the files, so the game does not stop to wait. The main threa
 
 ## The worker threads
 
-<!-- stop {"id": "jobs", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "MJobSystem::MJobSystem(", "to": null, "mark": ["ThreadWorkerIndex = Index", "Wake.wait", "RunBatch(Batch)"], "checked": "884cc843ab56"} -->
+<!-- stop {"id": "jobs", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "MJobSystem::MJobSystem(", "to": null, "mark": ["ThreadWorkerIndex = Index", "Wake.wait", "RunBatch(*Queue, Batch)"], "checked": "4b3a37b41183"} -->
 
 Each worker thread sleeps until there is a job. Then it takes the oldest job and runs it.
 
@@ -80,7 +80,7 @@ The worker first tries the cooked file, which is faster to read. If there is non
 
 ## Back on the main thread
 
-<!-- stop {"id": "mesh-finish", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::FinishRead(", "to": null, "mark": ["Read->Error.IsEmpty()", "Entry.Data ="], "checked": "96bcca1d9c6f"} -->
+<!-- stop {"id": "mesh-finish", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::FinishRead(", "to": null, "mark": ["Read->Error.IsEmpty()", "Entry.Data ="], "checked": "20a869916431"} -->
 
 The main thread takes the result from the worker, and the mesh is ready to draw. If a new version cannot be read, the old one stays. The loader also notes a mesh without a cooked file, and the editor then makes that file.
 
@@ -88,9 +88,9 @@ The main thread takes the result from the worker, and the mesh is ready to draw.
 
 ## Files that change
 
-<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges(", "to": "NextChangedAssets.AddUnique(Entry->Id);", "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "450f901ede30"} -->
+<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges(", "to": "NextChangedAssets.AddUnique(Entry->Id);", "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "318bee4d708e"} -->
 
-When an asset file changes, or an entity file of a scene or prefab, its asset goes on a list. Each cache reads the list and loads the new file. The registry scans its folders again only when a file came or went, or when a file has another id or type than before.
+When an asset file changes, or an entity file of a scene or prefab, its asset goes on a list. Each cache reads the list and loads the new file. The registry scans its folders again only when a file or a row of a table came or went, or when a file has another id or type than before. Of a table, only the rows that changed go on the list.
 
 [`Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp)
 

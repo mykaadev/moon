@@ -36,7 +36,7 @@ The CPU gives the GPU a list of all meshes, and the GPU decides what to draw. It
 
 ## Many versions of small parts
 
-<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "21f90aafb632"} -->
+<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "a0ae3d7b1d79"} -->
 
 This work is done long before the frame. The engine cuts a mesh into clusters of up to 128 triangles that lie together. Here it takes about 16 clusters at a time and makes the whole group simpler. It does the same with the result, until one cluster is left or nothing gets simpler. The border of a group stays as it is, so a simple group still fits to a detailed one next to it. Loose leaves and blades of grass have no such border: they get fewer and larger, so a far tree stays full. For an imported model, the editor does this work and keeps the result in a file, so a game that you share does not do it again.
 
@@ -46,9 +46,9 @@ This work is done long before the frame. The engine cuts a mesh into clusters of
 
 ## Whole meshes first
 
-<!-- stop {"id": "sees-mesh", "file": "Engine/Source/Engine/Rendering/Shaders/Cull.slang", "from": "const bool bInView = IsInView(View, Constants.Shadows, Sphere);", "to": 33, "mark": ["IsInView(", "Constants.Pass == 1", "FindSeen(", "AddTasks("], "checked": "6109da56bedd"} -->
+<!-- stop {"id": "sees-mesh", "file": "Engine/Source/Engine/Rendering/Shaders/Cull.slang", "from": "const bool bInView = IsInView(View, Constants.Shadows, Sphere);", "to": 42, "mark": ["IsInView(", "Constants.Pass == 1", "FindSeen(", "AddOnlyCluster(", "AddTasks("], "checked": "9b34501733b0"} -->
 
-This shader goes through all placed meshes, one material at a time, and asks if the sphere around the mesh is in view. With `Constants.Pass`, it also asks what the camera saw last frame. A later stop shows why. A mesh that passes is not drawn yet: `AddTasks` puts its clusters on a list for the next shader. If that list is full, the mesh is drawn whole, so nothing is ever missing from the picture. The same shader also runs for each level of the shadow map, with the sun as the viewer.
+Meshes that stand close together are in groups of up to 64, and a shader before this one skips each group that cannot show. This shader then goes through the meshes of the groups that are left, and asks if the sphere around the mesh is in view. With `Constants.Pass`, it also asks what the camera saw last frame. A later stop shows why. A small or far mesh shows just one cluster, and `AddOnlyCluster` draws it at once. `AddTasks` puts the clusters of any other mesh on a list for the next shader. If that list is full, the mesh is drawn whole, so nothing is ever missing from the picture. The same shader also runs for each level of the shadow map, with the sun as the viewer.
 
 [`Engine/Source/Engine/Rendering/Shaders/Cull.slang`](../../Source/Engine/Rendering/Shaders/Cull.slang)
 
@@ -64,7 +64,7 @@ Each group knows how far it strays from the full mesh. A cluster shows when its 
 
 ## Three questions for each cluster
 
-<!-- stop {"id": "sees-cluster", "file": "Engine/Source/Engine/Rendering/Shaders/ClusterCull.slang", "from": "// Whether it is in view and faces the viewer is the same in both passes", "to": 33, "mark": ["ClusterOutside", "FacesAway(", "IsOccluded(", "bSeenBefore"], "checked": "1b7a0b5a4c9c"} -->
+<!-- stop {"id": "sees-cluster", "file": "Engine/Source/Engine/Rendering/Shaders/ClusterCull.slang", "from": "// Whether it is in view and faces the viewer is the same in both passes", "to": 33, "mark": ["ClusterOutside", "FacesAway(", "IsOccluded(", "bSeenBefore"], "checked": "f47f98c168bb"} -->
 
 A cluster is skipped when it is outside of the view, when all its triangles show their backs, or when something is in front of it. The first two need only the cluster and the camera. The third needs the depth of what is already drawn, and the next stop shows where that comes from. For a large mesh, a shader before this one asks about blocks of 64 clusters, and can drop a whole block with one question.
 
@@ -96,7 +96,7 @@ The CPU does not know how many clusters are left, and does not wait to find out.
 
 ## See what is skipped
 
-<!-- stop {"id": "sees-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ClusterCull(\"clustercull\"", "to": "AddMode(Registries, MoveTemp(ClusterCull));", "mark": ["\"clustercull\"", "ESceneViewMode::ClusterCull", "ClusterCullLabels"], "checked": "44c46c1f62ef"} -->
+<!-- stop {"id": "sees-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ClusterCull(\"clustercull\"", "to": "AddMode(Registries, MoveTemp(ClusterCull));", "mark": ["\"clustercull\"", "EViewColor::ClusterCull", "ClusterCullLabels"], "checked": "7ab2c44f117f"} -->
 
 This view mode draws the skipped clusters too. A cluster is green when it is drawn, blue when it is outside of the view, orange when it faces away, and red when something hides it. Type `show clustercull` in the command bar, then `show culling.freeze`, and move the camera. The culling stays where it was, and you see from the side what the camera left out.
 
@@ -106,11 +106,11 @@ This view mode draws the skipped clusters too. A cluster is green when it is dra
 
 ## Add a view mode
 
-<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "2ceae813daae"} -->
+<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "a94e7604458a"} -->
 
-A view mode is an `FRenderViewDesc`: a name, a label, and one of the outputs that the shaders have. Fill `Ramp` with colors, and `Labels` if the colors need names. Both only point at your arrays, so make those `static`. Then call `LRenderViewsLibrary::AddMode` in the `Register` function of your module. The mode is now in the Show menu and in the `show` command, with a legend made from the colors and labels.
+A view mode is an `FRenderViewDesc`: a name, a label, and a look, such as one of the debug colors that the shaders have. Fill the `Ramp` of the look with colors, and `Labels` if the colors need names. Both only point at your arrays, so make those `static`. Then call `LRenderViewsLibrary::AddMode` in the `Register` function of your module. The mode is now in the Show menu and in the `show` command, with a legend made from the colors and labels.
 
-For an output that no shader has yet, add a value to `ESceneViewMode`. In `DebugViews.slang`, add a constant with the same number, and its color to `DebugColor`. Then choose its pipeline in `LVulkanMeshPassLibrary::GetPipeline` and its tonemapping in `LVulkanPostProcessLibrary::GetTonemapMode`. Shipping builds have no view modes.
+For a color that no shader has yet, add a value to `EViewColor`. In `DebugViews.slang`, add a constant with the same number, and its color to `DebugColor`. The passes of the renderer need no change, because they read only the look. Shipping builds have no view modes.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp)
 

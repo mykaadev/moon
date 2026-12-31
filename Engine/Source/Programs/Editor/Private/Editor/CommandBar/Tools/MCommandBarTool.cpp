@@ -29,7 +29,6 @@ MCommandBarTool::MCommandBarTool(MEditor& InEditor)
     Bar->SetSettingRows(false);
     Bar->SetInPlace(true);
     Bar->SetKeyUsed(false);
-    Bar->SetCommands(&Editor.GetCommands());
 }
 
 MCommandBarTool::~MCommandBarTool()
@@ -37,7 +36,6 @@ MCommandBarTool::~MCommandBarTool()
     if (WCommandBarWidget* const Bar = Editor.GetApplication().GetCommandBar())
     {
         Bar->RemoveSource(Source);
-        Bar->SetCommands(nullptr);
         Bar->SetSettingRows(true);
         Bar->SetInPlace(false);
         Bar->SetKeyUsed(true);

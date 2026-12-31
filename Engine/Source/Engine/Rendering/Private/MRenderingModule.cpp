@@ -1,15 +1,15 @@
 #include "Core/Modules/Objects/MModule.h"
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
+#include "Rendering/Libraries/LDetailRulesLibrary.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/MaterialGraphs/Libraries/LMaterialCookLibrary.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
-#include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FRenderSettings.h"
 #include "World/Graphs/Libraries/LGraphKindsLibrary.h"
-#include "World/Registries/MComponentRegistry.h"
 
 // The renderer, GPU assets and scene drawing, with its views, overlays and settings
 class MRenderingModule final : public MModule
@@ -17,9 +17,10 @@ class MRenderingModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        SRenderAssetsSubsystem::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());
         Registries.AddRegistry<MRenderViewRegistry>();
         Registries.AddRegistry<MPostProcessRegistry>();
+        Registries.AddRegistry<MDetailRulesRegistry>();
+        LDetailRulesLibrary::RegisterRules(Registries.GetRegistry<MDetailRulesRegistry>());
         LRenderViewsLibrary::RegisterViews(Registries);
         FAssetTypeDesc Graph;
         Graph.Icon = EUIIcon::Palette;

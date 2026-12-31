@@ -101,6 +101,9 @@ public: // Functions
     /** The panels in the documents' area, the middle of the main window, in their order */
     [[nodiscard]] TArray<FName> GetDocumentPanels() const;
 
+    /** The panel that has the keyboard; none for another window, such as a menu */
+    [[nodiscard]] FName FindFocusedPanel() const;
+
     /** The panel in front of the documents' area; none when it is empty */
     [[nodiscard]] FName GetFrontDocumentPanel() const;
 
@@ -146,8 +149,11 @@ public: // Functions
     /** Shows a short corner message for a few seconds */
     void Notify(EUINotify Type, FStringView Text, FUINotifyAction Action = FUINotifyAction());
 
-    /** Starts the UI's frame, before anything builds its windows */
-    void BeginFrame();
+    /** Starts the UI's frame, DeltaTime seconds after the last one, before anything builds its windows */
+    void BeginFrame(float DeltaTime);
+
+    /** The seconds that all frames took together, by the clock of the program */
+    [[nodiscard]] double GetTime() const;
 
     /** Draws panels, dialogs and notifications on top and ends the frame */
     [[nodiscard]] struct ImDrawData* EndFrame();

@@ -8,10 +8,10 @@ Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
 Local.Location = [-7500.0, -8500.0, 350.0]
 
 [Components.TerrainModifier]
-Area = { Type = "Box", Size = [2600.0, 2600.0] }
+Area = { Type = "TerrainBoxArea", Size = [2600.0, 2600.0] }
 Actions = [
-    { Type = "Flatten" },
-    { Type = "Paint", Surface = 3, Ragged = 80.0 },
+    { Type = "TerrainFlattenAction" },
+    { Type = "TerrainPaintAction", Surface = 3, Ragged = 80.0 },
 ]
 Falloff = 600.0
 Order = 4

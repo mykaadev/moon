@@ -6,6 +6,7 @@
 #include "Assets/Libraries/LAssetFileLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
+#include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"

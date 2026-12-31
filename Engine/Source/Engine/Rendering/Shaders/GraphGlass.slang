@@ -21,6 +21,7 @@ public FGraphGlass FindGlass(FVertexOutput Input, bool bFrontFace)
     FGraphGlass Glass;
     Glass.Place = GetPoint(Input);
     Glass.Change = GetChange(Input);
+    KeepBehindWater(Input.Position);
     Glass.bFrontFace = bFrontFace;
     Glass.Point = GetGraphPoint(Glass.Place, Glass.Change, bFrontFace);
     Glass.Numbers = GetNumbers(Draw.Materials, Draw.Sections[Glass.Place.Section]);

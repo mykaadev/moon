@@ -10,22 +10,25 @@
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 TResult<void> LStaticMeshesLibrary::Fill(AStaticMeshAsset& Mesh, const FMeshData& Data, TArrayView<const uint32> ImageTextures,
-    const FFindAssetTexture& FindAssetTexture, FStringView Name)
+    const FFindAssetTexture& FindAssetTexture, FStringView Name, uint64 Shape)
 {
-    const TArray<FGpuMaterial> Materials = AddSections(Data, ImageTextures, FindAssetTexture, Mesh);
-
-    const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num()
-        ? TArrayView<const FMeshTangent>(Data.Tangents)
-        : TArrayView<const FMeshTangent>();
-    TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials, &Data);
+    const TArray<FMeshClusterBlock> Blocks = LMeshDetailLibrary::GetClusterBlocks(Data);
+    const TArray<FGpuMaterial> Materials = AddSections(Data, Blocks, ImageTextures, FindAssetTexture, Mesh);
+    const TResult<TSharedPtr<const FMeshRange>> Range = Mesh.Store->AllocateMesh(Data, Blocks, Shape);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
     }
-    Mesh.Range = MakeUnique<FMeshRange>(Range.GetValue());
+    Mesh.Range = Range.GetValue();
+    const TResult<FMaterialRange> Placed = Mesh.Store->AllocateMaterials(Materials);
+    if (Placed.IsError())
+    {
+        return MakeError("Cannot place the materials of the mesh '{}' in GPU memory: {}", Name, Placed.GetError().Message);
+    }
+    Mesh.Materials = MakeUnique<FMaterialRange>(Placed.GetValue());
     for (AStaticMeshAsset::FSection& Section : Mesh.Sections)
     {
-        Section.Material += Mesh.Range->FirstMaterial;
+        Section.Material += Mesh.Materials->FirstMaterial;
     }
     Mesh.CornerCount = Data.Vertices.Num();
     Mesh.BoneCount = Data.Weights.IsEmpty() ? 0 : Data.Bones.Num();
@@ -68,9 +71,9 @@ TResult<TSharedPtr<const AStaticMeshAsset>> LStaticMeshesLibrary::MakePosed(
         }
     }
     const int32 CornerCount = CornerLevel > 0 ? Rest->CornerLevels[CornerLevel].CornerCount : Rest->CornerCount;
-    TResult<FMeshRange> Range = Rest->Store->AllocatePosedMesh(*Rest->Range, CornerCount);
+    const TResult<TSharedPtr<const FMeshRange>> Range = Rest->Store->AllocatePosedMesh(*Rest->Range, CornerCount);
     ENGINE_RETURN_IF_ERROR(Range);
-    Mesh->Range = MakeUnique<FMeshRange>(Range.GetValue());
+    Mesh->Range = Range.GetValue();
     Mesh->Rest = Rest;
     Mesh->bPosedLevels = bLevels;
     Mesh->CornerLevel = CornerLevel;
@@ -83,8 +86,8 @@ TResult<TSharedPtr<const AStaticMeshAsset>> LStaticMeshesLibrary::MakePosed(
     return TSharedPtr<const AStaticMeshAsset>(MoveTemp(Mesh));
 }
 
-TArray<FGpuMaterial> LStaticMeshesLibrary::AddSections(const FMeshData& Data, TArrayView<const uint32> ImageTextures,
-    const FFindAssetTexture& FindAssetTexture, AStaticMeshAsset& Mesh)
+TArray<FGpuMaterial> LStaticMeshesLibrary::AddSections(const FMeshData& Data, TArrayView<const FMeshClusterBlock> Blocks,
+    TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, AStaticMeshAsset& Mesh)
 {
     // The clusters of a section lie side by side, and so do their groups and blocks
     TArray<AStaticMeshAsset::FSection> Cut;
@@ -111,7 +114,6 @@ TArray<FGpuMaterial> LStaticMeshesLibrary::AddSections(const FMeshData& Data, TA
         Section.FirstGroup = Index;
         ++Section.GroupCount;
     }
-    const TArray<FMeshClusterBlock> Blocks = LMeshDetailLibrary::GetClusterBlocks(Data);
     for (int32 Index = 0; Index < Blocks.Num(); ++Index)
     {
         const FMeshClusterBlock& Block = Blocks[Index];

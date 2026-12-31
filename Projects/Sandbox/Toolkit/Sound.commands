@@ -1,0 +1,25 @@
+# The pictures of the guide Engine/Docs/Toolkit/Sound.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -NoSound -RunFile=Toolkit/Sound.commands
+scene.open --scene=Scenes/Audio/Rooms
+script.wait --seconds=2
+play.start
+script.wait --seconds=2
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Sound-Rooms.png --panel=window --area=8,90,1422,658
+show sounds
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Sound-Lines.png --panel=window --area=8,90,1422,658
+show none
+play.stop
+script.wait --seconds=1
+entity.select Radio
+script.mouse --panel=Scene.Details --at=330,330 --wheel=-20
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Sound-Details.png --panel=window
+scene.open --scene=Scenes/Lights/Street2D
+script.wait --seconds=2
+play.start
+show sounds
+script.wait --seconds=2
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Sound-Flat.png --panel=window --area=8,90,1422,658
+show none
+play.stop

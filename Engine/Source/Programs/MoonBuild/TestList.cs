@@ -155,7 +155,9 @@ static partial class TestList
 
     static void AddEngineTests(SourceTree Tree, List<Test> Tests)
     {
-        foreach (Unit Each in Tree.Units.Where(Each => Each.Kind == UnitKind.Program && Directory.Exists($"{Each.Directory}/Private")))
+        // The Insights viewer needs the profiler, which a Shipping build has not
+        bool bShipping = Tree.Configuration == Configuration.Shipping;
+        foreach (Unit Each in Tree.Units.Where(Each => Each.Kind == UnitKind.Program && Directory.Exists($"{Each.Directory}/Private") && !(bShipping && Each.Name == "Insights")))
         {
             Tests.Add(new Test($"{Each.Name}.Smoke", NinjaFile.GetProgram(Each), ["-ExitAfterFrames=10", "-NoSettings"], "dummy"));
         }

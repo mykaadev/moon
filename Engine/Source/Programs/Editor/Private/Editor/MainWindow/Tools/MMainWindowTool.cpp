@@ -117,7 +117,7 @@ TArray<FMenuItem> MMainWindowTool::BuildPlayOptions()
     Items.Add(LMenusLibrary::Command(Editor, "play.keep"));
     Items.Add(LMenusLibrary::Separator());
     Items.Add(LMenusLibrary::SubmenuBegin("Game Speed"));
-    const float Current = Editor.GetTimeScale();
+    const float Current = Editor.GetPlay().GetTimeScale();
     for (const FStringView Scale : {"0.1", "0.25", "0.5", "1", "2"})
     {
         const TOptional<double> Parsed = FString(Scale).ToDouble();
@@ -183,7 +183,7 @@ TResult<FString> MMainWindowTool::RunMenuItem(const FMenuItem& Item)
 FPlayControlsView MMainWindowTool::GetPlayControls()
 {
     const bool bPlaying = Editor.IsPlaying();
-    const bool bPaused = Editor.IsPaused();
+    const bool bPaused = Editor.GetPlay().IsPaused();
     const FStringView PlayTip = "Play the game in the viewport, in a world of its own (Alt P)\nStop offers to keep the values you change by hand";
     const FStringView PauseOnTip = "Pause the game\nStop offers to keep the values you change by hand";
     const FStringView PauseOffTip = "Let the game run again\nStop offers to keep the values you change by hand";
@@ -194,7 +194,7 @@ FPlayControlsView MMainWindowTool::GetPlayControls()
     View.PlayTooltip = FString(bPlaying ? (bPaused ? PauseOffTip : PauseOnTip) : PlayTip);
     View.bCanStep = Editor.GetCommands().CanRun("play.step");
     View.bCanStop = Editor.GetCommands().CanRun("play.stop");
-    View.bEjected = Editor.IsEjected();
+    View.bEjected = Editor.GetPlay().IsEjected();
     View.bPlaying = bPlaying;
     return View;
 }
@@ -413,7 +413,7 @@ FStatusBarView MMainWindowTool::GetStatusBar()
     }
     else if (Editor.IsPlaying())
     {
-        View.State = Editor.IsPaused() ? "Paused" : "Playing";
+        View.State = Editor.GetPlay().IsPaused() ? "Paused" : "Playing";
         View.StateTone = EUITone::Warning;
     }
     else if (Build != nullptr && Build->GetState() == EBuildState::Failed)
@@ -477,7 +477,7 @@ FBuildFailedView MMainWindowTool::GetBuildFailed()
     const bool bShare = Task != nullptr && Task->GetTarget() == EBuildTarget::Share;
     FBuildFailedView View;
     View.Title = bShare ? "The game is not ready to share" : "The game does not compile";
-    View.Summary = FString::Format("{} in {} ({}).{}", FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(),
+    View.Summary = FString::Format("{} in {} ({}).{}", FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectTitle(),
         Task != nullptr ? FStringView(Task->GetConfiguration()) : FStringView(),
         bShare ? "" : " Play in the editor still runs the game this editor was built with.");
     for (int32 Index = 0; Index < Errors.Num() && Index < 6; ++Index)
@@ -491,7 +491,7 @@ FAboutView MMainWindowTool::GetAbout()
 {
     FAboutView View;
     View.Version = FString::Format("Version {} \xC2\xB7 {}", ENGINE_VERSION_TEXT, GetBuildText());
-    View.Project = FString(Editor.GetProjectName());
+    View.Project = FString(Editor.GetProjectTitle());
     View.EngineFolder = FString(ENGINE_DIRECTORY);
     return View;
 }
@@ -526,13 +526,11 @@ TArray<FMenuItem> MMainWindowTool::BuildFileMenu()
 TArray<FMenuItem> MMainWindowTool::BuildEditMenu()
 {
     TArray<FMenuItem> Items;
-    const MTransactions& Transactions = Editor.GetTransactions();
+    const MHistory& History = Editor.GetHistory();
     Items.Add(LMenusLibrary::Command(Editor, "edit.undo", {},
-        Transactions.CanUndo() ? FString::Format("Undo {}", Transactions.GetInfo(Transactions.GetDoneCount() - 1).Title)
-                               : FString("Undo")));
+        History.CanUndo() ? FString::Format("Undo {}", History.GetInfo(History.GetDoneCount() - 1).Title) : FString("Undo")));
     Items.Add(LMenusLibrary::Command(Editor, "edit.redo", {},
-        Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title)
-                               : FString("Redo")));
+        History.CanRedo() ? FString::Format("Redo {}", History.GetInfo(History.GetDoneCount()).Title) : FString("Redo")));
     Items.Add(LMenusLibrary::Command(Editor, "edit.history"));
     Items.Add(LMenusLibrary::Separator());
     const bool bSelected = Editor.GetSelection().IsValid();
@@ -567,7 +565,7 @@ TArray<FMenuItem> MMainWindowTool::BuildEntityMenu()
 
     // An instance edits its prefab and can be unpacked
     LMenusLibrary::AddEditPrefab(Items, Editor, Entity);
-    Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), Entity)));
+    Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor, Entity)));
     Items.Add(LMenusLibrary::ForSelection(LMenusLibrary::Command(Editor, "view.focus"), bSelected));
     Items.Add(LMenusLibrary::Separator());
     LSelectionCommandsLibrary::AddEntityItems(Items, Editor);

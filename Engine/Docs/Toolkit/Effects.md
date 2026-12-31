@@ -48,7 +48,7 @@ The scale of the entity makes the effect larger or smaller.
 
 | When | Do this |
 | --- | --- |
-| A foot comes down, or a sword hits | Add the notify **Effect** to the sequence in its [animation set](AnimationSets.md) |
+| A foot comes down, or a sword hits | Add the notify **Play Effect** to the sequence in its [animation set](AnimationSets.md) |
 | Something happens in a quest or a cutscene | Add the step **Play Effect** to the [flow](Flows.md) |
 | Your code decides | See [Effects for programmers](../Technical/Effects.md#play-an-effect-in-code) |
 
@@ -214,7 +214,7 @@ The bar shows the color from when a particle appears, on the left, until it goes
 
 ## Use it in a 2D scene
 
-The same effects work in 2D. Give the **Effect** a **Draw Order** between those of the sprites that it should lie between.
+The same effects work in 2D. Click an empty place in the viewport and turn on **2D Scene** in the World Settings. Then give the **Effect** a **Draw Order** between those of the sprites that it should lie between.
 
 ![A 2D scene: a fire between two characters, one behind its smoke and one in front of it](Images/Effects-Flat.png)
 

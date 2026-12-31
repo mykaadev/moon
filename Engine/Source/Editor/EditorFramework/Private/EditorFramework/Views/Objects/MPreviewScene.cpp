@@ -7,14 +7,12 @@
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Objects/MRenderer.h"
-#include "Rendering/Objects/MWorldRenderer.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Widgets/WUICanvasWidget.h"
 #include "World/Clips/Components/CPoseComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
-#include "World/Components/CTransformComponent.h"
 #include "World/Debug/Libraries/LDebugLinesLibrary.h"
 #include "World/Objects/MWorld.h"
 
@@ -35,6 +33,7 @@ static constexpr float BoneWidth = 2.0f;
 MPreviewScene::MPreviewScene(MApplication& InApplication)
     : Application(InApplication)
     , World(MWorld::Create())
+    , Painter(InApplication)
 {
     FEditorViewPose First;
     First.View = EEditorView::Perspective;
@@ -63,17 +62,8 @@ void MPreviewScene::ShowMesh(FAssetId Mesh, FAssetId Material)
     }
     Shown = Mesh;
     Dress = Material;
-    World = MWorld::Create();
-    const FEntity Entity = World->CreateEntity("Model");
-    Entity.AddComponent<CTransformComponent>();
-    CStaticMeshComponent& Model = Entity.AddComponent<CStaticMeshComponent>();
-    Model.Mesh = Mesh;
-    Model.Material = Material;
-    if (Pose.IsValid())
-    {
-        Entity.AddComponent<CPoseComponent>().Pose = Pose;
-    }
-    World->RefreshTransforms();
+    World = MWorldPainter::MakeWorld(Mesh, Material);
+    PutPose();
 }
 
 void MPreviewScene::SetPose(const TSharedPtr<const FMeshPose>& InPose)
@@ -83,6 +73,11 @@ void MPreviewScene::SetPose(const TSharedPtr<const FMeshPose>& InPose)
         return;
     }
     Pose = InPose;
+    PutPose();
+}
+
+void MPreviewScene::PutPose()
+{
     TArray<FEntity> Models;
     World->Each<CStaticMeshComponent>([&Models](FEntity Entity, const CStaticMeshComponent&) { Models.Add(Entity); });
     for (const FEntity Entity : Models)
@@ -208,15 +203,11 @@ TArray<FDebugShape> MPreviewScene::MakeBones() const
 void MPreviewScene::Render(MRenderer& Renderer)
 {
     const FVector2 Size = FVector2(LMathLibrary::Floor(PictureSize.X), LMathLibrary::Floor(PictureSize.Y));
-    if (!bDrawn || Size.X < 1.0f || Size.Y < 1.0f || !Renderer.FitRenderTarget(Picture, Size))
+    if (!bDrawn || Size.X < 1.0f || Size.Y < 1.0f)
     {
         return;
     }
     bDrawn = false;
-    if (!WorldRenderer.IsValid())
-    {
-        WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetSubsystem<SRenderAssetsSubsystem>(), Application.GetSubsystem<MAssetLoader>(), Renderer);
-    }
     const FRenderViewDesc& Mode = MRenderViewRegistry::Lit;
     FRenderFrame Frame = LEditorViewsLibrary::MakeFrame(*World, View, Size, Mode);
     FRenderGrid Grid;
@@ -230,10 +221,5 @@ void MPreviewScene::Render(MRenderer& Renderer)
     {
         Frame.DebugShapes = MakeBones();
     }
-    Renderer.SetRenderTarget(Picture.Get());
-    Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Output, BackgroundColor));
-    Renderer.SetCamera(FCameraView());
-    WorldRenderer->DrawMeshes(*World, Frame);
-    WorldRenderer->DrawDebug(Frame);
-    Renderer.SetRenderTarget(nullptr);
+    (void)Painter.Draw(Renderer, Picture, Size, *World, Frame, LRenderViewsLibrary::GetBackground(Mode.Look, BackgroundColor));
 }

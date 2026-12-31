@@ -4,7 +4,7 @@
 #include "Authoring/Assets/Libraries/LAssetValuesLibrary.h"
 #include "Authoring/Commands/Libraries/LAuthoringCommandsLibrary.h"
 #include "Authoring/Commands/Libraries/LPropertyCommandsLibrary.h"
-#include "Authoring/Transactions/Objects/MTransactions.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"
 
 void LAssetValueCommandsLibrary::Register(MCommandRegistry& Commands, const FAuthoringCommandContext& Context)
@@ -25,9 +25,10 @@ void LAssetValueCommandsLibrary::Register(MCommandRegistry& Commands, const FAut
     const auto RegisterChange = [&Commands, &Context](FCommandDesc Desc, auto Function)
     {
         Desc.Category = "Asset";
+        Desc.ChangesInput = "asset";
         LAuthoringCommandsLibrary::RegisterEdit(Commands, MoveTemp(Desc), Context, [&Commands, Context, Function](const FCommandArguments& Arguments)
         {
-            return Function(Arguments, Context, MTransactions::FromCommands(Commands));
+            return Function(Arguments, Context, MHistory::FromCommands(Commands));
         });
     };
 
@@ -59,7 +60,7 @@ TResult<FCommandResult> LAssetValueCommandsLibrary::Show(const FCommandArguments
 }
 
 TResult<FCommandResult> LAssetValueCommandsLibrary::Set(
-    const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, MTransactions& Transactions)
+    const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, MHistory& History)
 {
     const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Arguments.GetArgument("asset"));
     ENGINE_RETURN_IF_ERROR(Entry);
@@ -67,7 +68,7 @@ TResult<FCommandResult> LAssetValueCommandsLibrary::Set(
     const FString& Path = Arguments.GetArgument("path");
     FString Old;
     FString New;
-    ENGINE_RETURN_IF_ERROR(LAssetValuesLibrary::Change(Transactions, *Context.Assets, *Context.Types, FString::Format("Set {} of {}", Path, Name),
+    ENGINE_RETURN_IF_ERROR(LAssetValuesLibrary::Change(History, *Context.Assets, *Context.Types, FString::Format("Set {} of {}", Path, Name),
         Entry->Id, [&Arguments, &Context, &Path, &Old, &New](const MStructObject& Values) -> TResult<void>
     {
         const TResult<FPropertyTarget> Target = FindEditable(Values, Path);
@@ -83,7 +84,7 @@ TResult<FCommandResult> LAssetValueCommandsLibrary::Set(
 }
 
 TResult<FCommandResult> LAssetValueCommandsLibrary::Add(
-    const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, MTransactions& Transactions)
+    const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, MHistory& History)
 {
     const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Arguments.GetArgument("asset"));
     ENGINE_RETURN_IF_ERROR(Entry);
@@ -96,7 +97,7 @@ TResult<FCommandResult> LAssetValueCommandsLibrary::Add(
         return MakeError("--at must be a whole number, such as 0 for the start of the list.");
     }
     FString Element;
-    ENGINE_RETURN_IF_ERROR(LAssetValuesLibrary::Change(Transactions, *Context.Assets, *Context.Types, FString::Format("Add to {} of {}", Path, Name),
+    ENGINE_RETURN_IF_ERROR(LAssetValuesLibrary::Change(History, *Context.Assets, *Context.Types, FString::Format("Add to {} of {}", Path, Name),
         Entry->Id, [&Arguments, &Context, &Path, &At, &Element](const MStructObject& Values) -> TResult<void>
     {
         const TResult<FPropertyTarget> Target = FindEditable(Values, Path);
@@ -131,13 +132,13 @@ TResult<FCommandResult> LAssetValueCommandsLibrary::Add(
 }
 
 TResult<FCommandResult> LAssetValueCommandsLibrary::Remove(
-    const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, MTransactions& Transactions)
+    const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, MHistory& History)
 {
     const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Arguments.GetArgument("asset"));
     ENGINE_RETURN_IF_ERROR(Entry);
     const FString Name = MAssetRegistry::GetDisplayName(*Entry);
     const FString& Path = Arguments.GetArgument("path");
-    ENGINE_RETURN_IF_ERROR(LAssetValuesLibrary::Change(Transactions, *Context.Assets, *Context.Types, FString::Format("Remove {} of {}", Path, Name),
+    ENGINE_RETURN_IF_ERROR(LAssetValuesLibrary::Change(History, *Context.Assets, *Context.Types, FString::Format("Remove {} of {}", Path, Name),
         Entry->Id, [&Path](const MStructObject& Values) -> TResult<void>
     {
         const int32 Bracket = Path.View().FindLastChar('[');

@@ -9,20 +9,6 @@
 // Builds a world's render frame: the plain data that rendering reads instead of the world
 class LRenderFramesLibrary final
 {
-public: // Types
-    /** The sun and sky lights a world holds */
-    struct FFoundLights final
-    {
-        /** True when the world has an active sun, sky light or sky */
-        bool bAny = false;
-
-        /** The suns that shine */
-        int32 SunCount = 0;
-
-        /** The active sky lights */
-        int32 SkyCount = 0;
-    };
-
 public: // Functions
     LRenderFramesLibrary() = delete;
 
@@ -34,16 +20,14 @@ public: // Functions
     static void AddPostProcesses(
         class MWorld& World, FEntity Camera, const class MPostProcessRegistry& PostProcesses, FSceneView& View);
 
-    /** Adds the debug shapes of World's subsystems and Debug to Frame, placed at Alpha */
-    static void AddDebugShapes(const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, struct FRenderFrame& Frame);
+    /** Adds to Frame all that Debug shows over World, such as shapes and the reach of lights, placed at Alpha; nothing without Debug */
+    static void AddDebugViews(const class SDebugDrawSubsystem* Debug, class MWorld& World, float Alpha, FRenderFrame& Frame);
 
-    /** True when the effects of World lie among its 2D sprites in View: there is no mesh, and no perspective */
-    [[nodiscard]] static bool HasFlatEffects(class MWorld& World, const FSceneView& View);
+    /** Finds the fog of Frame's 2D scene, and says how thick it is before each sprite, grid of tiles and effect. Does nothing without fog */
+    static void AddFlatFog(struct FRenderFrame& Frame);
 
-    /** The same for the view of World's own camera */
-    [[nodiscard]] static bool IsFlat(class MWorld& World);
-
-    /** Lights View with World's brightest sun and sky light; returns the lights found */
+    /** Lights View with World's brightest sun and sky light, and gives it the scene values and what the systems of World add, such as the wind;
+     * returns the lights found */
     static FFoundLights AddLights(class MWorld& World, FSceneView& View);
 
     /** Adds World's active point and spot lights to OutLights, placed at Alpha */

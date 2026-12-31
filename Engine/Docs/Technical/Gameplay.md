@@ -1,6 +1,6 @@
 # Gameplay Parts
 
-The engine has ready-made parts for 3D games. Each part is a behavior: you add it to an entity, change its values in **Details**, and select **Play**. You do not write code. When you want more, your code calls the functions of the part.
+The engine has ready-made parts for 3D and 2D games. Each part is a behavior: you add it to an entity, change its values in **Details**, and select **Play**. You do not write code. When you want more, your code calls the functions of the part.
 
 ## Start from a game that works
 
@@ -64,6 +64,8 @@ If your game has C++ code and the folder is not there, add `"Blockout"` to the `
 
 A character walks, runs, jumps and falls. It slides along walls, walks up steps and slopes, rides on lifts and pushes crates.
 
+![A 2D character runs down a ramp, with a stair behind it and crates ahead](Images/Reference-Character2D.jpg)
+
 ### Make a character
 
 1. Make an entity where the feet of the character must be.
@@ -71,6 +73,18 @@ A character walks, runs, jumps and falls. It slides along walls, walks up steps 
 3. Add a **Body 3D**. Set **Type** to `Kinematic` and **Gravity Scale** to `2`.
 4. Add a **Character**.
 5. For its picture, make a child entity with a **Static Mesh**.
+
+### Make a 2D character
+
+1. Turn on **2D Scene** in the **World Settings**, and set **Plane**: `Side` for a platform game, `TopDown` for a game that you see from above.
+2. Make an entity with a **Sprite**, where the feet of the character must be.
+3. Add a **Collider 2D**. From the side, set **Shape** to `Capsule`, **Radius** to `30`, **Height** to `180` and **Offset** to `(0, 90)`. From above, use a `Circle`.
+4. Add a **Body 2D**, and set **Type** to `Kinematic`.
+5. Add a **Character**. From above, set **Turn Rate** to `0` if it has a picture for each direction.
+
+From the side, it walks left and right, jumps and falls. From above, it walks in all directions, and does not jump.
+
+Its picture turns to where it goes. An [Animator](Animation.md) plays the pictures of that direction, and a sprite without one is mirrored. The scenes `Physics2D/Platforms` and `Physics2D/Courtyard` of the project Sandbox have both types.
 
 ### Control it from code
 
@@ -90,6 +104,7 @@ Guard.Jump();
 | `Move(Direction)` | Goes in a direction until the next call. A direction of length 1 is the full speed, and zero stops |
 | `SetRunning(bRunning)` | Runs, or walks |
 | `Jump()` | Jumps, also when it lands a moment later |
+| `DropDown()` | Falls through the platform that it stands on, when the collider of that has **One Way** on |
 | `Launch(Velocity)` | Throws it, such as from a spring |
 | `Teleport(Location)` | Puts its feet at a place at once, and stops it |
 | `IsOnGround()`, `GetGround()` | Tell you if it stands, and on which entity |
@@ -116,25 +131,26 @@ void BFootstepsBehavior::PlayLanding(float FallSpeed)
 | `WalkSpeed`, `RunSpeed` | `350`, `650` | The speeds, in centimeters per second |
 | `Acceleration` | `4000` | How quickly it changes its speed on the ground |
 | `AirAcceleration` | `1200` | How quickly it changes its speed in the air. `0` gives no control there |
-| `TurnRate` | `720` | How fast it turns to where it goes, in degrees per second |
+| `TurnRate` | `720` | How fast it turns to where it goes, in degrees per second. `0` never turns. From the side, only its picture turns, at once |
 | `JumpHeight` | `130` | The height of a jump, in centimeters, at any gravity |
 | `JumpForgiveness` | `0.1` | A jump this many seconds after a ledge, or before landing, still counts |
 | `StepHeight` | `40` | The tallest step that it walks up, in centimeters |
 | `MaxSlope` | `46` | The steepest slope that it stands on, in degrees |
 | `PushForce` | `100000` | How hard it pushes. The default moves a crate of up to about 150 kg |
 
-The size of the character is the capsule of its **Collider 3D**. **Gravity Scale** of its **Body 3D** tells how fast it falls: a larger number gives a shorter jump of the same height.
+The size of the character is the capsule of its collider. **Gravity Scale** of its body tells how fast it falls: a larger number gives a shorter jump of the same height.
 
 ### Limits
 
 - Without a capsule and a kinematic body, the character gives one warning and stays still.
 - A door or a lift that moves into it pushes it aside. When there is no space, the two overlap and nothing hurts the character. Damage is for your game.
 - It does not climb or hang from a ledge.
+- In 2D, it jumps up through a platform only when the collider of the platform has **One Way** on. It drops down through that platform when the player holds down and jumps, or when your code calls `DropDown()`.
 - It does not choose an animation. An [animation graph](../Toolkit/AnimatedModels.md#decide-what-plays) does that, and can follow `Character.Velocity` and `Character.bOnGround`.
 
 ## Player Control
 
-A player control lets the player drive the **Character** on the same entity. Forward is where the camera looks.
+A player control lets the player drive the **Character** on the same entity. Forward is where the camera looks. In a 2D scene, it is up in the picture.
 
 ### Let the player control a character
 
@@ -145,7 +161,7 @@ A player control lets the player drive the **Character** on the same entity. For
 | --- | --- | --- |
 | `Move` | `Axis2D` | Walks |
 | `Run` | `Bool` | Runs while the player holds it. You can leave it out |
-| `Jump` | `Bool` | Jumps. Use the trigger `Pressed`. You can leave it out |
+| `Jump` | `Bool` | Jumps. In a 2D scene from the side, it drops through a one-way platform while `Move` points down. Use the trigger `Pressed`. You can leave it out |
 | `Look` | `Delta2D` | Turns the [follow camera](#follow-camera), in degrees |
 
 The player control turns the context on and off, so your code does not do it.
@@ -187,6 +203,8 @@ A follow camera stays behind the player, as in a third-person game. The player t
 
 It finds the player by itself. To follow another entity, set **Target**.
 
+In a 2D scene, use an `Orthographic` camera. It then goes along with the player on the plane, and does not turn. **Height** is the point above the feet that stays in the middle of the picture. From above, the middle is the player itself.
+
 The player turns the camera with the action `Look` in the context `Play`. The camera holds the mouse while a [Player Control](#player-control) is on.
 
 ### Properties
@@ -194,7 +212,7 @@ The player turns the camera with the action `Look` in the context `Play`. The ca
 | Property | Default | Meaning |
 | --- | --- | --- |
 | `Target` | empty | The entity that it follows. Empty follows the player |
-| `Distance` | `450` | How far behind it stays, in centimeters |
+| `Distance` | `450` | How far behind it stays, in centimeters. In a 2D scene, a target that jumps farther than this at once takes the camera along at once |
 | `Height` | `150` | The point that it turns around, in centimeters above the feet of the target. Keep this point inside the collider of the target |
 | `PitchRange` | `-75` to `60` | The lowest and the highest angle that it looks at, in degrees |
 | `FollowRate` | `18` | How fast it catches up with the target. A larger number is stiffer. `0` does not lag |
@@ -241,8 +259,8 @@ A mover moves an entity between two places, such as a lift, a platform or a slid
 
 ### Make a lift
 
-1. Make an entity with a **Static Mesh** and a **Collider 3D** of the same size.
-2. Add a **Body 3D** and set **Type** to `Kinematic`. The lift then carries and pushes what it meets.
+1. Make an entity with a **Static Mesh** and a **Collider 3D** of the same size. In a 2D scene, use a **Sprite** and a **Collider 2D**.
+2. Add a **Body 3D**, or a **Body 2D** in a 2D scene, and set **Type** to `Kinematic`. The lift then carries and pushes what it meets.
 3. Add a **Mover** and set **End Offset** to the distance that it travels.
 
 When a lift has child entities with their own colliders, give each child a kinematic **Body 3D** too.

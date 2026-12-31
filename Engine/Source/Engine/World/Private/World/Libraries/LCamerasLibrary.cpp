@@ -3,15 +3,20 @@
 #include "World/Components/CCameraComponent.h"
 #include "World/Objects/MWorld.h"
 
-FDetailView LCamerasLibrary::GetDetailView(FEntity Camera, float Pixels, float Height)
+FWorldView LCamerasLibrary::GetView(FEntity Camera)
 {
     const CCameraComponent& Lens = Camera.GetComponent<CCameraComponent>();
-    const float Rows = LMathLibrary::Max(Height, 1.0f);
+    const FTransform Place = Camera.ComputeWorldTransform();
+    FWorldView View;
+    View.Eye = Place.Location;
+    View.Forward = Place.Rotation.RotateVector(FVector::Forward());
     if (Lens.Projection == ECameraProjection::Orthographic)
     {
-        return FDetailView::Orthographic(Lens.ViewSize / Rows, Pixels);
+        View.HalfHeight = LMathLibrary::Max(Lens.ViewSize, 1.0f) * 0.5f;
     }
-    const float Half = LMathLibrary::DegreesToRadians(LMathLibrary::Clamp(Lens.FieldOfView, 1.0f, 170.0f)) * 0.5f;
-    return FDetailView::Perspective(
-        Camera.ComputeWorldTransform().Location, 2.0f * LMathLibrary::Tan(Half) / Rows, Pixels);
+    else
+    {
+        View.HalfHeightAway = LMathLibrary::Tan(LMathLibrary::DegreesToRadians(LMathLibrary::Clamp(Lens.FieldOfView, 1.0f, 170.0f)) * 0.5f);
+    }
+    return View;
 }

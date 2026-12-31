@@ -42,9 +42,9 @@ RegisterEdit marks both commands as undoable, and lets them run only while the s
 
 ## Every command is typed too
 
-<!-- stop {"id": "command-console", "file": "Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp", "from": "void MConsole::RunShared(", "to": null, "mark": ["Shared->RunLine(", "EChangeSource::Console", "Follow(*Result);"], "checked": "18ffb6341e07"} -->
+<!-- stop {"id": "command-console", "file": "Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp", "from": "TResult<FCommandResult> MConsole::Run(", "to": null, "mark": ["Settings.FindSetting(Name)", "Commands.RunLine(", "EChangeSource::Console"], "checked": "f449e3e6cbb6"} -->
 
-The console knows the list of commands too. A line that is no setting and no command of its own goes to the list, which reads the inputs and runs the command. So a new command can be typed at once, in the editor and in a game that you develop. `help` lists it with the rest.
+The console has no commands of its own. A line that is no setting goes to the same list, which reads the inputs and runs the command. So a new command can be typed at once, in the editor and in a game that you develop. `help` is in the list too, and lists the others.
 
 The answer comes back as text. An error prints as an error, which also fails the line when it comes from a command file.
 
@@ -86,7 +86,7 @@ An id that no command has gives a gray entry that says so. The menu still opens 
 
 [`Engine/Source/Editor/EditorFramework/Private/EditorFramework/Menus/Libraries/LMenusLibrary.cpp`](../../Source/Editor/EditorFramework/Private/EditorFramework/Menus/Libraries/LMenusLibrary.cpp)
 
-## [MCommandRegistry::Run](12-PlayInTheEditor.md#mcommandsrun)
+## [MCommandRegistry::Run](12-PlayInTheEditor.md#mcommandregistryrun)
 
 <!-- stop {"id": "run-command"} -->
 

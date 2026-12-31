@@ -51,20 +51,27 @@ enum class EViewportSnap : uint8
     Count, // The number of snaps; not a snap
 };
 
-// A snap's button on the bar
+// What the bar and its menu show of a snap
 struct FViewportSnapView final
 {
-    /** The id of its menu of sizes */
-    FString Id;
-
-    /** Its size, such as "16" */
-    FString Label;
+    /** Its name, such as "Move" */
+    FStringView Name;
 
     /** What it does */
     FString Tooltip;
 
-    /** Its icon */
-    FUIIcon Icon = EUIIcon::Grid;
+    /** The size of its steps with their unit, such as "10 cm" */
+    FString Label;
+
+    /** The size of its steps, and the sizes to pick from */
+    float Size = 0.0f;
+    TArrayView<const float> Sizes;
+
+    /** The unit of the size; empty for none */
+    FStringView Unit;
+
+    /** Digits after the decimal point */
+    int32 Decimals = 0;
 
     /** True while it is on */
     bool bOn = false;
@@ -203,6 +210,13 @@ struct FSpriteQuad final
     /** The color the texture is multiplied by */
     FColor Tint = FColor::White();
 
+    /** True when the lights of a 2D scene light it */
+    bool bLit = true;
+
+    /** How far off the plane of the scene it is, in centimeters, and how thick the fog before it is */
+    float OffPlane = 0.0f;
+    float Fog = 0.0f;
+
     /** The texture's coordinates at the top-left corner, from 0 to 1 */
     FVector2 TexelMin = FVector2(0.0f, 0.0f);
 
@@ -232,26 +246,14 @@ struct FOverlayText final
     FColor Color;
 };
 
-// What a badge shows
-enum class EBadgePicture : uint8
-{
-    Camera, // a camera
-    Sun,    // a directional light
-    Sky,    // a sky light
-    Point,  // a point light
-    Spot,   // a spot light
-    Ring,   // a thick white ring alone, drawn in the accent over a selected badge
-    Count,  // how many pictures there are
-};
-
 // An entity's marker in the scene, a fixed size in pixels at any distance
 struct FOverlayMarker final
 {
     /** Where it is in the world */
     FVector Location;
 
-    /** The picture of its round badge for cameras and lights; unset for a small square dot */
-    TOptional<EBadgePicture> Badge;
+    /** The kind of entity whose round badge it is; null for a small square dot */
+    const struct FEntityKindDesc* Badge = nullptr;
 
     /** True when its entity is selected, which draws a dot larger and a badge with an accent ring */
     bool bSelected = false;

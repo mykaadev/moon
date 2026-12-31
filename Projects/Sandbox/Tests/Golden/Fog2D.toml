@@ -1,0 +1,8 @@
+# Fog in 2D: rows of trees fade the farther behind the plane they are, a lamp glows in it, and a crate cuts a shadow out of the glow
+[Golden]
+Scene = "3dcc8dfc-0dd1-55a1-9bc5-cd1369812bf1"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

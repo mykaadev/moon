@@ -94,6 +94,10 @@ for (const auto& [Name, Score] : Scores)
 | `FindOrAdd(Key)` | The value, after it adds a default value if necessary |
 | `Contains(Key)`, `Remove(Key)` | Look for a key, or remove it |
 
+For a map that you search many times in each frame, use `TDenseMap` from `Core/Containers/Types/TDenseMap.h`. It has the same functions, but not `FindRef`. It finds a key much faster, because its pairs are side by side in memory.
+
+CAUTION: When you add or remove a key, a `TDenseMap` can move its other values. Do not keep a pointer to a value.
+
 A key type of your own needs `operator==` and a `GetTypeHash()` function.
 
 ## Strings

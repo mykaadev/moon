@@ -26,13 +26,13 @@ A mesh goes from the world to a list of instances, and from there to the GPU and
 
 <!-- stop {"id": "render"} -->
 
-## [LGameDrawingLibrary::Draw](09-OneFrame.md#fgamedrawingdraw)
+## [LGameDrawingLibrary::Draw](09-OneFrame.md#lgamedrawinglibrarydraw)
 
 <!-- stop {"id": "game-draw"} -->
 
 ## The world as plain data
 
-<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "FRenderFrame LRenderFramesLibrary::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "ac1c809a12c5"} -->
+<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "FRenderFrame LRenderFramesLibrary::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "6bf1250ab63f"} -->
 
 The engine copies the camera, the lights, the sprites and the particles of the world into one structure, with the view mode to draw in and the post processes of the camera. After that, the code that draws them does not need the world.
 
@@ -40,7 +40,7 @@ The engine copies the camera, the lights, the sprites and the particles of the w
 
 ## DrawMeshes
 
-<!-- stop {"id": "draw-meshes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawMeshes(", "to": null, "mark": ["UpdateInstances", "StartScene"], "checked": "a9d24bd39afa"} -->
+<!-- stop {"id": "draw-meshes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawMeshes(", "to": null, "mark": ["UpdateInstances", "StartScene"], "checked": "593298489eab"} -->
 
 The renderer updates its list of meshes, finds the textures of the particles, and then adds the scene to the picture.
 
@@ -48,7 +48,7 @@ The renderer updates its list of meshes, finds the textures of the particles, an
 
 ## Sending only what changed
 
-<!-- stop {"id": "instances", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::UpdateInstances(", "to": null, "mark": ["Tracker.Gather", "SendMesh(Mesh)", "Pending"], "checked": "2d1741343585"} -->
+<!-- stop {"id": "instances", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::UpdateInstances(", "to": null, "mark": ["Tracker.Gather", "SendMesh(Mesh)", "Pending"], "checked": "226b6f68db23"} -->
 
 The renderer sends only the meshes that changed since the last frame. A mesh that is not loaded waits in a list until it is ready.
 
@@ -64,9 +64,9 @@ If the mesh is not loaded, the engine asks for it and draws nothing yet. If it i
 
 ## The instance list
 
-<!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "1d5fc28c555a"} -->
+<!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "6d6509a93e13"} -->
 
-This list holds each mesh in the scene, in the form that the GPU uses. When one moves, only its data and the shadows at its old and its new place are made again.
+This list holds each mesh in the scene, in the form that the GPU uses. When one moves, only its data, its [group](23-WhatTheCameraSees.md) and the shadows at its old and its new place are made again.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp)
 
@@ -76,7 +76,7 @@ This list holds each mesh in the scene, in the form that the GPU uses. When one 
 
 ## The passes of a lit scene
 
-<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "LVulkanSkyLibrary::RecordTables(Pass);", "to": "LVulkanPostProcessLibrary::RecordPostProcesses(Pass);", "mark": ["LVulkanCullingLibrary::Record(", "LVulkanShadowsLibrary::Record(", "LVulkanMeshPassLibrary::Record(", "RecordExposure", "RecordBloom", "RecordPostProcesses"], "checked": "d4d4bf96fd2a"} -->
+<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "LVulkanSkyLibrary::RecordTables(Pass);", "to": "LVulkanPostProcessLibrary::RecordPostProcesses(Pass);", "mark": ["LVulkanCullingLibrary::Record(", "LVulkanShadowsLibrary::Record(", "LVulkanMeshPassLibrary::Record(", "RecordExposure", "RecordBloom", "RecordPostProcesses"], "checked": "d3b2c4485bae"} -->
 
 This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds the water, the clouds, haze and fog, and the glass, smooths the edges, draws the particles of effects over them, and calculates exposure and bloom. The post processes come last.
 
@@ -84,7 +84,7 @@ This is the order of a frame in 3D: the GPU finds what is visible, draws the sha
 
 ## The mesh pass
 
-<!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp", "from": "void LVulkanMeshPassLibrary::RecordPass(", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "b4e4734eaab6"} -->
+<!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp", "from": "void LVulkanMeshPassLibrary::RecordPass(", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "3c6367d6b986"} -->
 
 This pass selects the image to draw into, tells the shader where its data is, and draws the meshes in batches. When the GPU skips hidden meshes, the pass runs two times: first for the meshes that the last frame showed, then for those that came into view. The sky comes after it, so the GPU works out the sky only where there is no mesh.
 

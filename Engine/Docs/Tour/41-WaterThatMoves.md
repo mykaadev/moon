@@ -32,9 +32,9 @@ The waves that you see on water are not there. The surface is a mesh that stands
 
 ## From a spline to pieces
 
-<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": 23, "mark": ["MSplinePath(Made.Spline", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Made.Pieces->SetPieces"], "checked": "4094990a2e60"} -->
+<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": "    Made.Surface->ShowAll();", "mark": ["MSplinePath(", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Partition.SetPieces("], "checked": "e2b3697c590c"} -->
 
-When the Water component or the spline beside it changes, this code runs. The body, such as a river or a lake, says which pieces its surface has. The [mesh partition](../Technical/MeshPartition.md) then builds the mesh of each piece on a worker thread. The source is shared and constant, so a build can still read it while you move the next point. Each piece carries a key made from its content, and a piece whose key is the same is not built again.
+When the Water component or the spline beside it changes, this code runs. The body, such as a river or a lake, says which pieces its surface has. The [mesh partition](../Technical/MeshPartition.md) then builds the mesh of each piece on a worker thread. The source is shared and constant, so a build can still read it while you move the next point. Each piece carries a key made from its content, and a piece whose key is the same is not built again. A 2D scene needs no pieces: there the same source becomes one flat mesh, drawn among the sprites.
 
 [`Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp`](../../Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp)
 
@@ -56,19 +56,19 @@ A long river has a piece about each 64 m, with a row of corners about each 2 m. 
 
 ## A copy of what lies behind
 
-<!-- stop {"id": "water-behind", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp", "from": "void LVulkanSeeThroughLibrary::CopyBehind(", "to": null, "mark": ["Images.BehindLight", "Images.BehindDepth", "EGpuUse::TransferRead", "vkCmdCopyImage"], "checked": "87fbf72e1cb3"} -->
+<!-- stop {"id": "water-behind", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp", "from": "void LVulkanSeeThroughLibrary::CopyBehind(", "to": null, "mark": ["Images.BehindLight", "Images.BehindDepth", "EGpuUse::TransferRead", "vkCmdCopyImage"], "checked": "0587fb0c1cad"} -->
 
-Water comes after everything solid. The shader of the water must not read the image that it draws into, so the engine first copies the light and the depth of the picture so far. The water then draws itself as a solid surface that looks up what is behind it. The copy happens only in a view with water or glass. It also sets a limit: water shows the ground, but no other water and no glass behind it.
+Water comes after everything solid. The shader of the water must not read the image that it draws into, so the engine first copies the light and the depth of the picture so far. The water then draws itself as a solid surface that looks up what is behind it. The copy happens only when the view sees water or glass. When it sees both, the engine first draws the glass that lies behind the water and copies the light once more. Water behind other water does not show.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp)
 
 ## Waves that are only light
 
-<!-- stop {"id": "water-waves", "file": "Engine/Source/Engine/Rendering/Shaders/SeeThrough.slang", "from": "FWaves GetWaves(", "to": null, "mark": ["Index < WaveCount", "sqrt(Gravity * Often)", "round(Speed * TimeAround", "exp(sin(Phase) - 1.0)", "Waves.Spread"], "checked": "058d691fdb34"} -->
+<!-- stop {"id": "water-waves", "file": "Engine/Source/Engine/Rendering/Shaders/Waves.slang", "from": "FWaves GetWaves(", "to": null, "mark": ["Index < Count", "sqrt(Gravity * Often)", "round(Speed * TimeAround", "exp(sin(Phase) - 1.0)", "Waves.Spread"], "checked": "6a48695fe3ab"} -->
 
-This function gives the slope of the water at a point, and no height for the mesh. It adds 14 waves, each shorter and lower than the one before, and each in another direction. Long waves run faster than short ones, as on a real sea. The flow of a river pushes them along. The exponent makes narrow crests and wide hollows. A wave finer than a pixel would flicker, so it is left out of the slope and makes the surface rougher instead. The time starts again after 4096 seconds, and each wave turns a whole number of times until then, so you see no jump.
+This function gives the slope of the water at a point, and no height for the mesh. It adds up to 14 waves, each shorter and lower than the one before, and each in another direction. Long waves run faster than short ones, as on a real sea. The flow of a river pushes them along. The exponent makes narrow crests and wide hollows. A wave finer than a pixel would flicker, so it is left out of the slope and makes the surface rougher instead. The time starts again after 4096 seconds, and each wave turns a whole number of times until then, so you see no jump. The water of a 2D scene has the same waves, but only as many as show there. Seen from the side, they are its edge.
 
-[`Engine/Source/Engine/Rendering/Shaders/SeeThrough.slang`](../../Source/Engine/Rendering/Shaders/SeeThrough.slang)
+[`Engine/Source/Engine/Rendering/Shaders/Waves.slang`](../../Source/Engine/Rendering/Shaders/Waves.slang)
 
 ## The color of depth
 
@@ -80,9 +80,9 @@ The depth behind the water, less its own, is how much water you look through. Th
 
 ## Asking for the surface
 
-<!-- stop {"id": "water-ask", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "TOptional<FWaterSurface> SWaterSubsystem::FindSurface(", "to": null, "mark": ["InverseTransformPosition(Point)", "Body->FindSurface", "Made.Values.Level", "Found.Velocity", "bNearer"], "checked": "0ce5dbd4af80"} -->
+<!-- stop {"id": "water-ask", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "TOptional<FWaterSurface> SWaterSubsystem::FindSurface(", "to": null, "mark": ["InverseTransformPosition(Point)", "Body->FindSurface", "Made.Values.Level", "Found.Velocity", "bNearer"], "checked": "7275b4fabcde"} -->
 
-Code does not ask the mesh. It asks the body, which knows its shape as a formula: the outline of a lake, or the nearest place of a spline. The answer has the location, the way the surface faces and the speed of the flow. Water can lie over water, such as a pool on a roof above a lake. So the function takes the lowest surface over the point, and only without one the highest below it. The engine itself never asks: this is for the code of a game. The waves are not in the answer, because they are not in the shape.
+Code does not ask the mesh. It asks the body, which knows its shape as a formula: the outline of a lake, or the nearest place of a spline. The answer has the location, the way the surface faces and the speed of the flow. Water can lie over water, such as a pool on a roof above a lake. So the function takes the lowest surface over the point, and only without one the highest below it. In a 2D scene seen from the side, it asks what one sees of the body there. In one seen from above, the depth is the distance from the shore. Things that float ask this in each step, and so can the code of a game. The waves are not in the answer, because they are not in the shape: `GetWaveHeight` below adds them, with the same formula as the shader.
 
 [`Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp`](../../Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp)
 
@@ -116,8 +116,8 @@ A pool needs three functions, and so does a body of yours:
 
 4. `FindSurface` answers for a point seen from above.
 
-5. Register it in `Register` of your module: `Registries.GetRegistry<MKindRegistry>().Register<FWaterBody, FYourBody>("YourName");`. Include `Core/Modules/Registries/MKindRegistry.h`, and add `Water` to the `Dependencies`.
+5. Add `Water` to the `Dependencies` of your module.
 
-It then appears in the Body list of the component, and gets its waves, its color and its answers in code from the parts above. See [Water](../Technical/Water.md).
+The build finds it, and it appears in the Body list of the component, and gets its waves, its color and its answers in code from the parts above. See [Water](../Technical/Water.md).
 
 [`Engine/Source/Features/Water/Private/Water/Types/WaterBodies.cpp`](../../Source/Features/Water/Private/Water/Types/WaterBodies.cpp)

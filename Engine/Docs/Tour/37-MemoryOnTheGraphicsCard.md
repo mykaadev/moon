@@ -48,7 +48,7 @@ With `bMapped`, the CPU writes the memory directly. This is for data that is new
 
 ## One large page for many meshes
 
-<!-- stop {"id": "gpu-page", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanAssetStore.cpp", "from": "TResult<void> MVulkanAssetStore::AllocateMeshSpace(", "to": null, "mark": ["TakeSpace(Candidate.VertexSpace", "vmaVirtualFree", "Range.Page = Page", "CreateMeshPage"], "checked": "8ec20c46decf"} -->
+<!-- stop {"id": "gpu-page", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanAssetStore.cpp", "from": "TResult<void> MVulkanAssetStore::AllocateMeshSpace(", "to": null, "mark": ["TakeSpace(Candidate.VertexSpace", "vmaVirtualFree", "Range.Page = Page", "CreateMeshPage"], "checked": "75586aa9c441"} -->
 
 A mesh gets no buffers of its own. It gets a range in a page. A page is a set of large buffers that many meshes share: two for the vertices and one for the indices. So one draw call can cover many meshes, and only the numbers in it differ. The function tries each page in turn. If the vertices fit and the indices do not, it gives the vertices back and goes on. If no page has room, it makes a new one, larger than usual for a mesh that needs it.
 
@@ -56,9 +56,9 @@ A mesh gets no buffers of its own. It gets a range in a page. A page is a set of
 
 ## Bytes that travel later
 
-<!-- stop {"id": "gpu-upload", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp", "from": "TResult<void> MVulkanDevice::UploadLater(", "to": null, "mark": ["CreateStagingBuffer", "std::memcpy", "BufferCopies.Add", "LimitCopies"], "checked": "cce83fa1c26a"} -->
+<!-- stop {"id": "gpu-upload", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp", "from": "TResult<void> MVulkanDevice::UploadLater(uint64 Owner, VkDeviceSize Bytes", "to": null, "mark": ["CreateStagingBuffer", "Fill(", "BufferCopies.Add", "LimitCopies"], "checked": "cb05eb374f61"} -->
 
-The bytes go into a staging buffer, which the CPU can write, and the copy waits on a list for the next frame. The caller can free its data at once and does not wait for the GPU. A level that loads could collect far too much this way. So when more than 128 MiB wait, `LimitCopies` sends them immediately and waits until they are done.
+The function `Fill` writes the bytes into a staging buffer, which the CPU can reach, and the copy waits on a list for the next frame. The caller writes straight into it, so nothing is copied twice, and does not wait for the GPU. A level that loads could collect far too much this way. So when more than 128 MiB wait, `LimitCopies` sends them immediately and waits until they are done.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp)
 
@@ -68,15 +68,15 @@ The bytes go into a staging buffer, which the CPU can write, and the copy waits 
 
 ## The copies of a frame
 
-<!-- stop {"id": "gpu-copies", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp", "from": "void MVulkanDevice::RecordCopies(", "to": "BufferCopies.Clear();", "mark": ["RecordRuns", "ReleaseLater(MoveTemp(Copy.Bytes))", "STAGE_2_COPY_BIT", "LVulkanBarriersLibrary::Record"], "checked": "7d8d091f3e3c"} -->
+<!-- stop {"id": "gpu-copies", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp", "from": "TArray<TUniquePtr<FVulkanBuffer>> MVulkanDevice::RecordCopies(", "to": "BufferCopies.Clear();", "mark": ["RecordRuns", "Copied.Add(MoveTemp(Copy.Bytes))", "STAGE_2_COPY_BIT", "LVulkanBarriersLibrary::Record"], "checked": "d4bbdeb2ebf6"} -->
 
-The waiting copies are the first commands of the frame, so all that is drawn after them finds the new data. One barrier stands behind all the buffer copies, and not one for each. None is needed before them, because a new mesh goes only where no earlier frame reads: its range was free. The images follow below, each with barriers of its own. The staging buffers are still needed when the GPU gets here, so they are released later.
+The waiting copies are the first commands of the frame, so all that is drawn after them finds the new data. One barrier stands behind all the buffer copies, and not one for each. None is needed before them, because a new mesh goes only where no earlier frame reads: its range was free. The images follow below, each with barriers of its own. The staging buffers are still needed when the GPU gets here, so the function gives them back, and the frame releases them later.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp)
 
 ## Two frames on their way
 
-<!-- stop {"id": "gpu-frames", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::BeginFrame(", "to": "AcquiredImage.Reset();", "mark": ["FrameNumber % FramesInFlight", "vkWaitForFences", "CollectGarbage(Slot.FrameNumber)", "Device.BeginFrame(FrameNumber)"], "checked": "d810668a4c60"} -->
+<!-- stop {"id": "gpu-frames", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::BeginFrame(", "to": "AcquiredImage.Reset();", "mark": ["FrameNumber % FramesInFlight", "vkWaitForFences", "CollectGarbage(Slot.FrameNumber)", "Device.BeginFrame(FrameNumber)"], "checked": "851c596caa4a"} -->
 
 This runs when the next frame starts to draw. There are two slots, and frames use them in turn. Before the CPU uses a slot again, it waits for the fence of the frame that had it. So at most two frames are on their way: the GPU draws one while the CPU prepares the next. More slots would let the CPU run farther ahead, and your input would show later. This wait is also the one place where the engine knows for certain what the GPU no longer reads: that frame, and all before it.
 

@@ -1,6 +1,5 @@
 #include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
 
-#include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "World/DataFiles/Libraries/LDataFilesLibrary.h"
@@ -13,7 +12,6 @@ void SDataLibrarySubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
     Type.Scope = ESubsystemScope::Session;
-    Type.Phase = EFramePhase::BeforeRender;
     Types.RegisterSubsystem<SDataLibrarySubsystem>(MoveTemp(Type));
 }
 
@@ -22,17 +20,9 @@ void SDataLibrarySubsystem::Initialize(MSession& Session)
     Assets = &Session.GetSubsystem<MAssetRegistry>();
 }
 
-void SDataLibrarySubsystem::OnFrame([[maybe_unused]] float DeltaTime)
-{
-    for (const FAssetId Id : Assets->GetChangedAssets())
-    {
-        Files.Remove(Id);
-    }
-}
-
 const void* SDataLibrarySubsystem::Find(FAssetId Id, const FStructInfo& Struct)
 {
-    if (const MStructObject* const Read = Files.Find(Id); Read != nullptr && (Read->GetStruct() == nullptr || Read->GetStruct() == &Struct))
+    if (const MStructObject* const Read = Files.Find(*Assets, Id); Read != nullptr && (Read->GetStruct() == nullptr || Read->GetStruct() == &Struct))
     {
         return Read->Get();
     }

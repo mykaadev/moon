@@ -18,6 +18,12 @@ public: // Functions
     /** True when the widget at Index is the one at Parent, or sits in it */
     [[nodiscard]] static bool IsInside(const FWidgetTree& Tree, int32 Index, int32 Parent);
 
+    /** The place after the last widget that sits in the widget at Index */
+    [[nodiscard]] static int32 GetEnd(const FWidgetTree& Tree, int32 Index);
+
+    /** Puts each widget right before the widgets in it, as every function here needs them */
+    static void Sort(FWidgetTree& Tree);
+
     /** Base, or Base with a number when a widget has that name; Except is not looked at */
     [[nodiscard]] static FString MakeName(const FWidgetTree& Tree, FStringView Base, int32 Except = IndexNone);
 

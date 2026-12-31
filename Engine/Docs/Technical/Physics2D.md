@@ -10,6 +10,7 @@ The 2D physics moves the entities of a flat game and finds what they hit. You ad
 | --- | --- |
 | Body | The **Body 2D** component. It gives an entity a velocity |
 | Collider | The **Collider 2D** component. It gives an entity a shape that touches other shapes |
+| Joint | The **Joint 2D** component. It holds the body of an entity on another body, or on the world |
 | Sensor | A collider that stops nothing. It only finds the bodies that are inside it |
 | Touch event | A call to your code when two colliders start or stop their contact |
 
@@ -19,11 +20,10 @@ An entity with only a collider is an object that does not move, such as a wall. 
 
 ### 1. Make the scene a side view
 
-A new scene is a view from above, with no gravity. For a side view, change two settings:
+A new scene is a view from above, where nothing falls. Make it a side view, and things fall down the screen:
 
 1. In the editor, click an empty place in the viewport. **Details** then shows the **World Settings**.
 2. Set **Plane** to `Side`.
-3. Under **Physics 2D**, set **Gravity** to `(0, -980)`.
 
 ### 2. Add the ground and the ball
 
@@ -138,6 +138,20 @@ It leaves out sensors, and a collider that the line starts in.
 
 Set the **Type** of the body to `Kinematic` and set a velocity. A kinematic body pushes dynamic bodies, and nothing pushes it back.
 
+### Make a door, a swing or a chain
+
+1. Put the origin of the entity where it turns, and move its shape aside with the **Offset** of its collider.
+2. Give it a **Body 2D**, a **Collider 2D** and a **Joint 2D**.
+3. To stop it at an angle, set **Limited** in the joint to on, and set the two angles.
+
+The joint attaches the entity to its parent. If the parent has no body, the joint attaches it to the world. To attach it to a different entity, set **Other**. For a chain, set **Other** of each link to the link before it. If your code makes the links, give each one an id first with `SetId(FEntityId::New())`, because **Other** finds an entity by its id.
+
+To turn it with a motor, set `MotorSpeed` and `MaxMotorTorque`, in the **Details** panel or from code.
+
+### Move a character
+
+For a person or an animal that walks, runs and jumps, add a [Character](Gameplay.md#character). It needs no code. To make a different type of movement, [use `MoveCharacter`](Physics3D.md#move-a-character) yourself. It is the same in 2D and in 3D.
+
 ### Stop a bullet from going through a wall
 
 Set **Bullet** to on in the body of the small, fast object. This costs more time, so use it only where necessary.
@@ -161,20 +175,52 @@ Set **Bullet** to on in the body of the small, fast object. This costs more time
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `Shape` | `Circle` | `Circle` or `Box` |
-| `Radius` | `50` | The radius of a circle, in centimeters |
+| `Shape` | `Circle` | `Circle`, `Box`, `Capsule` or `Polygon` |
+| `Radius` | `50` | The radius of a circle, or of the round ends of a capsule, in centimeters |
+| `Height` | `180` | The height of a capsule from end to end, in centimeters |
 | `Size` | `(100, 100)` | The size of a box, in centimeters. X is along the direction that the entity faces |
-| `Offset` | `(0, 0)` | The center of the shape, measured from the entity |
+| `Points` | empty | The corners of a polygon, one after the other around it, measured from the entity. It needs at least three |
+| `Offset` | `(0, 0)` | The center of the shape, measured from the entity. A polygon has none, because its points say where it is |
 | `Density` | `1` | How heavy the shape is for its size |
 | `Friction` | `0.6` | The grip. `0` is ice |
 | `Restitution` | `0` | The bounce, from `0` to `1`. The larger value of the two shapes applies |
 | `bSensor` | off | The collider only finds bodies and stops nothing |
+| `bOneWay` | off | The collider stops only what comes from above in the picture |
+
+### Joint 2D
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `Type` | `Hinge` | `Hinge` turns about the origin of the entity. `Fixed` holds the two bodies together |
+| `Other` | empty | The entity to attach to. Empty uses the parent, or the world |
+| `bLimited` | off | The hinge turns only between the two angles |
+| `LowerAngle`, `UpperAngle` | `-45`, `45` | The limits, in degrees, counterclockwise from how it was placed |
+| `MotorSpeed` | `0` | Degrees per second, counterclockwise |
+| `MaxMotorTorque` | `0` | The strength of the motor, in newton meters. `0` lets the hinge turn freely |
+| `bCollideConnected` | off | The two bodies can touch each other |
+
+### Polygons
+
+A polygon can bend inward, but its sides must not cross. In the viewport, drag its corners. Refer to the [picture guide](../Toolkit/Outlines.md).
+
+A polygon with up to eight corners that does not bend inward is one shape for the physics. All others are many triangles, so use fewer corners for a shape that you place many times.
+
+### One-way platforms
+
+Turn on **One Way** for a platform that a character jumps up through and stands on. It lets everything through from below and from the sides. A one-way slope stops what stands on it up to 60 degrees.
+
+The scene `Physics2D/Platforms` of the project Sandbox has two one-way ledges, a hill that is a polygon, and a chain with a weight.
+
+### Ground made of tiles
+
+A [tile layer](Tiles.md) is solid without a collider on its entity. Its tiles are joined, so a long floor is a few lines, and nothing trips where two tiles meet. The scene `Physics2D/TileLevel` of the project Sandbox shows it.
 
 ### Scene settings
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| **Gravity** in **Physics 2D** | `(0, 0)` | The pull on each dynamic body, in centimeters per second squared |
+| **Plane** in the **World Settings** | `TopDown` | Where the 2D world lies: on the ground, or upright with `Side` |
+| **Gravity** in the **World Settings** | `(0, 0, -980)` | The pull on each dynamic body along the plane, in centimeters per second squared. With `Side`, Y is to the right and Z is up. With `TopDown`, Y is to the right and X is up, so only a pull along X or Y moves a body |
 
 ## How it works
 
@@ -189,7 +235,7 @@ A behavior normally runs before the physics. To read positions after the physics
 
 ## Debug
 
-In the editor, open **Show** in the viewport and turn on **Static Colliders**, **Moving Bodies** or **Triggers**. In a game, open the command bar and type `show colliders`, `show bodies` or `show triggers`. `show contacts` and `show velocities` also help.
+In the editor, open **Show > Physics** in the viewport and turn on **Static Colliders**, **Moving Bodies** or **Triggers**. In a game, open the command bar and type `show colliders`, `show bodies` or `show triggers`. `show contacts` and `show velocities` also help.
 
 The **Physics** panel lists each body with its type, shape and speed, and if it is awake. Its **Contacts** tab lists what touches now. Open it with **Window > Debug > Physics**.
 
@@ -204,7 +250,8 @@ The **Physics** panel lists each body with its type, shape and speed, and if it 
 | --- | --- |
 | `SPhysics2DSubsystem` | Runs the physics of a world and holds its contacts |
 | `CBody2DComponent`, `CCollider2DComponent` | The settings of one entity |
+| `CJoint2DComponent` | Attaches one body to another |
 | `FBody2DEvents` | The touch events of one entity |
-| `LPhysics2DDebugLibrary` | Draws the colliders |
+| `LPhysics2DDebugLibrary` | Draws the colliders and the joints |
 
 The module is in `Engine/Source/Features/Physics2D`.

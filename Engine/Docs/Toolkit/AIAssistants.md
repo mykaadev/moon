@@ -71,7 +71,7 @@ Try this in your project:
 | Wait until a value is right | You choose how long, or it gives up and says what the value is |
 | Change values of the running game | They are gone when the game stops. Your scene stays as it is |
 | Pause, and go on step by step | Good for a mistake that is too fast to see |
-| Use the console commands of your game | It finds them with `console.find` and runs them with `console.run`, which says what they printed and whether they failed. See [Settings and Console](../Technical/SettingsAndConsole.md) |
+| Use the console commands of your game | It finds and runs them as it does those of the editor. With `console.run` it changes a setting, such as `r.VSync false`. See [Settings and Console](../Technical/SettingsAndConsole.md) |
 
 > [!TIP]
 > Keep your hands off the mouse and the keys while it plays. The game gets your input too. Move this window away from the viewport, because it shows in the pictures.
@@ -88,7 +88,7 @@ While AI programs can connect, the status bar at the bottom shows **AI: Read** o
 | --- | --- |
 | **Running** | The program works on it now. You see the command and the time |
 | **Read** | It only looked at something |
-| **Edited** | It changed the scene. You can undo it here |
+| **Edited** | It changed the scene or an asset. You can undo it here |
 | **Ran** | It did something else, such as start the game, open a scene or save |
 | **Problem** | A command failed, or the program asked for something that you do not allow |
 | **Stopped** | You stopped it, or the program left before its end |
@@ -101,9 +101,9 @@ To stop a request that runs, click **Stop**. The commands that did not run yet d
 
 ## Take a change back
 
-Click the request, then click **Undo This**. It takes back what this request changed in the scene, and nothing else. If something was changed after it, undo that first.
+Click the request, then click **Undo This**. It takes back what this request changed in the scene and in open assets, and nothing else. If something was changed after it, undo that first.
 
-You can also press `Ctrl Z`. Changes that the program sent together are one step. **Edit > Undo History** marks them with **AI**, and yours with **You**:
+You can also press `Ctrl Z`. Changes that the program sent together are one step in each tab that they changed. **Edit > Undo History** marks them with **AI**, and yours with **You**:
 
 ![Undo History with a step that an AI program made and one that you made](Images/Assistants-History.png)
 

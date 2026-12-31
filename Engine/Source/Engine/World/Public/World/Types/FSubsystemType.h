@@ -17,6 +17,9 @@ public: // Variables
     /** True to run after the others of its Group, whichever module they come from */
     bool bLast = false;
 
+    /** The keys of the subsystems it runs after, which RunAfter adds */
+    TArray<const void*> After;
+
     /** For a session subsystem, the frame phase it runs in through OnFrame instead of a world's Group */
     TOptional<EFramePhase> Phase;
 
@@ -36,6 +39,14 @@ public: // Variables
     int32 Index = 0;
 
 public: // Functions
+    /** Starts it, and runs it in its Group, after OtherType, whichever of them is registered first */
+    template <typename OtherType>
+    void RunAfter()
+    {
+        static_assert(TIsDerivedFrom<OtherType, SSubsystem>, "RunAfter takes a class that derives from SSubsystem.");
+        After.Add(&SubsystemTypeKey<OtherType>);
+    }
+
     /** Its place in the order in which subsystems run */
     [[nodiscard]] int32 GetOrder() const { return bLast ? Index + LastOrder : Index; }
 

@@ -13,8 +13,8 @@ struct FComponentType final
     /** The component of Entity, or null when it has none */
     void* (*Find)(FEntity Entity) = nullptr;
 
-    /** Gives Entity the component with its default values. The entity must not have one yet */
-    void (*Add)(FEntity Entity) = nullptr;
+    /** Gives Entity the component with its default values, and returns it. The entity must not have one yet */
+    void* (*Add)(FEntity Entity) = nullptr;
 
     /** Removes the component from Entity, when it has one */
     void (*Remove)(FEntity Entity) = nullptr;

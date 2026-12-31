@@ -1,6 +1,7 @@
 #include "Editor/GraphEditor/Widgets/WGraphEditorWidget.h"
 
 #include "Authoring/Graphs/Libraries/LGraphLevelsLibrary.h"
+#include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/GraphEditor/Libraries/LGraphEditorLibrary.h"
 #include "Editor/Objects/MEditor.h"
@@ -64,7 +65,7 @@ void WGraphEditorWidget::Draw(FVector2 Size)
         LUILibrary::EndRegion();
         return;
     }
-    const bool bPane = Data.bShowPane && Data.Panes.IsValidIndex(Data.Pane);
+    const bool bPane = Data.bShowPane && Data.Pane < Data.PanelCount;
     if (bPane)
     {
         const float Scale = LUILibrary::Scaled(1.0f);
@@ -83,12 +84,12 @@ void WGraphEditorWidget::Draw(FVector2 Size)
 void WGraphEditorWidget::DrawPanes(FVector2 Size)
 {
     LUILibrary::BeginRegion("GraphEditor.Panes", Size);
-    if (Data.Panes.Num() > 1)
+    if (Data.PanelCount > 1)
     {
         TArray<FStringView> Titles;
-        for (const FGraphEditorPane& Each : Data.Panes)
+        for (int32 Index = 0; Index < Data.PanelCount; ++Index)
         {
-            Titles.Add(Each.Title);
+            Titles.Add(Data.Panes[Index].Title);
         }
         (void)LUILibrary::Segmented("GraphEditor.Pane", Titles, Data.Pane, {}, Size.X);
     }
@@ -122,6 +123,11 @@ void WGraphEditorWidget::DrawGraph(FVector2 Size)
     Shown = Data.Picture;
     for (const FGraphEditorPane& Each : Data.Panes)
     {
+        if (Data.bChanged)
+        {
+            // A value that is dragged is not in the file yet
+            Each.Pane->Read(LGraphEditorLibrary::GetGraph(Data));
+        }
         Each.Pane->Choose(Data.View.Chosen);
         Each.Pane->Update(Shown, Data.Level);
     }
@@ -135,7 +141,8 @@ void WGraphEditorWidget::DrawGraph(FVector2 Size)
 void WGraphEditorWidget::DrawField(const FGraphNodeView& Node, FStringView Field, FStringView Hint, float Width)
 {
     const TResult<FGraphPart> Part = LGraphEditorLibrary::GetGraph(Data).FindPart(Node.Id);
-    if (Part.IsError())
+    const TResult<FPropertyTarget> Target = Part.IsOk() ? LPropertyPathsLibrary::Find(*Part->Struct, Part->Object, Field) : TResult<FPropertyTarget>(Part.GetError());
+    if (Target.IsError())
     {
         return;
     }
@@ -144,7 +151,7 @@ void WGraphEditorWidget::DrawField(const FGraphNodeView& Node, FStringView Field
     Context.Whole = Data.Values.Get();
     Context.bCompact = true;
     Context.Hint = Hint;
-    const TOptional<FPropertyRowView> Row = LPropertiesLibrary::BuildRow("Field", *Part->Struct, Part->Object, Field, Context);
+    const TOptional<FPropertyRowView> Row = LPropertiesLibrary::BuildRow("Field", *Target->Owner, Target->Object, Target->Property->Name, Context);
     if (Row.IsSet() && Row->Type == EPropertyRow::Value && WPropertyGridWidget::DrawValue(*Row, Context, Width, {}))
     {
         Data.bChanged = true;
@@ -154,7 +161,7 @@ void WGraphEditorWidget::DrawField(const FGraphNodeView& Node, FStringView Field
 
 void WGraphEditorWidget::DrawBar()
 {
-    if (!Data.Panes.IsEmpty())
+    if (Data.PanelCount > 0)
     {
         if (LUILibrary::IconButton(Data.bShowPane ? EUIIcon::ChevronLeft : EUIIcon::ChevronRight, Data.bShowPane ? "Hide the panel at the left" : "Show the panel at the left"))
         {

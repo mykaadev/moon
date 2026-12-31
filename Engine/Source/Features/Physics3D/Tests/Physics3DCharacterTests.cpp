@@ -1,4 +1,3 @@
-
 #include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "World/Components/CTransformComponent.h"
@@ -41,7 +40,7 @@ public: // Functions
             Moved = Test.Physics.MoveCharacter(Move, 1.0f / 60.0f);
             Move.Location = Moved.Location;
             Move.Velocity = Moved.Velocity;
-            Move.bOnGround = Moved.Ground.IsValid();
+            Move.bOnGround = Moved.bOnGround;
             LeftGround = LeftGround || !Move.bOnGround;
         }
     }
@@ -54,10 +53,10 @@ public: // Variables
     MPhysics3DTest& Test;
 
     /** What it asks for next */
-    FCharacterMove3D Move;
+    FCharacterMove Move;
 
     /** What the last step gave */
-    FCharacterMoved3D Moved;
+    FCharacterMoved Moved;
 
     /** True once a step ended in the air */
     bool LeftGround = false;
@@ -75,7 +74,7 @@ TEST_CASE("Physics3D - a wall stops a character, which slides along it")
     CHECK(Walker.GetFeet().X == doctest::Approx(115.0f).epsilon(0.01));
     CHECK(Walker.GetFeet().Y == doctest::Approx(200.0f).epsilon(0.02));
     CHECK(Walker.Move.bOnGround);
-    CHECK(Walker.Moved.Touches.ContainsByPredicate([Wall](const FHit3D& Touch)
+    CHECK(Walker.Moved.Touches.ContainsByPredicate([Wall](const FCharacterTouch& Touch)
     {
         return Touch.Entity == Wall && Touch.Normal.X < -0.99f;
     }));
@@ -116,7 +115,7 @@ TEST_CASE("Physics3D - a character walks up and down a slope, and no steeper one
     Gentle.Walk(FVector(400.0f, 0.0f, 0.0f), 90);
     CHECK(Gentle.GetFeet().X == doctest::Approx(900.0f).epsilon(0.02));
     CHECK(Gentle.GetFeet().Z > 150.0f);
-    CHECK(Gentle.Moved.GroundNormal.Z == doctest::Approx(0.866f).epsilon(0.01));
+    CHECK(Gentle.Moved.Ground.Normal.Z == doctest::Approx(0.866f).epsilon(0.01));
 
     // Down again without a hop
     Gentle.Walk(FVector(-400.0f, 0.0f, 0.0f), 90);

@@ -4,9 +4,10 @@
 #include "Core/CoreMinimal.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Modules/Registries/MKindRegistry.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
+#include "GameUI/Types/GameWidgets.h"
 #include "LocalizationEditor/TextFits/Objects/MTextFits.h"
 #include "Platform/Objects/MWindow.h"
 #include "UI/Objects/MUIContext.h"
@@ -20,10 +21,11 @@ TEST_CASE("Text fits: a translation is measured in the widget that shows it, and
     const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonTextFitsTest-{}", FGuid::NewGuid()));
     REQUIRE(LFileSystemLibrary::CreateDirectories(Directory).IsOk());
     REQUIRE(LAssetFileLibrary::Create(LAssetFileLibrary::GetPath(Directory, "Menu"), "Widget",
-        "[Widget]\n\n[[Node]]\nName = \"Quit\"\nType = \"Button\"\nText = \"Quit\"\nSize = [120.0, 40.0]\n").IsOk());
+        "[Widget]\n\n[[Node]]\nName = \"Quit\"\nWhat = { Type = \"ButtonContent\", Text = \"Quit\" }\nSize = [120.0, 40.0]\n").IsOk());
+    MKindRegistry Kinds;
+    Kinds.Register<FWidgetContent, FButtonContent>("ButtonContent");
     MAssetTypeRegistry AssetTypes;
-    const MWidgetTypeRegistry WidgetTypes;
-    FGameUIAssetTypes::Register(AssetTypes, WidgetTypes);
+    FGameUIAssetTypes::Register(AssetTypes);
     const TUniquePtr<MAssetRegistry> Assets = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
     FWindowDesc Desc;
     Desc.Title = "Text fits test";
@@ -40,7 +42,7 @@ TEST_CASE("Text fits: a translation is measured in the widget that shows it, and
 
     // A renderer says this once it draws; here the letters are only measured
     ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-    MTextFits Fits = MTextFits(*Assets, WidgetTypes, *UI);
+    MTextFits Fits = MTextFits(*Assets, *UI);
     FProjectText Text;
     Text.Source = "Quit";
     FTextPlace& Place = Text.Places.Emplace();
@@ -48,7 +50,7 @@ TEST_CASE("Text fits: a translation is measured in the widget that shows it, and
     Place.Name = "Quit";
     const auto Check = [&Fits, &Text, &UI](const FString& Words)
     {
-        UI->BeginFrame();
+        UI->BeginFrame(1.0f / 60.0f);
         const TArray<FTextFit> Found = Fits.Check(Text, Words);
         (void)UI->EndFrame();
         return Found;

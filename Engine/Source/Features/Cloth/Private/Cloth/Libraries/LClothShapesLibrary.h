@@ -12,6 +12,17 @@ public: // Functions
     /** The shape of the body of Data at Scale, held at HeldAt. An error says why it cannot be cloth */
     [[nodiscard]] static TResult<FClothShape> Make(const struct FMeshData& Data, const FVector& Scale, EClothHold HeldAt);
 
+    /** A flat sheet that hangs across Y and Z for a picture of Size, whose corners go from its top left to the right and then down.
+     * OutColumns is how many it has across. Its left is at the highest Y, as for a mesh */
+    [[nodiscard]] static struct FMeshData MakeSheet(FVector2 Size, int32& OutColumns);
+
+    /** Lays Shape, made from a sheet with Columns, over the picture of Size whose middle is at Middle from its entity, on Plane; a negative size
+     * mirrors it */
+    static void PlaceSheet(FClothShape& Shape, int32 Columns, FVector2 Size, FVector2 Middle, const struct FScenePlane& Plane);
+
+    /** The picture bent as Points, seen on Plane */
+    [[nodiscard]] static TSharedPtr<struct FSpritePose> MakePose(const FClothShape& Shape, TArrayView<const FVector> Points, int32 Columns, const FScenePlane& Plane);
+
     /** The corners of the mesh of Shape while its points are at Points in the world, for an entity at Transform */
     [[nodiscard]] static TArray<struct FPosedCorner> MakeCorners(const FClothShape& Shape, TArrayView<const FVector> Points, const struct FTransform& Transform);
 

@@ -1,0 +1,13 @@
+[Object]
+Id = "a81e59e4-1f45-5301-a9db-57a00addb11e"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.000, 0.000, 0.000]
+
+[Components.SceneSettings]
+Plane = "Side"
+bFlat = true
+Notes = "Fog in 2D. The farther a row of trees is behind the plane, the more fog lies before it. The fog is low, so the tops stand out of it. The lamp glows in it, and the crate cuts a shadow out of the glow. What is on the plane and before it is clear."

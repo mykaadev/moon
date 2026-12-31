@@ -6,7 +6,8 @@
 #include "World/Behaviors/BBehavior.h"
 #include "World/Types/FEntityRef.h"
 
-// Moves its entity's camera behind another entity, as in a third-person game
+// Moves its entity's camera behind another entity, as in a third-person game. In a 2D scene it goes along on the plane, and keeps its own depth
+// and the way it looks
 class BFollowCameraBehavior final : public BBehavior
 {
 public: // Functions
@@ -36,6 +37,9 @@ private: // Functions
     /** Turns by the player's Look action while in control */
     void TurnByPlayer();
 
+    /** Puts the camera at Place, turned by Rotation, from this frame on */
+    void Show(const FVector& Place, const FQuat& Rotation);
+
     /** Where a ball of the camera's size that goes from From to To stops */
     [[nodiscard]] FVector Sweep(const FVector& From, const FVector& To) const;
 
@@ -50,7 +54,7 @@ private: // Variables
 
     /** How high above the target's feet the point is that it turns around, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"),
-        Tooltip("The point it turns around, above the target's feet. Keep it inside the target's collider"))
+        Tooltip("The point it turns around, above the target's feet. Keep it inside the target's collider. In a 2D scene that is seen from the side, the middle of the picture"))
     float Height = 150.0f;
 
     /** The lowest and the highest it looks, in degrees above level */

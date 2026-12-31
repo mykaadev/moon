@@ -1,0 +1,14 @@
+[Object]
+Id = "a38370bd-3d7e-5292-b90b-4d5d510d96fe"
+Name = "Wall 1 1"
+Format = 1
+Folder = "Wall"
+
+[Components.Transform]
+Local.Location = [0.0, -300.000, 0.000]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "46f4d461-d2fc-5557-9127-ff41d2e37da9"
+Size = [200.0, 200.0]
+DrawOrder = -10

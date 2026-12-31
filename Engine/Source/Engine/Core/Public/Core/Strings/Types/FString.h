@@ -5,6 +5,7 @@
 #include "Core/Misc/Libraries/LCheckLibrary.h"
 #include "Core/Strings/Types/FStringView.h"
 #include "Core/Strings/Types/TFormatString.h"
+#include "Core/Templates/Types/TypeHash.h"
 #include "Core/Templates/Types/TOptional.h"
 #include "Core/Templates/Types/Utility.h"
 #include "Core/Types/CoreTypes.h"
@@ -267,6 +268,13 @@ private:
 private: // Variables
     /** The UTF-8 bytes */
     std::string Data;
+};
+
+// Containers of texts are asked with a view, so a part of another text needs no copy
+template <>
+struct TKeyView<FString>
+{
+    using Type = FStringView;
 };
 
 // Lets FString values appear in format strings

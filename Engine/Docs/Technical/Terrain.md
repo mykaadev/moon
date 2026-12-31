@@ -8,7 +8,7 @@ A terrain is a large area of ground, such as hills or the surface of a moon. You
 2. Set **Size** and **Points**, and click **Make a Terrain**.
 3. Drag over the ground with the left button.
 
-You can also press `Alt 2`, or type `mode.terrain` in the command bar. To stop, click the arrow at the left of the mode buttons.
+You can also press `Alt 2`, or type `mode.terrain` in the command bar. To stop, select **Select** in the menu at the top left of the viewport.
 
 Put the mouse on a button to read what it does. The panel has three parts, each with a button at the top:
 
@@ -106,7 +106,7 @@ A piece is an entity with a **Terrain Modifier**, under the terrain. The modifie
 | **Smooth** | Evens out bumps |
 | **Paint** | Paints a surface, also only between two slopes |
 
-**Falloff** sets how far the edge fades out. In C++, derive a type from `FTerrainArea` or `FTerrainAction` and [register it](Reflection.md#hold-a-value-of-any-type-of-a-kind) in your module. It then appears in these lists. To add a button to the panel, register an `FTerrainPieceDesc` in `MTerrainPieceRegistry`. The water does this from its own module.
+**Falloff** sets how far the edge fades out. In C++, derive a type from `FTerrainArea` or `FTerrainAction`. The [build finds it](Reflection.md#hold-a-value-of-any-type-of-a-kind), and it appears in these lists. To add a button to the panel, register an `FTerrainPieceDesc` in `MTerrainPieceRegistry`. The water does this from its own module.
 
 ## Dig caves and tunnels
 
@@ -151,6 +151,8 @@ An 8-bit image has only 256 heights, so its hills look like stairs. This is the 
 ### Choose how detailed the ground is
 
 The detail comes from the number of points and the size of the ground. For example, 513 points over 512 meters give one point each meter. For finer ground, use a larger image, a larger **Resolution** or a smaller size.
+
+To round off the edges between the points you have, set **Ground Detail**, such as to 50 cm. The terrain then gets more points along curves through yours. Your points stay where they are, a step stays a step, and brushes still work on your points. Set it as large as looks right: half as far makes four times as many triangles.
 
 [Selene](Selene.md) draws far ground with fewer triangles, so finer ground costs little time. It does take memory. For a large terrain, set **Detail Error** to `1`: the parts of the ground that are far from the camera then leave the detail that nobody can see out of memory while you play.
 
@@ -271,6 +273,7 @@ const TOptional<FHit3D> Hit = Physics->CastRay(Location, Down);
 | `Size` | `(10000, 10000)` | The size along X and Y, in centimeters. The entity is at the center |
 | `HeightRange` | `(0, 1000)` | The heights of black and white, in centimeters, measured from the entity |
 | `ChunkQuads` | `64` | The number of squares along one side of a chunk, as a power of two from 4 to 256 |
+| `GroundDetail` | `0` | How far apart the points of the ground are at most, in centimeters. Between the points of the heights it bends smoothly. `0` keeps straight triangles between them |
 | `CaveDetail` | `50` | How far apart the points of caves, tunnels and arches are at most, in centimeters |
 | `DetailError` | `0` | Far chunks leave detail out of memory when it changes a large picture by less than this many pixels. `1` looks the same as full detail. `0` keeps all of it |
 | `Material` | empty | The material under the layers. Without one, the ground is plain white |

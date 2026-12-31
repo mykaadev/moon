@@ -7,7 +7,7 @@
 struct FScenePlane final
 {
 public: // Functions
-    /** The plane of World's scene: its settings' plane, or top-down without settings */
+    /** The plane of World's scene: that of its settings, or that of a 3D scene without settings */
     [[nodiscard]] static FScenePlane Of(class MWorld& World);
 
     /** The 2D position of a world location */
@@ -48,4 +48,7 @@ public: // Functions
 public: // Variables
     /** Which plane */
     EScenePlane Plane = EScenePlane::TopDown;
+
+    /** True in a 2D scene, where everything happens on the plane; false in a 3D scene, which only has 2D parts on it */
+    bool bFlat = false;
 };

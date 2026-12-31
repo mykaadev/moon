@@ -5,6 +5,8 @@
 #include "Editor/OutlinerPanel/Libraries/LOutlinerLibrary.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
 #include "UI/Libraries/LUILibrary.h"
+#include "UI/Objects/MUIScopes.h"
+#include "UI/Widgets/WUILongListWidget.h"
 
 // The ids of the panels and of their menus
 static constexpr FStringView FilterMenuId = "Outliner.Filter";
@@ -25,7 +27,7 @@ void WOutlinerPanelWidget::Draw()
     const FOutlinerList& List = Data.List;
     const float Margin = LUILibrary::GetPanelMargin();
     LUILibrary::Indent(Margin / LUILibrary::Scaled(1.0f));
-    DrawBar(List);
+    DrawBar();
     LUILibrary::Unindent(Margin / LUILibrary::Scaled(1.0f));
     DrawTable(List);
     DrawMenus();
@@ -33,7 +35,7 @@ void WOutlinerPanelWidget::Draw()
     DrawFoot(List);
 }
 
-void WOutlinerPanelWidget::DrawBar(const FOutlinerList& List)
+void WOutlinerPanelWidget::DrawBar()
 {
     // The search, the filters, + for a new entity, and More
     LUILibrary::SetNextWidth(LUILibrary::GetAvailableSize().X - LUILibrary::GetFieldHeight() * 3.0f - LUILibrary::GetItemSpacing().X * 3.0f
@@ -52,7 +54,7 @@ void WOutlinerPanelWidget::DrawBar(const FOutlinerList& List)
     }
     if (LUILibrary::BeginPopupMenu(FilterMenuId))
     {
-        DrawMenu(LOutlinerLibrary::BuildFilterMenu(Data, Editor, List));
+        DrawMenu(LOutlinerLibrary::BuildFilterMenu(Data, Editor));
         LUILibrary::EndPopupMenu();
     }
     LUILibrary::SameLine();
@@ -91,9 +93,16 @@ void WOutlinerPanelWidget::DrawTable(const FOutlinerList& List)
     {
         return;
     }
-    for (int32 Index = 0; Index < List.Lines.Num(); ++Index)
+
+    // A row out of view only takes its room, unless it is scrolled to or holds the rename field
+    int32 First = 0;
+    int32 End = 0;
+    WUILongListWidget::FindTableRows(List.Lines.Num(), IndexNone, First, End);
+    End += First;
+    LOutlinerLibrary::WidenLines(Data, First, End);
+    WUILongListWidget::LeaveTableRows(First);
+    for (int32 Index = First; Index < End; ++Index)
     {
-        // A row out of view only takes its room, unless it is scrolled to or holds the rename field
         const FOutlinerLine& Line = List.Lines[Index];
         const bool bReveal = LOutlinerLibrary::TakeReveal(Data, Index);
         LUILibrary::TableRow();
@@ -114,6 +123,7 @@ void WOutlinerPanelWidget::DrawTable(const FOutlinerList& List)
             LUILibrary::RevealLast();
         }
     }
+    WUILongListWidget::LeaveTableRows(List.Lines.Num() - End);
     LUILibrary::EndTable();
 }
 
@@ -202,6 +212,9 @@ void WOutlinerPanelWidget::DrawFolderRow(const FOutlinerFolderView& Folder)
         ContextFolder = Folder.Folder;
         OpenMenu = FolderMenuId;
     }
+
+    // The arrows of all rows have the same name
+    const MUIIdScope Scope(Folder.Folder);
     LUILibrary::TableColumn();
     if (LUILibrary::IconButton(Folder.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Folder.bFolded ? "Expand" : "Collapse"))
     {
@@ -237,6 +250,9 @@ void WOutlinerPanelWidget::DrawEntityRow(const FOutlinerEntityView& Row, int32 D
         ContextEntity = Row.Entity;
         OpenMenu = EntityMenuId;
     }
+
+    // The eyes and arrows of all rows have the same names
+    const MUIIdScope Scope(FString::Format("{}", Row.Entity.GetNumber()));
     LUILibrary::Tooltip(FString::Format("{}\n{}", Row.Name, Row.Type));
     if (Row.bUnsaved)
     {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Assets/Types/FAssetId.h"
+#include "Assets/Types/TAssetStore.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Core/Reflection/Objects/MStructObject.h"
@@ -10,14 +10,11 @@
 class SDataLibrarySubsystem final : public SSubsystem
 {
 public: // Functions
-    /** Registers the library with Types as a subsystem of the session, run before each frame draws */
+    /** Registers the library with Types as a subsystem of the session */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
     /** Finds the session's asset registry, which holds the files */
     void Initialize(class MSession& Session) override;
-
-    /** Forgets the files that changed, so they are read again */
-    void OnFrame(float DeltaTime) override;
 
     /** The values of the data file Id, until it changes; null when it cannot be read */
     template <typename DataType>
@@ -31,8 +28,8 @@ public: // Functions
 
 private: // Variables
     /** Finds the files */
-    const class MAssetRegistry* Assets = nullptr;
+    const MAssetRegistry* Assets = nullptr;
 
     /** Read files, by asset; empty for one that cannot be read, so it is not read each frame */
-    TMap<FAssetId, MStructObject> Files;
+    TAssetStore<MStructObject> Files;
 };

@@ -1,10 +1,13 @@
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 
 #include "Core/Misc/Libraries/LHashLibrary.h"
+#include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "Physics3D/Libraries/LBox3DLibrary.h"
-#include "Physics3D/Objects/MCharacterMover.h"
+#include "Physics3D/Objects/MCapsuleSpace3D.h"
+#include "World/Components/CTransformComponent.h"
 #include "World/Debug/Types/FDebugBodies.h"
+#include "World/Solids/Objects/MCharacterMover.h"
 
 #include <box3d/box3d.h>
 
@@ -60,7 +63,7 @@ void SPhysics3DSubsystem::AddDebugBodies(FDebugBodies& Out) const
     }
 
     // A sensor has no contacts, so what is in it comes from the touches that games hear of
-    for (const FTouch& Touch : Touching)
+    for (const MTouchingPairs::FPair& Touch : Touches.GetPairs())
     {
         const CCollider3DComponent* const A = Touch.A.FindComponent<CCollider3DComponent>();
         const CCollider3DComponent* const B = Touch.B.FindComponent<CCollider3DComponent>();
@@ -88,11 +91,11 @@ TOptional<FHit3D> SPhysics3DSubsystem::CastSphere(
     return CastProxy(From, To, &Ball, Ignored, Layers);
 }
 
-TOptional<FVector> SPhysics3DSubsystem::FindLastStill(const FVector& From, const FVector& To, uint64 Layers) const
+TOptional<FVector> SPhysics3DSubsystem::FindLastStill(const FVector& From, const FVector& To) const
 {
     float Last = -1.0f;
     b3World_CastRay(b3LoadWorldId(WorldId), LBox3DLibrary::ToPosition(Origin, From), LBox3DLibrary::ToMeters(To - From),
-        LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, b3Pos, b3Vec3, float Fraction, uint64_t, int, int, void* Context)
+        LBox3DLibrary::GetQueryFilter(AllLayers), [](b3ShapeId Shape, b3Pos, b3Vec3, float Fraction, uint64_t, int, int, void* Context)
     {
         // Goes on through all of them
         if (LBox3DLibrary::Stops(Shape, 0) && b3Body_GetType(b3Shape_GetBody(Shape)) != b3_dynamicBody)
@@ -105,13 +108,13 @@ TOptional<FVector> SPhysics3DSubsystem::FindLastStill(const FVector& From, const
     return Last >= 0.0f ? TOptional<FVector>(From + (To - From) * Last) : TOptional<FVector>();
 }
 
-uint64 SPhysics3DSubsystem::GetStillNumber(const FVector& Min, const FVector& Max, uint64 Layers) const
+uint64 SPhysics3DSubsystem::GetStillNumber(const FVector& Min, const FVector& Max) const
 {
     b3AABB Box;
     Box.lowerBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Min));
     Box.upperBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Max));
     uint64 Number = 0;
-    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, void* Context)
+    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(AllLayers), [](b3ShapeId Shape, void* Context)
     {
         const b3BodyId Body = b3Shape_GetBody(Shape);
         if (LBox3DLibrary::Stops(Shape, 0) && b3Body_GetType(Body) != b3_dynamicBody)
@@ -128,20 +131,42 @@ uint64 SPhysics3DSubsystem::GetStillNumber(const FVector& Min, const FVector& Ma
     return Number;
 }
 
-bool SPhysics3DSubsystem::IsClear(const FVector& Min, const FVector& Max, uint64 Layers) const
+bool SPhysics3DSubsystem::MayHaveSolid(const FVector& Min, const FVector& Max) const
 {
     b3AABB Box;
     Box.lowerBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Min));
     Box.upperBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Max));
     bool bClear = true;
-    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, void* Context)
+    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(AllLayers), [](b3ShapeId Shape, void* Context)
     {
         // The first one that is no sensor says enough
         bool& bIsClear = *static_cast<bool*>(Context);
         bIsClear = b3Shape_IsSensor(Shape);
         return bIsClear;
     }, &bClear);
-    return bClear;
+    return !bClear;
+}
+
+bool SPhysics3DSubsystem::HasSolid(const FVector& Min, const FVector& Max) const
+{
+    return MayHaveSolid(Min, Max) && !OverlapBox((Min + Max) * 0.5f, Max - Min, FQuat()).IsEmpty();
+}
+
+TOptional<FSolidHit> SPhysics3DSubsystem::FindSolid(const FVector& From, const FVector& To) const
+{
+    LBox3DLibrary::FCast Closest;
+    b3World_CastRay(b3LoadWorldId(WorldId), LBox3DLibrary::ToPosition(Origin, From), LBox3DLibrary::ToMeters(To - From),
+        LBox3DLibrary::GetQueryFilter(AllLayers), [](b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t Material, int Triangle, int Child, void* Context)
+    {
+        // The line goes on out of a shape that it starts in, such as the capsule of a character that listens
+        return Fraction <= 0.0f ? -1.0f : LBox3DLibrary::OnCastHit(Shape, Point, Normal, Fraction, Material, Triangle, Child, Context);
+    }, &Closest);
+    const FEntity Entity = Closest.bHit ? FindShapeEntity(b3StoreShapeId(Closest.Shape)) : FEntity();
+    if (!Entity.IsValid())
+    {
+        return {};
+    }
+    return FSolidHit(Entity, LBox3DLibrary::FromPosition(Origin, Closest.Point), LBox3DLibrary::FromDirection(Closest.Normal), (To - From).Length() * Closest.Fraction);
 }
 
 TArray<FEntity> SPhysics3DSubsystem::OverlapSphere(const FVector& Center, float Radius, uint64 Layers) const
@@ -205,38 +230,92 @@ TArray<FEntity> SPhysics3DSubsystem::OverlapProxy(const FVector& Center, const b
     return Found;
 }
 
-FCharacterMoved3D SPhysics3DSubsystem::MoveCharacter(const FCharacterMove3D& Move, float DeltaTime) const
+TOptional<FCharacterBody> SPhysics3DSubsystem::FindCharacterBody(FEntity Entity) const
+{
+    const CCollider3DComponent* const Collider = Entity.FindComponent<CCollider3DComponent>();
+    const CBody3DComponent* const Body = Entity.FindComponent<CBody3DComponent>();
+    if (Collider == nullptr || Body == nullptr || Collider->Shape != ECollider3DShape::Capsule || Body->Type != EBody3DType::Kinematic)
+    {
+        return {};
+    }
+    const CCollider3DComponent Capsule = GetScaledCollider(*Collider, Entity.ComputeWorldTransform().Scale);
+    return FCharacterBody(Capsule.Radius, Capsule.Height, Capsule.Offset, Body->GravityScale);
+}
+
+FCharacterMoved SPhysics3DSubsystem::MoveCharacter(const FCharacterMove& Move, float DeltaTime) const
 {
     const FBody* const Own = FindBody(Move.Character);
-    MCharacterMover Mover(b3LoadWorldId(WorldId), Origin, Own != nullptr ? Own->BodyId : 0, Move);
-    Mover.Run(DeltaTime);
+    const MCapsuleSpace3D Space(*this, b3LoadWorldId(WorldId), Origin, Own != nullptr ? Own->BodyId : 0, Move);
+    return MCharacterMover(Space, Move).Run(DeltaTime);
+}
 
-    FCharacterMoved3D Moved;
-    Moved.Location = Mover.GetLocation();
-    Moved.Velocity = Mover.GetVelocity();
-    Moved.Ground = Mover.GetGround().Shape != 0 ? FindShapeEntity(Mover.GetGround().Shape) : FEntity();
-    Moved.GroundNormal = Mover.GetGround().Normal;
-    for (const MCharacterMover::FMet& Met : Mover.GetTouches())
+TOptional<float> SPhysics3DSubsystem::Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse)
+{
+    const CBody3DComponent* const Body = Entity.FindComponent<CBody3DComponent>();
+    if (Body == nullptr || Body->Type != EBody3DType::Dynamic)
     {
-        FHit3D Touch;
-        Touch.Entity = FindShapeEntity(Met.Shape);
-        Touch.Point = Met.Point;
-        Touch.Normal = Met.Normal;
-        const bool bKnown = Moved.Touches.ContainsByPredicate([&Touch](const FHit3D& Other)
-        {
-            return Other.Entity == Touch.Entity;
-        });
-        if (Touch.Entity.IsValid() && !bKnown)
-        {
-            Moved.Touches.Add(Touch);
-        }
+        return {};
     }
-    return Moved;
+    const float Before = FVector::DotProduct(Body->Velocity, Direction);
+    if (Speed > Before)
+    {
+        AddImpulse(Entity, Direction * LMathLibrary::Min((Speed - Before) * GetMass(Entity), MostImpulse));
+    }
+    return Before;
+}
+
+TOptional<FLooseBody> SPhysics3DSubsystem::FindLooseBody(FEntity Entity) const
+{
+    const FBody* const Body = FindBody(Entity);
+    const CBody3DComponent* const Settings = Entity.FindComponent<CBody3DComponent>();
+    if (Body == nullptr || !Body->bEnabled || Settings == nullptr || Settings->Type != EBody3DType::Dynamic)
+    {
+        return {};
+    }
+    const b3BodyId Id = b3LoadBodyId(Body->BodyId);
+    FLooseBody Found;
+    Found.bRests = !b3Body_IsAwake(Id);
+    Found.Place.Location = LBox3DLibrary::FromPosition(Origin, b3Body_GetPosition(Id));
+    Found.Place.Rotation = LBox3DLibrary::FromQuat(b3Body_GetRotation(Id));
+    Found.Middle = LBox3DLibrary::FromPosition(Origin, b3Body_GetWorldCenterOfMass(Id));
+    Found.Mass = b3Body_GetMass(Id);
+    Found.Velocity = Settings->Velocity;
+    Found.Turning = Settings->AngularVelocity;
+    Found.GravityScale = Settings->GravityScale;
+    bool bFirst = true;
+    for (const b3ShapeId Shape : LBox3DLibrary::GetShapes(Id))
+    {
+        // The other kinds are only for what never moves
+        b3AABB Box;
+        switch (b3Shape_GetType(Shape))
+        {
+        case b3_sphereShape:
+        {
+            const b3Sphere Sphere = b3Shape_GetSphere(Shape);
+            Box = b3ComputeSphereAABB(&Sphere, b3Transform_identity);
+            break;
+        }
+        case b3_capsuleShape:
+        {
+            const b3Capsule Capsule = b3Shape_GetCapsule(Shape);
+            Box = b3ComputeCapsuleAABB(&Capsule, b3Transform_identity);
+            break;
+        }
+        case b3_hullShape: Box = b3ComputeHullAABB(b3Shape_GetHull(Shape), b3Transform_identity); break;
+        default:           continue;
+        }
+        const FVector Low = LBox3DLibrary::FromMeters(Box.lowerBound);
+        const FVector High = LBox3DLibrary::FromMeters(Box.upperBound);
+        Found.Min = bFirst ? Low : FVector::Min(Found.Min, Low);
+        Found.Max = bFirst ? High : FVector::Max(Found.Max, High);
+        bFirst = false;
+    }
+    return Found;
 }
 
 uint64 SPhysics3DSubsystem::GetLayerMask(FStringView Layer) const
 {
-    const int32 Index = LayerNames.Find(FString(Layer));
+    const int32 Index = LayerNames.Find(Layer);
     if (Index == IndexNone)
     {
         return 0;
@@ -247,7 +326,7 @@ uint64 SPhysics3DSubsystem::GetLayerMask(FStringView Layer) const
 uint64 SPhysics3DSubsystem::AddLayer(FStringView Layer)
 {
     // Past the last bit, a new name shares Default's, said once for each name
-    if (!LayerNames.Contains(FString(Layer)))
+    if (!LayerNames.Contains(Layer))
     {
         if (LayerNames.Num() >= MaxLayers)
         {
@@ -270,4 +349,40 @@ float SPhysics3DSubsystem::GetMass(FEntity Entity) const
 {
     const FBody* const Body = FindBody(Entity);
     return Body != nullptr ? b3Body_GetMass(b3LoadBodyId(Body->BodyId)) : 0.0f;
+}
+
+void SPhysics3DSubsystem::AddBodies(MWorld&, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const
+{
+    for (const FEntity Entity : OverlapBox((Min + Max) * 0.5f, Max - Min, FQuat()))
+    {
+        const CCollider3DComponent* const Found = Entity.FindComponent<CCollider3DComponent>();
+        const CTransformComponent* const Where = Entity.FindComponent<CTransformComponent>();
+        if (Found == nullptr || Where == nullptr)
+        {
+            continue;
+        }
+        const CCollider3DComponent Collider = GetScaledCollider(*Found, Where->World.Scale);
+        const auto GetPlace = [&Collider](const FTransform& Transform)
+        {
+            FTransform Place = Transform;
+            Place.Scale = FVector::One();
+            Place.Location = Place.TransformPosition(Collider.Offset);
+            return Place;
+        };
+        FSolidBody Body;
+        Body.Entity = Entity;
+        Body.Now = GetPlace(Where->World);
+        Body.Before = Where->bMoved ? GetPlace(Where->PreviousWorld) : Body.Now;
+        switch (Collider.Shape)
+        {
+        case ECollider3DShape::Sphere: Body.Radius = Collider.Radius; break;
+        case ECollider3DShape::Box:    Body.HalfSize = Collider.Size * 0.5f; break;
+        case ECollider3DShape::Capsule:
+            Body.Radius = Collider.Radius;
+            Body.HalfLength = LMathLibrary::Max(Collider.Height * 0.5f - Collider.Radius, 0.0f);
+            break;
+        default: continue;
+        }
+        Out.Add(Body);
+    }
 }

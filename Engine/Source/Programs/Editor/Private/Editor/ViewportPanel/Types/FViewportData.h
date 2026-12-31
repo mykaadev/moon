@@ -8,6 +8,7 @@
 #include "Editor/ViewportPanel/Types/ViewportPanelTypes.h"
 #include "EditorFramework/Views/Objects/MEditorViewCamera.h"
 #include "Rendering/Types/FCameraView.h"
+#include "Rendering/Types/FRenderFlatWater.h"
 #include "UI/Types/FUIStyle.h"
 #include "UI/Types/UITypes.h"
 #include "World/Objects/MWorld.h"
@@ -41,6 +42,9 @@ struct FViewportData final
 
     /** The pane being drawn or acted on now: while drawing, each in turn; otherwise the active pane */
     int32 CurrentPane = 0;
+
+    /** The water of a 2D scene that the last picture showed, to find what a click meets */
+    TArray<FRenderFlatWater> Waters;
 
     /** The saved view bookmarks of every scene */
     FViewBookmarkList Bookmarks;

@@ -1,10 +1,13 @@
 #include "Assets/Registries/MAssetRegistry.h"
 
 #include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Libraries/LAssetTablesLibrary.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/FileSystem/Objects/MFileWatcher.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Misc/Libraries/LHashLibrary.h"
 
 static constexpr FLogCategory LogAssetRegistry = FLogCategory("Assets");
 
@@ -80,6 +83,17 @@ void MAssetRegistry::PollChanges()
     // An asset file needs a scan only when it names another id or type than the last one found, or cannot be read
     for (const FAssetHead& Head : ReadHeads(Present))
     {
+        if (const FAssetHead* const Old = Heads.Find(Head.Path))
+        {
+            // A table needs a scan too when a row came, went or has another name
+            bool bSameRows = Old->Rows.Num() == Head.Rows.Num();
+            for (int32 Index = 0; bSameRows && Index < Head.Rows.Num(); ++Index)
+            {
+                bSameRows = Head.Rows[Index].IsSameAsset(Old->Rows[Index]);
+            }
+            bRescan = bRescan || !bSameRows;
+            AddChangedRows(*Old, Head);
+        }
         Heads.Add(Head.Path, Head);
         const FAssetEntry* const Entry = FindAssetAt(Head.Path);
         bRescan = bRescan || Entry == nullptr || !Entry->Type.GetText().Equals(Head.Type, ECaseSensitivity::Insensitive);
@@ -181,22 +195,10 @@ TArray<MAssetRegistry::FAssetHead> MAssetRegistry::ReadHeads(TArrayView<const FS
     // The first read of a file just written is slow on Windows, which adds up when many are new together
     TArray<FAssetHead> Read;
     Read.SetNum(Files.Num());
-    const auto ReadBatch = [this, Files, &Read](int32 Begin, int32 End, int32)
+    MJobSystem::RunEach(Jobs, Files.Num(), 1, [this, Files, &Read](int32 Index)
     {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Read[Index] = ReadHead(Files[Index]);
-        }
-    };
-    if (Jobs != nullptr && Files.Num() > 1)
-    {
-        // Only these files, as another system's long job would hold up the caller
-        Jobs->WaitOwn(Jobs->Start(Files.Num(), 1, ReadBatch));
-    }
-    else
-    {
-        ReadBatch(0, Files.Num(), 0);
-    }
+        Read[Index] = ReadHead(Files[Index]);
+    });
     return Read;
 }
 
@@ -220,11 +222,62 @@ MAssetRegistry::FAssetHead MAssetRegistry::ReadHead(const FString& File) const
     }
     Head.Id = Meta->Id;
     Head.Type = Meta->Type;
-    if (Head.Warnings.IsEmpty())
+    if (FName::FromRuntime(Head.Type) == FAssetsAssetTypes::DataTable)
+    {
+        Head.Problem = ReadRows(File, Head.Rows);
+    }
+    if (Head.Warnings.IsEmpty() && Head.Problem.IsEmpty())
     {
         Head.Stamp = Stamp;
     }
     return Head;
+}
+
+FString MAssetRegistry::ReadRows(const FString& File, TArray<FRowHead>& OutRows)
+{
+    const TResult<TArray<FAssetRow>> Rows = LAssetTablesLibrary::ReadRows(File);
+    if (Rows.IsError())
+    {
+        return Rows.GetError().Message;
+    }
+    TSet<FString> Names;
+    for (const FAssetRow& Row : *Rows)
+    {
+        FRowHead& Head = OutRows.Emplace();
+        Head.Path = LAssetFileLibrary::GetPath(File, Row.Name);
+        Head.Hash = LHashLibrary::Bytes(0, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Row.Text.GetCStr()), Row.Text.Len()));
+        const TResult<FAssetMeta> Meta = LAssetFileLibrary::ParseMeta(LAssetFileLibrary::GetHead(Row.Text), Head.Path);
+        if (Meta.IsError())
+        {
+            Head.Problem = Meta.GetError().Message;
+            continue;
+        }
+        Head.Id = Meta->Id;
+        Head.Type = Meta->Type;
+        const FString Name = Row.Name.ToLower();
+        if (Names.Contains(Name))
+        {
+            Head.Problem = FString::Format("The table '{}' has two rows named '{}'. Give one of them another name.", File, Row.Name);
+        }
+        Names.Add(Name);
+    }
+    return FString();
+}
+
+void MAssetRegistry::AddChangedRows(const FAssetHead& Old, const FAssetHead& New)
+{
+    TMap<FAssetId, uint64> Before;
+    for (const FRowHead& Row : Old.Rows)
+    {
+        Before.Add(Row.Id, Row.Hash);
+    }
+    for (const FRowHead& Row : New.Rows)
+    {
+        if (const uint64* const Hash = Before.Find(Row.Id); Hash != nullptr && *Hash != Row.Hash)
+        {
+            NextChangedAssets.AddUnique(Row.Id);
+        }
+    }
 }
 
 static void SortByFile(TArray<FAssetEntry>& Entries)
@@ -261,6 +314,27 @@ TArray<FAssetEntry> MAssetRegistry::GetEntries(FName Type) const
     return OfType;
 }
 
+const FAssetEntry* MAssetRegistry::FindTable(const FAssetEntry& Row) const
+{
+    return LAssetTablesLibrary::IsRow(Row.File) ? FindAssetAt(LAssetTablesLibrary::GetFile(Row.File)) : nullptr;
+}
+
+TArray<FAssetEntry> MAssetRegistry::GetRows(const FAssetEntry& Table) const
+{
+    TArray<FAssetEntry> Rows;
+    if (const FAssetHead* const Head = Heads.Find(LPathLibrary::Normalize(Table.File)))
+    {
+        for (const FRowHead& Row : Head->Rows)
+        {
+            if (const FAssetEntry* const Entry = FindAsset(Row.Id); Entry != nullptr && Entry->File == Row.Path)
+            {
+                Rows.Add(*Entry);
+            }
+        }
+    }
+    return Rows;
+}
+
 TResult<void> MAssetRegistry::CheckCanChange(const FAssetEntry& Entry)
 {
     if (!Entry.Module.IsEmpty())
@@ -295,7 +369,7 @@ FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
 FString MAssetRegistry::GetDisplayPath(const FAssetEntry& Entry) const
 {
     const FString Root = GetRootName(Entry);
-    const FString Folder = LPathLibrary::GetDirectory(GetContentPath(Entry));
+    const FString Folder = LPathLibrary::GetDirectory(LAssetTablesLibrary::GetShownPath(GetContentPath(Entry)));
     return Folder.IsEmpty() ? FString::Format("{}/{}", Root, GetDisplayName(Entry))
                             : FString::Format("{}/{}/{}", Root, Folder, GetDisplayName(Entry));
 }
@@ -358,12 +432,22 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
 
     // The path people see wins, with or without the extension: it says whose asset it is
     FString Path = LPathLibrary::Normalize(Text.TrimStartAndEnd());
+
+    // Putting paths together takes long, so only for the few files with the right name
+    TArray<const FAssetEntry*> Named;
+    const FString Name = LPathLibrary::GetFileName(Path);
     for (const auto& [Id, Entry] : Entries)
     {
-        if (IsWanted(Entry.Type)
-            && (GetDisplayPath(Entry) == Path || FString::Format("{}/{}", GetRootName(Entry), GetContentPath(Entry)) == Path))
+        if (HasName(Entry.File, Name) && IsWanted(Entry.Type))
         {
-            return Entry;
+            Named.Add(&Entry);
+        }
+    }
+    for (const FAssetEntry* const Entry : Named)
+    {
+        if (GetDisplayPath(*Entry) == Path || FString::Format("{}/{}", GetRootName(*Entry), GetContentPath(*Entry)) == Path)
+        {
+            return *Entry;
         }
     }
 
@@ -376,12 +460,9 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
     }
     TArray<FAssetEntry> Matches;
     TArray<FAssetEntry> ModuleMatches;
-    for (const auto& [Id, Entry] : Entries)
+    for (const FAssetEntry* const Each : Named)
     {
-        if (!IsWanted(Entry.Type))
-        {
-            continue;
-        }
+        const FAssetEntry& Entry = *Each;
         const FString ContentPath = GetContentPath(Entry);
         if (!Entry.Module.IsEmpty())
         {
@@ -421,6 +502,37 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
     return MakeError("'{}' names {} assets: {}. Give its path.", Path, Matches.Num(), FString::Join(Paths, ", "));
 }
 
+bool MAssetRegistry::HasName(FStringView File, FStringView Name)
+{
+    int32 At = File.Len();
+    while (At > 0 && File[At - 1] != '/' && File[At - 1] != '\\')
+    {
+        --At;
+    }
+    const auto SkipSpaces = [](FStringView Text, int32& Place)
+    {
+        while (Place < Text.Len() && Text[Place] == ' ')
+        {
+            ++Place;
+        }
+    };
+    int32 Letter = 0;
+    for (;; ++At, ++Letter)
+    {
+        SkipSpaces(File, At);
+        SkipSpaces(Name, Letter);
+        if (Letter == Name.Len())
+        {
+            // All of the file's name, or all before its extension
+            return At == File.Len() || File[At] == '.';
+        }
+        if (At == File.Len() || !File.Mid(At, 1).Equals(Name.Mid(Letter, 1), ECaseSensitivity::Insensitive))
+        {
+            return false;
+        }
+    }
+}
+
 bool MAssetRegistry::IsNamedBy(FStringView Path, FStringView Wanted)
 {
     const FString Name = LPathLibrary::GetBaseFileName(Path);
@@ -432,8 +544,8 @@ bool MAssetRegistry::IsNamedBy(FStringView Path, FStringView Wanted)
     }
     const FString Folder = LPathLibrary::GetDirectory(Path);
     const FString WithoutExtension = Folder.IsEmpty() ? Name : FString::Format("{}/{}", Folder, Name);
-    return Wanted.Equals(Path, ECaseSensitivity::Insensitive)
-        || Wanted.Equals(WithoutExtension, ECaseSensitivity::Insensitive);
+    return Wanted.Equals(Path, ECaseSensitivity::Insensitive) || Wanted.Equals(WithoutExtension, ECaseSensitivity::Insensitive)
+        || Wanted.Equals(LAssetTablesLibrary::GetShownPath(WithoutExtension), ECaseSensitivity::Insensitive);
 }
 
 TResult<void> MAssetRegistry::Rescan()
@@ -470,6 +582,14 @@ TResult<void> MAssetRegistry::Scan()
     for (const FModuleContent& Content : ModuleContent)
     {
         ENGINE_RETURN_IF_ERROR(ScanFolder(Content.Directory, Content.Module, Found));
+    }
+
+    for (const auto& [Path, Head] : Found)
+    {
+        if (const FAssetHead* const Old = Head.Rows.IsEmpty() ? nullptr : Heads.Find(Path))
+        {
+            AddChangedRows(*Old, Head);
+        }
     }
 
     // A file that is gone takes its head along
@@ -510,23 +630,29 @@ TResult<void> MAssetRegistry::ScanFolder(FStringView Directory, FStringView Modu
         {
             LLogLibrary::Warning(LogAssetRegistry, "{}", Warning);
         }
-        if (!Head.Problem.IsEmpty())
+        AddFound(Head.Id, Head.Type, File, Module, Head.Problem);
+        for (const FRowHead& Row : Head.Rows)
         {
-            Problems.Add(FAssetProblem(File, Head.Problem));
-            continue;
+            AddFound(Row.Id, Row.Type, Row.Path, Module, Row.Problem);
         }
-
-        if (const FAssetEntry* const Existing = Entries.Find(Head.Id))
-        {
-            Problems.Add(FAssetProblem(File, FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.",
-                Existing->File, File, Head.Id)));
-            continue;
-        }
-
-        const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FName::FromRuntime(Head.Type));
-        Entries.Add(Head.Id, FAssetEntry(Head.Id, Type != nullptr ? Type->Name : GetUnknownType(Head.Type), File, FString(Module)));
     }
     return {};
+}
+
+void MAssetRegistry::AddFound(FAssetId Id, const FString& Type, const FString& File, FStringView Module, const FString& Problem)
+{
+    if (!Problem.IsEmpty())
+    {
+        Problems.Add(FAssetProblem(File, Problem));
+        return;
+    }
+    if (const FAssetEntry* const Existing = Entries.Find(Id))
+    {
+        Problems.Add(FAssetProblem(File, FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.", Existing->File, File, Id)));
+        return;
+    }
+    const FAssetTypeDesc* const Desc = AssetTypes.FindDesc(FName::FromRuntime(Type));
+    Entries.Add(Id, FAssetEntry(Id, Desc != nullptr ? Desc->Name : GetUnknownType(Type), File, FString(Module)));
 }
 
 FName MAssetRegistry::GetUnknownType(const FString& Type)

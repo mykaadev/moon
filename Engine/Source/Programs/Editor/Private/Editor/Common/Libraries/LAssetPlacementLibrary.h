@@ -27,20 +27,20 @@ public: // Functions
     [[nodiscard]] static const struct FAssetEntry* FindDragged(class MEditor& Editor, FStringView Payload);
 
     /** The asset Entity shows with Show in Content Browser, or the reason when there is none */
-    [[nodiscard]] static TResult<FAssetId> FindAssetOf(class MApplication& Application, FEntity Entity);
+    [[nodiscard]] static TResult<FAssetId> FindAssetOf(class MEditor& Editor, FEntity Entity);
 
     /** The root of the prefab open in the editor, which placed things go under */
     [[nodiscard]] static FEntity FindPrefabRoot(class MEditor& Editor);
 
-    /** Where Entry rests when placed at Location; a loaded mesh is lifted by its depth */
+    /** Where Entry rests when placed at Location: a loaded mesh stands on it */
     [[nodiscard]] static FVector GetRestingPoint(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location);
+
+    /** The sprite of the piece Name of the texture Entry, or of all of it without one */
+    [[nodiscard]] static FPlacedEntity MakeSprite(class MEditor& Editor, const struct FAssetEntry& Entry, FStringView Name);
 
 private: // Functions
     /** The entities that Entry places; unset for a prefab or a scene, which places an instance, and for an asset that places nothing */
     [[nodiscard]] static TOptional<FPlacedEntity> FindPlaced(class MEditor& Editor, const struct FAssetEntry& Entry);
-
-    /** The sprite of the piece Name of the texture Entry, or of all of it without one */
-    [[nodiscard]] static FPlacedEntity MakeSprite(class MEditor& Editor, const struct FAssetEntry& Entry, FStringView Name);
 
     /** Turns a sprite so that its picture stands in the scene as it does in its file */
     static void SetUpright(class MEditor& Editor, FPlacedEntity& Placed);

@@ -1,0 +1,14 @@
+[Object]
+Id = "f7ecbb33-5039-59be-a70b-b53924cfb9a3"
+Name = "Wall Right 0 5"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 4330.0, 350.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [60.0, 100.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

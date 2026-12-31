@@ -6,9 +6,13 @@ Use them to find out why something looks wrong or draws slowly.
 
 ## Turn on a view
 
-In the editor, click **Lit** in the bar at the top of the viewport, and choose a mode: **Lit**, **Unlit**, **Wireframe**, **Lighting**, or **Complexity**. The rest are under **More**. The button shows the name of the mode that is on, and has an outline while that is not **Lit**.
+In the editor, click the eye in the bar at the top of the viewport. This **Show** menu has, from top to bottom:
 
-The **Show** menu beside it has all the overlays.
+- The view modes, of which one is on at a time: **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**. Click **Other Modes** to see the rest.
+- What you switch often, such as the grid and the icons.
+- The overlays in groups. Click a group to open it. It shows how many of its overlays are on.
+
+The menu stays open while you choose. Click beside it or press `Esc` to close it. The button is blue while the mode is not **Lit**; rest the mouse on it to see the name.
 
 In a game, press the `` ` `` key to open the command bar, and type a command:
 
@@ -31,13 +35,16 @@ A Shipping build has no view modes.
 | Question | View |
 |---|---|
 | Why is this too dark or too bright? | `exposure`, `probe` |
+| Why is this sound soft or dull? | `sounds` |
 | Why does this shadow look bad? | `shadow.levels`, `shadow.pages` |
 | Why is the frame slow? | `complexity`, `overdraw`, `triangles`, `draws`, `clusterlevels`, `occlusion` |
+| Which things does the engine skip together? | `groups` |
 | Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clusterblocks`, `clustercull` |
 | How exact is the shape of this far mesh? | `clusterlevels`, `detailerror` |
 | Is this texture too large? | `mips`, `textures` |
 | Why does something change each frame? | `moved`, `uploaded`, `shadow.updates` |
 | Why does this edge flicker, or leave a trail? | `velocity`, `history`, `thin`, `pixel` |
+| Is this normal map the right way up? | `normals` |
 | Where does the wind blow, and how strong is it? | `wind.arrows`, `wind.gusts`, `wind.sources` |
 | Why does this plant bend? | `wind.arrows`, `wind.pushes` |
 | Are the parts of this model set up? | `parts` |
@@ -52,6 +59,7 @@ To measure how long a frame takes, see [Profiling](Profiling.md).
 | `show unlit` | The base colors, with no light |
 | `show wireframe` | The edges of the triangles |
 | `show lighting` | The light alone, as if every surface were gray |
+| `show normals` | The way each surface faces, normal maps included. In 3D the color is the direction in the world. In 2D a sprite has the colors of a normal map: red faces right, green faces up and blue faces you |
 
 ![Gray boxes and balls at night, with the light of a few lamps on them](../Images/ViewLighting.jpg)
 
@@ -182,6 +190,12 @@ The blocks that you see are the cells of the light grid. See [Inside the Rendere
 | Blue | The mesh was also visible in the last frame |
 | Orange | The mesh came into view in this frame |
 
+## Scene Groups
+
+`show groups` gives one color to each scene group. A group holds up to 64 things that stand close together. The engine tests a group first, and the things in it only when the group can show.
+
+A good group is a small patch of the level. Very large things have groups of their own, and so do things that have moved. When many things of one color lie far apart, the engine can skip less.
+
 ## Clusters and Cluster Culling
 
 These modes show the parts that [Selene](Selene.md) cuts each mesh into.
@@ -274,6 +288,8 @@ When you click **Play**, the viewport shows only the game, in the Lit mode and w
 | `show contacts` | **Contacts** | Where bodies touch |
 | `show velocities` | **Velocities** | The speed and direction of each body |
 | `show areas` | **Areas** | Where the terrain is clear or has a hole |
+| `show water` | **Water Surfaces** | Where the surface of each [water](Water.md) is, and which way it flows |
+| `show floating` | **Floating Bodies** | How strongly water pushes each thing that [floats](Water.md#let-things-float) |
 
 ### Wind
 
@@ -281,7 +297,7 @@ These four overlays show the [wind](Wind.md) that the plants feel. They are draw
 
 ![A meadow with two walls. Arrows and colors on the grass show that the air is slow behind the walls and fast in the gap between them](../Images/ViewWind.jpg)
 
-**Wind Arrows** puts an arrow on each square of the ground. Far away the squares are larger, so the arrows stay readable. A longer arrow means faster air, and slow air has a faint arrow. Gold arrows are where a Wind Source moves the air. The arrows lie flat, so they do not show air that goes up or down.
+**Wind Arrows** puts an arrow on each square of the ground. Far away the squares are larger, so the arrows stay readable. A longer arrow means faster air, and slow air has a faint arrow. Gold arrows are where a Wind Source moves the air. The arrows lie flat, so they do not show air that goes up or down. They are on the ground that the picture shows, and grass does not hide them.
 
 **Gust Map** has one color for each speed:
 
@@ -297,7 +313,7 @@ The colors show the air and not the plants. So a stone has a color too, although
 
 **Wind Sources** draws a ball around each Wind Source, as large as its `Radius`. The arrows in it show its `Flow`: along, outward or around.
 
-**Pushed Plants** is purple where something pushes plants aside. The stronger the color, the harder the push. It fades while the plants stand up again.
+**Pushed Plants** is purple where something pushes plants aside. The stronger the color, the harder the push. Small arrows show which way. Both fade while the plants stand up again.
 
 ### Magnified Pixel
 

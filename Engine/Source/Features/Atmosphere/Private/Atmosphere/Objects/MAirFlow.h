@@ -19,8 +19,8 @@ public: // Functions
     MAirFlow(const MAirFlow&) = delete;
     MAirFlow& operator=(const MAirFlow&) = delete;
 
-    /** Lets DeltaTime seconds pass in Wind around Eye, between the colliders of Physics */
-    void Update(const class SPhysics3DSubsystem& Physics, const FRenderWind& Wind, const FVector& Eye, float DeltaTime);
+    /** Lets DeltaTime seconds pass in Wind around Eye, between Solids */
+    void Update(const class ISolids& Solids, const FRenderWind& Wind, const FVector& Eye, float DeltaTime);
 
     /** Gives Wind what solid things change of it now */
     void AddTo(FRenderWind& Wind) const;

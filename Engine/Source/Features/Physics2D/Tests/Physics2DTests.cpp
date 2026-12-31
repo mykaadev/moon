@@ -1,11 +1,13 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Components/CJoint2DComponent.h"
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "Physics2D/Types/FBody2DEvents.h"
-#include "Physics2D/Types/FPhysics2DSettings.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
+#include "World/Solids/Interfaces/ISolids.h"
 #include "World/Types/FScenePlane.h"
 
 #include <doctest/doctest.h>
@@ -20,8 +22,9 @@ public: // Functions
           Physics(World->AddSubsystem<SPhysics2DSubsystem>(ETickGroup::Physics))
     {
         const FEntity Settings = World->CreateEntity("World Settings");
-        Settings.AddComponent<CSceneSettingsComponent>().Plane = Plane;
-        Settings.AddComponent<FPhysics2DSettings>().Gravity = Gravity;
+        CSceneSettingsComponent& Scene = Settings.AddComponent<CSceneSettingsComponent>();
+        Scene.Plane = Plane;
+        Scene.Gravity = FScenePlane(Plane).FromPlane(Gravity);
     }
 
     /** An entity at Position on the 2D plane, in centimeters */
@@ -135,6 +138,92 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
     CHECK(LMathLibrary::Abs(FPhysicsTest::GetPosition(Ball).X) < 0.01f);
     CHECK(Test.Physics.IsTouching(Ball, Floor));
     CHECK(FPhysicsTest::GetPosition(Floor) == FVector2(0.0f, 0.0f));
+
+    // Water and the like ask for what lies loose, and push it: a force of twice its weight lifts it as fast as it fell
+    CHECK_FALSE(Test.Physics.FindLooseBody(Floor).IsSet());
+    const FLooseBody Loose = Test.Physics.FindLooseBody(Ball).GetValue();
+    CHECK(Loose.bRests);
+    CHECK((Loose.Max - Loose.Min).Equals(FScenePlane().FromPlane(FVector2(100.0f, 100.0f)), 0.1f));
+    for (int32 Index = 0; Index < 30; ++Index)
+    {
+        Test.Physics.AddForceAt(Ball, FScenePlane().FromPlane(FVector2(0.0f, 2.0f * 980.0f * Loose.Mass)), Loose.Middle);
+        Test.Step();
+    }
+    CHECK(Ball.GetComponent<CBody2DComponent>().Velocity.Y == doctest::Approx(490.0f).epsilon(0.02));
+
+    // Lights and cloth ask for what is near them in a 2D scene: the floor, but not the ball above it
+    TArray<FSolidBody> Near;
+    Test.Physics.AddBodies(*Test.World, FVector(-80.0f, 500.0f, 0.0f), FVector(20.0f, 600.0f, 0.0f), Near);
+    CHECK(Near.IsEmpty());
+    LSceneLibrary::FindSettings(*Test.World).EditComponent<CSceneSettingsComponent>().bFlat = true;
+    Test.Physics.AddBodies(*Test.World, FVector(-80.0f, 500.0f, 0.0f), FVector(20.0f, 600.0f, 0.0f), Near);
+    REQUIRE(Near.Num() == 1);
+    CHECK(Near[0].Entity == Floor);
+    CHECK(Near[0].Now.Rotation.RotateVector(FVector(Near[0].HalfSize.X, 0.0f, 0.0f)).Equals(FVector(0.0f, 1000.0f, 0.0f), 0.1f));
+}
+
+TEST_CASE("A polygon that bends inward is solid along its outline, and what is one way stops only what comes from above")
+{
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
+    const auto Turn = [](FEntity Entity) { Entity.EditComponent<CTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f); };
+    const auto Throw = [&Test](FVector2 From, float Up)
+    {
+        const FEntity Ball = Test.Make("Ball", From);
+        Ball.AddComponent<CBody2DComponent>().Velocity.Y = Up;
+        Ball.AddComponent<CCollider2DComponent>().Radius = 20.0f;
+        return Ball;
+    };
+
+    // A cup: two high sides, and a floor between them that is 100 over its own bottom
+    const FEntity Cup = Test.Make("Cup", FVector2(1000.0f, 0.0f));
+    Turn(Cup);
+    CCollider2DComponent Outline;
+    Outline.Shape = ECollider2DShape::Polygon;
+    Outline.Points = {FVector2(-200.0f, 0.0f), FVector2(200.0f, 0.0f), FVector2(200.0f, 300.0f), FVector2(150.0f, 300.0f), FVector2(150.0f, 100.0f), FVector2(-150.0f, 100.0f),
+        FVector2(-150.0f, 300.0f), FVector2(-200.0f, 300.0f)};
+    Cup.AddComponent(Outline);
+    const FEntity Plank = Test.Make("Plank", FVector2(0.0f, 0.0f));
+    Turn(Plank);
+    CCollider2DComponent OneWay = FPhysicsTest::MakeBoxCollider(FVector2(400.0f, 20.0f));
+    OneWay.bOneWay = true;
+    Plank.AddComponent(OneWay);
+
+    // From below one ball goes through the plank and comes to rest on it; another one does not get high enough
+    const FEntity InCup = Throw(FVector2(1000.0f, 250.0f), 0.0f);
+    const FEntity Through = Throw(FVector2(0.0f, -100.0f), 700.0f);
+    const FEntity TooLow = Throw(FVector2(100.0f, -100.0f), 440.0f);
+    Test.Step(180);
+    CHECK(FPhysicsTest::GetPosition(InCup).Y == doctest::Approx(120.0f).epsilon(0.02));
+    CHECK(FPhysicsTest::GetPosition(Through).Y == doctest::Approx(30.0f).epsilon(0.05));
+    CHECK(FPhysicsTest::GetPosition(TooLow).Y < -500.0f);
+    CHECK(Test.Physics.IsTouching(InCup, Cup));
+
+    // A ray meets the outline and none of the seams inside
+    const TOptional<FHit2D> Hit = Test.Physics.CastRay(FVector2(900.0f, 500.0f), FVector2(900.0f, -500.0f));
+    REQUIRE(Hit.IsSet());
+    CHECK(Hit->Distance == doctest::Approx(400.0f));
+    CHECK_FALSE(Test.Physics.CastRay(FVector2(810.0f, 50.0f), FVector2(1190.0f, 50.0f)).IsSet());
+}
+
+TEST_CASE("A body under another body goes where the physics takes it, also when it was made first")
+{
+    const FPhysicsTest Test(FVector2(0.0f, 0.0f));
+    const FEntity Child = Test.Make("Child", FVector2(300.0f, 0.0f));
+    Child.AddComponent<CBody2DComponent>().LinearDamping = 0.0f;
+    Child.AddComponent<CCollider2DComponent>().Radius = 10.0f;
+    Test.Step();
+    const FEntity Parent = Test.Make("Parent", FVector2(0.0f, 0.0f));
+    CBody2DComponent& Settings = Parent.AddComponent<CBody2DComponent>();
+    Settings.LinearDamping = 0.0f;
+    Settings.Velocity = FVector2(600.0f, 0.0f);
+    Parent.AddComponent<CCollider2DComponent>().Radius = 10.0f;
+    REQUIRE(Child.SetParent(Parent));
+
+    // The parent flies away under it, and nothing moves the child
+    Test.Step(20);
+    CHECK(FPhysicsTest::GetPosition(Parent).X == doctest::Approx(200.0f).epsilon(0.01));
+    CHECK(FScenePlane().ToPlane(Child.ComputeWorldTransform().Location).X == doctest::Approx(300.0f).epsilon(0.001));
+    CHECK(LMathLibrary::Abs(Child.GetComponent<CBody2DComponent>().Velocity.X) < 0.01f);
 }
 
 TEST_CASE("A sensor notices a body that goes through it, and touches nothing")
@@ -232,6 +321,59 @@ TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
     Probe.EditComponent<CBody2DComponent>().Velocity = {};
     Test.Step();
     CHECK(FPhysicsTest::GetPosition(Probe).Y == doctest::Approx(500.0f + 61.0f));
+}
+
+TEST_CASE("A joint holds a body on another or on the world, and keeps a hinge's limits when the body is made again")
+{
+    // A door that hangs on the world by its entity and reaches to the right, as an entity faces up in the picture
+    const FPhysicsTest Test = FPhysicsTest(FVector2(0.0f, -980.0f));
+    const FEntity Door = Test.Make("Door", FVector2(0.0f, 500.0f));
+    Door.SetId(FEntityId::New());
+    CCollider2DComponent Side = FPhysicsTest::MakeBoxCollider(FVector2(10.0f, 100.0f));
+    Side.Offset = FVector2(0.0f, -50.0f);
+    Door.AddComponent<CCollider2DComponent>(Side);
+    Door.AddComponent<CBody2DComponent>();
+    CJoint2DComponent Hinge;
+    Hinge.bLimited = true;
+    Hinge.LowerAngle = -30.0f;
+    Door.AddComponent<CJoint2DComponent>(Hinge);
+
+    // A body glued to the end of the door
+    const FEntity Weight = Test.Make("Weight", FVector2(100.0f, 500.0f));
+    Weight.AddComponent<CCollider2DComponent>(FPhysicsTest::MakeBoxCollider(FVector2(10.0f, 10.0f)));
+    Weight.AddComponent<CBody2DComponent>();
+    CJoint2DComponent Glue;
+    Glue.Type = EJoint2DType::Fixed;
+    Glue.Other = FEntityRef::To(Door);
+    Weight.AddComponent<CJoint2DComponent>(Glue);
+
+    const FScenePlane Plane = FScenePlane::Of(*Test.World);
+    const auto GetAngle = [&Plane, Door]
+    {
+        return LMathLibrary::RadiansToDegrees(Plane.ToPlaneAngle(Door.GetComponent<CTransformComponent>().World.Rotation)) - 90.0f;
+    };
+    const auto GetPlace = [&Plane](FEntity Entity)
+    {
+        return Plane.ToPlane(Entity.GetComponent<CTransformComponent>().World.Location);
+    };
+    Test.Step(120);
+    CHECK(GetAngle() == doctest::Approx(-30.0f).epsilon(0.05));
+    CHECK((GetPlace(Door) - FVector2(0.0f, 500.0f)).Length() < 2.0f);
+    CHECK((GetPlace(Weight) - FVector2(86.6f, 450.0f)).Length() < 4.0f);
+
+    // Another weight makes the body again: the limit is still from where the door was placed
+    Door.EditComponent<CBody2DComponent>().GravityScale = 2.0f;
+    Test.Step(120);
+    CHECK(GetAngle() == doctest::Approx(-30.0f).epsilon(0.05));
+
+    // A motor lifts it, and without the joint it falls
+    Door.EditComponent<CJoint2DComponent>().MotorSpeed = 90.0f;
+    Door.EditComponent<CJoint2DComponent>().MaxMotorTorque = 20.0f;
+    Test.Step(120);
+    CHECK(GetAngle() == doctest::Approx(45.0f).epsilon(0.05));
+    Door.RemoveComponent<CJoint2DComponent>();
+    Test.Step(60);
+    CHECK(GetPlace(Door).Y < 300.0f);
 }
 
 TEST_CASE("The same scene, changed the same way, gives the same result to the bit")

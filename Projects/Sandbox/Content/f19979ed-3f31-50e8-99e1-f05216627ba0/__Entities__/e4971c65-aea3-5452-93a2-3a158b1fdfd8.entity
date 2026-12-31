@@ -1,0 +1,28 @@
+[Object]
+Id = "e4971c65-aea3-5452-93a2-3a158b1fdfd8"
+Name = "Plants"
+Format = 1
+
+[Components.Transform]
+
+[Components.TileLayer]
+TileSet = "946950c8-e670-47f2-ac52-878bac78f885"
+TileSize = [40.0, 40.0]
+DrawOrder = -2
+bCollides = false
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Y = -1
+Tiles = "925*0 21"
+
+[[Components.TileLayer.Chunks]]
+Y = -1
+Tiles = "898*0 2*21"
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Tiles = "16*0 8 0 21 0 22 0 27"
+
+[[Components.TileLayer.Chunks]]
+Tiles = "109*0 21"

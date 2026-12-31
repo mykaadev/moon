@@ -8,10 +8,10 @@ Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
 Local.Location = [0.0, 0.0, 0.0]
 
 [Components.TerrainModifier]
-Area = { Type = "AlongSpline" }
+Area = { Type = "TerrainSplineArea" }
 Actions = [
-    { Type = "Flatten" },
-    { Type = "Paint", Surface = 3, Ragged = 30.0, Seam = 60.0 },
+    { Type = "TerrainFlattenAction" },
+    { Type = "TerrainPaintAction", Surface = 3, Ragged = 30.0, Seam = 60.0 },
 ]
 Falloff = 700.0
 Order = 4

@@ -6,6 +6,4 @@ Format = 1
 [Components.SceneSettings]
 Background = "#8DB9E8FF"
 
-[Components.Physics2DSettings]
-
 [Components.Physics3DSettings]

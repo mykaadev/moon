@@ -7,7 +7,6 @@
 #include "Particles/Libraries/LParticleStepsLibrary.h"
 #include "Particles/Types/FEffect.h"
 #include "Particles/Types/FEffectRun.h"
-#include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
@@ -15,6 +14,7 @@
 #include "World/Objects/MSession.h"
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
 
 // The longest step that particles take, in seconds; a longer one is cut into several
 static constexpr float LongestStep = 0.05f;
@@ -24,9 +24,6 @@ static constexpr float LongestPause = 0.25f;
 
 // The longest time that an effect which nobody saw catches up on when somebody sees it again, in seconds
 static constexpr float LongestRest = 3.0f;
-
-// How fast things fall, in centimeters per second squared
-static constexpr float Gravity = 980.0f;
 
 // Around an effect without particles, the ball that counts as seen, in centimeters
 static constexpr float RoomAround = 200.0f;
@@ -52,25 +49,20 @@ struct FParticlePart final
     FVector Max = FVector::One() * -1.0e30f;
 };
 
-// True when some of the ball around Middle may be on the picture of View, whatever the shape of the picture
-static bool MayBeSeen(const FSceneView& View, const FVector& Middle, float Radius)
+/** True when Views, one or all of a world, may see particles of Emitter */
+template <typename ViewsType>
+static bool MaySee(const ViewsType& Views, const FEmitterRun& Emitter)
 {
-    if (!View.IsPerspective())
-    {
-        return true;
-    }
+    const FRenderParticles& Drawn = Emitter.Drawn;
+    return Emitter.Count > 0 && Emitter.Shown.IsValid()
+        && Views.MaySee((Drawn.BoundsMin + Drawn.BoundsMax) * 0.5f, (Drawn.BoundsMax - Drawn.BoundsMin).Length() * 0.5f);
+}
 
-    // The picture is taken to be at most this many times as wide as it is high
-    static constexpr float Widest = 2.6f;
-    const FVector Away = Middle - View.Eye;
-    const float Along = FVector::DotProduct(Away, View.GetForward());
-    if (Along < -Radius)
-    {
-        return false;
-    }
-    const float Slope = View.GetTanHalfFieldOfView() * Widest;
-    const float Aside = LMathLibrary::Sqrt(LMathLibrary::Max(FVector::DotProduct(Away, Away) - Along * Along, 0.0f));
-    return Aside <= LMathLibrary::Max(Along, 0.0f) * Slope + Radius * LMathLibrary::Sqrt(1.0f + Slope * Slope);
+/** True when Views may see Place, where Run is now, or some of its particles */
+static bool MaySee(const MWorldViews& Views, const FEffectRun& Run, const FParticlePlace& Place)
+{
+    return Views.MaySee(Place.Location, RoomAround * LMathLibrary::Max(Place.GetScale(), 1.0f))
+        || Run.Emitters.ContainsByPredicate([&Views](const FEmitterRun& Emitter) { return MaySee(Views, Emitter); });
 }
 
 SEffectsSubsystem::SEffectsSubsystem() = default;
@@ -299,9 +291,13 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     FindEffects(World);
 
     // In a 2D scene effects lie on its plane, as the renderer draws them there
-    const bool bFlat = LRenderFramesLibrary::IsFlat(World);
     const FScenePlane Plane = FScenePlane::Of(World);
-    const FVector Fall = (bFlat ? Plane.FromPlane(FVector2(0.0f, -1.0f)) : FVector(0.0f, 0.0f, -1.0f)) * Gravity;
+
+    // Seen from above, what falls goes down the picture, as fast as gravity pulls it into the ground
+    const FVector Gravity = LSceneLibrary::GetGravity(World);
+    const bool bFromAbove = Plane.bFlat && Plane.Plane == EScenePlane::TopDown;
+    const FVector Fall = bFromAbove ? Plane.FromPlane(FVector2(0.0f, Gravity.Z)) : Gravity;
+
     const float Passed = LMathLibrary::Clamp(DeltaTime, 0.0f, LongestPause);
     const TOptional<float> Floor = Scene.Floor;
     Scene = FParticleScene::Of(World);
@@ -315,6 +311,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         float Seconds = 0.0f;
         int32 FirstMoment = 0;
     };
+    const TOptional<FRenderWind> Wind = LWindsLibrary::Find(World);
     TArray<FWork> Works;
     int32 MomentCount = 0;
     for (const TUniquePtr<FEffectRun>& Each : Runs)
@@ -327,15 +324,17 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
             continue;
         }
 
-        // One that never ends rests while nobody sees it, and catches up once somebody does
+        // One that never ends rests while nobody sees it, and catches up once somebody does. Run.Place stays where it began to rest, as
+        // particles that follow the effect move on from there
+        const FParticlePlace Place = Plane.bFlat ? FParticlePlace::MakeFlat(Run.Transform, Plane) : FParticlePlace::Make(Run.Transform);
         const bool bEndless = !Run.bStopped && !Effect->Emitters.ContainsByPredicate([](const FParticleEmitter& Emitter) { return !Emitter.bLoops && !Emitter.WaitsForOthers(); });
-        if (Run.bStarted && !Run.bSeen && bEndless && !bKeepsMoving)
+        if (Run.bStarted && bEndless && !bKeepsMoving && !MaySee(World.GetViews(), Run, Place))
         {
             Run.Rested += Passed;
             continue;
         }
         Run.Before = Run.Place;
-        Run.Place = bFlat ? FParticlePlace::MakeFlat(Run.Transform, Plane) : FParticlePlace::Make(Run.Transform);
+        Run.Place = Place;
         FWork Work;
         Work.Effect = Effect;
         Work.Run = &Run;
@@ -351,10 +350,9 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         }
         Run.bStarted = true;
         Run.Rested = 0.0f;
-        Run.bSeen = Run.bSeen && Passed <= 0.0f;
         Run.Fall = Fall;
         Run.Scene = &Scene;
-        Run.Wind = LWindsLibrary::GetVelocity(World, Run.Place.Location);
+        Run.Wind = LWindsLibrary::GetVelocity(Wind, Run.Place.Location);
         Run.Taken = Run.Values;
         for (const FEffectValue& Value : Effect->Values)
         {
@@ -378,7 +376,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     // First each effect on its own: long steps cut into several, and what appears in the last one
     TArray<FParticleMoment> Moments;
     Moments.SetNum(MomentCount);
-    RunEach(Works.Num(), [&Works, &Moments](int32 Index)
+    MJobSystem::RunEach(Jobs, Works.Num(), 1, [&Works, &Moments](int32 Index)
     {
         ENGINE_TRACE_SCOPE("Effects.Begin");
         FWork& Work = Works[Index];
@@ -417,7 +415,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
             }
         }
     }
-    RunEach(Parts.Num(), [&Parts](int32 Index)
+    MJobSystem::RunEach(Jobs, Parts.Num(), 1, [&Parts](int32 Index)
     {
         ENGINE_TRACE_SCOPE("Effects.Part");
         FParticlePart& Part = Parts[Index];
@@ -434,7 +432,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         Drawn.BoundsMax = Part.First == 0 ? Part.Max : FVector::Max(Drawn.BoundsMax, Part.Max);
         Part.Run->Happened.Append(Part.Hits);
     }
-    RunEach(Works.Num(), [&Works](int32 Index)
+    MJobSystem::RunEach(Jobs, Works.Num(), 1, [&Works](int32 Index)
     {
         FEffectRun& Run = *Works[Index].Run;
         for (int32 Emitter = 0; Emitter < Run.Emitters.Num(); ++Emitter)
@@ -495,43 +493,18 @@ void SEffectsSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
     }
 }
 
-void SEffectsSubsystem::AddToView(MWorld&, FSceneView& View)
+void SEffectsSubsystem::AddToView(MWorld&, FSceneView& View) const
 {
+    const FWorldView Seen = View.GetWorldView();
     for (const TUniquePtr<FEffectRun>& Run : Runs)
     {
-        Run->bSeen = Run->bSeen || MayBeSeen(View, Run->Place.Location, RoomAround * LMathLibrary::Max(Run->Place.GetScale(), 1.0f));
         for (const FEmitterRun& Emitter : Run->Emitters)
         {
-            if (Emitter.Count > 0 && Emitter.Shown.IsValid()
-                && MayBeSeen(View, (Emitter.Drawn.BoundsMin + Emitter.Drawn.BoundsMax) * 0.5f, (Emitter.Drawn.BoundsMax - Emitter.Drawn.BoundsMin).Length() * 0.5f))
+            // The shadow of a mesh may be seen without it, and the views of the editor share the meshes that are kept
+            if (MaySee(Seen, Emitter) || (Emitter.Count > 0 && Emitter.Drawn.Meshes.IsValid()))
             {
-                Run->bSeen = true;
-                View.Particles.Add(Emitter.Drawn);
-            }
-            else if (Emitter.Count > 0 && Emitter.Drawn.Meshes.IsValid() && Emitter.Drawn.Meshes->bCastShadows)
-            {
-                // The shadow of what nobody sees may still be seen
                 View.Particles.Add(Emitter.Drawn);
             }
         }
-    }
-}
-
-void SEffectsSubsystem::RunEach(int32 Count, const TFunction<void(int32)>& Work) const
-{
-    const auto Run = [&Work](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Work(Index);
-        }
-    };
-    if (Jobs != nullptr)
-    {
-        Jobs->ParallelFor(Count, 1, Run);
-    }
-    else
-    {
-        Run(0, Count, 0);
     }
 }

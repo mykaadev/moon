@@ -1,0 +1,8 @@
+# Panes behind each other, each with the farther one behind the nearer, and panes in the water of a pool
+[Golden]
+Scene = "e4c2cbc7-f69f-573f-b9ab-fb8e59262cbe"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

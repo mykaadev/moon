@@ -6,6 +6,12 @@ TArray<FEntity> MWorld::TakeChanges(int32 List)
     return TakeList(List);
 }
 
+void MWorld::AddChange(int32 List, FEntity Entity)
+{
+    ENGINE_CHECKF(ChangeLists.IsValidIndex(List), "There is no change list {}. WatchChanges gives the numbers.", List);
+    AddToList(List, Entity.Handle);
+}
+
 TArray<FEntity> MWorld::TakeList(int32 List)
 {
     FChangeList& Changes = ChangeLists[List];
@@ -13,7 +19,12 @@ TArray<FEntity> MWorld::TakeList(int32 List)
     {
         Changes.Listed[GetListIndex(Entity.Handle)] = FEntity::NullHandle;
     }
-    return MoveTemp(Changes.Entities);
+
+    // The next step changes about as many, so they need not make room one by one
+    TArray<FEntity> Taken = MoveTemp(Changes.Entities);
+    Changes.Entities.Clear();
+    Changes.Entities.Reserve(Taken.Num());
+    return Taken;
 }
 
 void MWorld::RecordChange(uint32 Type, uint32 Handle, int32 SkipList)
@@ -21,17 +32,20 @@ void MWorld::RecordChange(uint32 Type, uint32 Handle, int32 SkipList)
 #if ENGINE_BUILD_DEBUG
     ENGINE_CHECKF(GetThreadKey() == OwnerThread, "A component of entity {} changed on a thread that did not make its world. Components change on the main thread only.", Handle);
 #endif
-    for (int32 Index = 0; Index < ChangeLists.Num(); ++Index)
+    const TArray<int32>* const Lists = Watchers.Find(Type);
+    for (int32 Index = 0; Lists != nullptr && Index < Lists->Num(); ++Index)
     {
-        if (Index != SkipList && ChangeLists[Index].Types.Contains(Type))
+        if ((*Lists)[Index] != SkipList && (*Lists)[Index] != QuietList)
         {
-            AddToList(Index, Handle);
+            AddToList((*Lists)[Index], Handle);
         }
     }
 }
 
 void MWorld::MarkComponents(uint32 Handle)
 {
+    // One of the values can be whether a behavior is on
+    bBehaviorsChanged = bBehaviorsChanged || Registry.all_of<CBehaviorListComponent>(ToStorage(Handle));
     for (int32 Index = 0; Index < ChangeLists.Num(); ++Index)
     {
         for (const uint32 Type : ChangeLists[Index].Types)

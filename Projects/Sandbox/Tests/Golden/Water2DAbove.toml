@@ -1,0 +1,8 @@
+# Water in 2D from above: a pond and a brook that get deeper away from their shores, with two lamps on their waves
+[Golden]
+Scene = "3dc00c36-bd19-45ee-a283-db8890359098"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

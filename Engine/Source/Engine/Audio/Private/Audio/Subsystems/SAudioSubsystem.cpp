@@ -1,9 +1,8 @@
 #include "Audio/Subsystems/SAudioSubsystem.h"
 
-#include "Assets/Registries/MAssetRegistry.h"
 #include "Audio/Assets/ASoundAsset.h"
 #include "Audio/Libraries/LAudioSpaceLibrary.h"
-#include "Audio/Objects/MPannedStream.h"
+#include "Audio/Mixer/Objects/MSoundMixer.h"
 #include "Audio/Types/FAudioAssetTypes.h"
 #include "Audio/Types/FAudioSettings.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
@@ -30,6 +29,11 @@ SAudioSubsystem::~SAudioSubsystem()
     Close();
 }
 
+void SAudioSubsystem::PlayUnheard()
+{
+    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+}
+
 void SAudioSubsystem::Initialize(MSession& Session)
 {
     Jobs = Session.FindSubsystem<MJobSystem>();
@@ -43,10 +47,36 @@ void SAudioSubsystem::Initialize(MSession& Session)
         return;
     }
     bSubsystemStarted = true;
-    Device = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
-    if (Device == 0)
+    SDL_AudioSpec Output;
+    if (!SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &Output, nullptr) || Output.freq <= 0)
+    {
+        Output.freq = 48000;
+    }
+    Output.format = SDL_AUDIO_F32;
+    Output.channels = 2;
+    const int32 Most = Settings != nullptr ? Settings->GetSettings<FAudioSettings>().MostVoices : FAudioSettings().MostVoices;
+    Mixer = MakeUnique<MSoundMixer>(LMathLibrary::Clamp(Most, 1, 512), static_cast<float>(Output.freq));
+    Stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &Output, &TakeSamples, Mixer.Get());
+    if (Stream == nullptr || !SDL_ResumeAudioStreamDevice(Stream))
     {
         LLogLibrary::Info(LogAudio, "No audio device: {}. Sounds play silently.", SDL_GetError());
+        SDL_DestroyAudioStream(Stream);
+        Stream = nullptr;
+        Mixer.Reset();
+    }
+}
+
+void SDLCALL SAudioSubsystem::TakeSamples(void* Self, SDL_AudioStream* Target, int ByteCount, int)
+{
+    // Through a small buffer, as the audio thread must not wait for memory
+    static constexpr int32 MostFrames = 512;
+    static constexpr int32 FrameBytes = 2 * static_cast<int32>(sizeof(float));
+    float Samples[MostFrames * 2];
+    for (int32 Missing = (ByteCount + FrameBytes - 1) / FrameBytes; Missing > 0; Missing -= MostFrames)
+    {
+        const int32 Count = LMathLibrary::Min(Missing, MostFrames);
+        static_cast<MSoundMixer*>(Self)->Mix(Samples, Count);
+        SDL_PutAudioStreamData(Target, Samples, Count * FrameBytes);
     }
 }
 
@@ -69,6 +99,7 @@ void SAudioSubsystem::ApplySettings()
     SetBusVolume("Music", Values.MusicVolume);
     SetBusVolume("Effects", Values.EffectsVolume);
     SetBusVolume("UI", Values.UIVolume);
+    bHeadphones = Values.bHeadphones;
 }
 
 void SAudioSubsystem::Deinitialize()
@@ -83,12 +114,11 @@ void SAudioSubsystem::OnFrame(float DeltaTime)
 
 void SAudioSubsystem::Close()
 {
-    StopAll();
-    if (Device != 0)
-    {
-        SDL_CloseAudioDevice(Device);
-        Device = 0;
-    }
+    // The device first, as its thread uses the mixer
+    SDL_DestroyAudioStream(Stream);
+    Stream = nullptr;
+    Mixer.Reset();
+    Voices.Clear();
     if (bSubsystemStarted)
     {
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
@@ -96,31 +126,9 @@ void SAudioSubsystem::Close()
     }
 }
 
-void SAudioSubsystem::Release(FVoice& Voice)
-{
-    // The panned stream takes from the other one, so it goes first
-    Voice.Panned.Reset();
-    if (Voice.Stream != nullptr)
-    {
-        SDL_DestroyAudioStream(Voice.Stream);
-        Voice.Stream = nullptr;
-    }
-}
-
-SDL_AudioStream* SAudioSubsystem::GetDeviceStream(const FVoice& Voice)
-{
-    return Voice.Panned.IsValid() ? Voice.Panned->GetStream() : Voice.Stream;
-}
-
 TResult<TSharedPtr<ASoundAsset>> SAudioSubsystem::LoadSound(const MAssetRegistry& Assets, FAssetId Id)
 {
-    // Sounds whose files changed load fresh
-    for (const FAssetId Changed : Assets.GetChangedAssets(SeenChanges))
-    {
-        Sounds.Remove(Changed);
-    }
-    SeenChanges = Assets.GetChangeCount();
-    const TWeakPtr<ASoundAsset>* const Cached = Sounds.Find(Id);
+    const TWeakPtr<ASoundAsset>* const Cached = Sounds.Find(Assets, Id);
     TSharedPtr<ASoundAsset> Sound = Cached != nullptr ? Cached->Pin() : TSharedPtr<ASoundAsset>();
     if (!Sound.IsValid())
     {
@@ -147,138 +155,42 @@ FSoundHandle SAudioSubsystem::Play(const TSharedPtr<ASoundAsset>& Sound, const F
     {
         return {};
     }
-    FVoice Voice;
-    Voice.Id = NextId++;
-    Voice.Sound = Sound;
-    Voice.Volume = LMathLibrary::Clamp(Params.Volume, 0.0f, 1.0f);
-    Voice.Bus = Params.Bus;
-    Voice.Position = Params.Position;
-    Voice.bLoop = Params.bLoop;
-
-    // Update starts a voice whose sound still decodes
-    if (Sound->IsDecoded() && !StartVoice(Voice))
-    {
-        return {};
-    }
-    FSoundHandle Handle;
-    Handle.Id = Voice.Id;
-    Voices.Add(MoveTemp(Voice));
-    return Handle;
-}
-
-bool SAudioSubsystem::StartVoice(FVoice& Voice)
-{
-    const ASoundAsset& Sound = *Voice.Sound;
-    if (const FStringView Problem = Sound.GetProblem(); !Problem.IsEmpty())
+    if (const FStringView Problem = Sound->GetProblem(); !Problem.IsEmpty())
     {
         LLogLibrary::Warning(LogAudio, "{}", Problem);
-        return false;
+        return {};
     }
-
-    // A stream that converts the samples to the device's format; a loop starts with two copies
-    if (Device != 0)
-    {
-        SDL_AudioSpec Source;
-        Source.format = static_cast<SDL_AudioFormat>(Sound.FormatCode);
-        Source.channels = Sound.Channels;
-        Source.freq = Sound.SampleRate;
-        SDL_AudioSpec Output;
-        if (!SDL_GetAudioDeviceFormat(Device, &Output, nullptr))
-        {
-            Output = Source;
-        }
-        Voice.Stream = SDL_CreateAudioStream(&Source, &Output);
-        if (Voice.Stream != nullptr && Voice.Position.IsSet())
-        {
-            Voice.Panned = MPannedStream::Create(*Voice.Stream, Output);
-        }
-        if (Voice.Stream == nullptr || Voice.Position.IsSet() != Voice.Panned.IsValid())
-        {
-            LLogLibrary::Warning(LogAudio, "A sound cannot play: {}", SDL_GetError());
-            Release(Voice);
-            return false;
-        }
-        ApplyGain(Voice);
-        FillStream(Voice);
-        SDL_BindAudioStream(Device, GetDeviceStream(Voice));
-    }
-    LLogLibrary::Verbose(LogAudio, "Sound {} plays: {:.2f} s{}, at volume {:.2f}, on {}.", Voice.Id, Sound.GetDuration(),
-        Voice.bLoop ? " in a loop" : "", Voice.Volume, Voice.Bus);
-    Voice.bStarted = true;
-    return true;
-}
-
-void SAudioSubsystem::QueueSamples(const FVoice& Voice, float From)
-{
-    const ASoundAsset& Sound = *Voice.Sound;
-    const int32 ByteCount = static_cast<int32>(Sound.Samples->ByteCount);
-    const int32 Skipped = LMathLibrary::Min(static_cast<int32>(From * static_cast<float>(Sound.SampleRate)) * Sound.GetFrameBytes(), ByteCount);
-    SDL_PutAudioStreamData(Voice.Stream, Sound.Samples->Data + Skipped, ByteCount - Skipped);
-}
-
-void SAudioSubsystem::FillStream(const FVoice& Voice)
-{
-    if (Voice.Stream == nullptr)
-    {
-        return;
-    }
-    SDL_ClearAudioStream(Voice.Stream);
-    QueueSamples(Voice, GetVoiceTime(Voice));
-    if (Voice.bLoop)
-    {
-        QueueSamples(Voice);
-        return;
-    }
-    SDL_FlushAudioStream(Voice.Stream);
-}
-
-float SAudioSubsystem::GetVoiceTime(const FVoice& Voice)
-{
-    const float Duration = Voice.Sound->GetDuration();
-    if (!Voice.bLoop || Duration <= 0.0f)
-    {
-        return LMathLibrary::Min(Voice.Elapsed, Duration);
-    }
-    return Voice.Elapsed - LMathLibrary::Floor(Voice.Elapsed / Duration) * Duration;
-}
-
-float SAudioSubsystem::GetGain(const FVoice& Voice) const
-{
-    if (bMuted || IsBusMuted(Voice.Bus))
-    {
-        return 0.0f;
-    }
-    const float Distance =
-        Voice.Position.IsSet() ? LAudioSpaceLibrary::GetAttenuation(Listener, Voice.Position.GetValue(), Hearing) : 1.0f;
-    return Voice.Volume * GetBusVolume(Voice.Bus) * MasterVolume * Distance;
-}
-
-void SAudioSubsystem::ApplyGain(const FVoice& Voice) const
-{
-    if (Voice.Stream != nullptr)
-    {
-        SDL_SetAudioStreamGain(Voice.Stream, GetGain(Voice));
-    }
-    if (Voice.Panned.IsValid())
-    {
-        Voice.Panned->SetPan(LAudioSpaceLibrary::GetPan(Listener, Voice.Position.GetValue(), Hearing));
-    }
-}
-
-void SAudioSubsystem::ApplyGains() const
-{
-    for (const FVoice& Voice : Voices)
-    {
-        ApplyGain(Voice);
-    }
+    FVoice& Voice = Voices.Emplace();
+    Voice.Id = NextId++;
+    Voice.Sound = Sound;
+    Voice.Params = Params;
+    Voice.Params.Volume = LMathLibrary::Clamp(Params.Volume, 0.0f, 1.0f);
+    (void)FindOrAddBus(Params.Bus);
+    LLogLibrary::Verbose(LogAudio, "Sound {} plays: {:.2f} s{}, at volume {:.2f}, on {}.", Voice.Id, Sound->GetDuration(),
+        Params.bLoop ? " in a loop" : "", Voice.Params.Volume, Params.Bus);
+    FSoundHandle Handle;
+    Handle.Id = Voice.Id;
+    return Handle;
 }
 
 int32 SAudioSubsystem::FindVoiceIndex(FSoundHandle Handle) const
 {
-    return Voices.IndexOfByPredicate([Handle](const FVoice& Voice)
+    // The voices stay in the order they began, so their numbers rise
+    int32 First = 0;
+    int32 End = Voices.Num();
+    while (First < End)
     {
-        return Voice.Id == Handle.Id;
-    });
+        const int32 Middle = (First + End) / 2;
+        if (Voices[Middle].Id < Handle.Id)
+        {
+            First = Middle + 1;
+        }
+        else
+        {
+            End = Middle;
+        }
+    }
+    return First < Voices.Num() && Voices[First].Id == Handle.Id ? First : IndexNone;
 }
 
 SAudioSubsystem::FVoice* SAudioSubsystem::FindVoice(FSoundHandle Handle)
@@ -287,74 +199,156 @@ SAudioSubsystem::FVoice* SAudioSubsystem::FindVoice(FSoundHandle Handle)
     return Index == IndexNone ? nullptr : &Voices[Index];
 }
 
+SAudioSubsystem::FBus& SAudioSubsystem::FindOrAddBus(FStringView Name)
+{
+    if (const FBus* const Found = FindBus(Name))
+    {
+        return const_cast<FBus&>(*Found);
+    }
+    if (Buses.Num() == MSoundMixer::MostBuses)
+    {
+        LLogLibrary::Warning(LogAudio, "There are more than {} buses, so '{}' is not heard on its own.", MSoundMixer::MostBuses, Name);
+        return Buses.Last();
+    }
+    FBus& Bus = Buses.Emplace();
+    Bus.Name = FString(Name);
+    return Bus;
+}
+
+const SAudioSubsystem::FBus* SAudioSubsystem::FindBus(FStringView Name) const
+{
+    return Buses.FindByPredicate([Name](const FBus& Bus) { return Bus.Name == Name; });
+}
+
 void SAudioSubsystem::SetBusVolume(FStringView Bus, float Volume)
 {
-    BusVolumes.Add(FString(Bus), LMathLibrary::Clamp(Volume, 0.0f, 1.0f));
-    ApplyGains();
+    FindOrAddBus(Bus).Volume = LMathLibrary::Clamp(Volume, 0.0f, 1.0f);
 }
 
 float SAudioSubsystem::GetBusVolume(FStringView Bus) const
 {
-    const float* const Volume = BusVolumes.Find(FString(Bus));
-    return Volume != nullptr ? *Volume : 1.0f;
+    const FBus* const Found = FindBus(Bus);
+    return Found != nullptr ? Found->Volume : 1.0f;
 }
 
 void SAudioSubsystem::SetMuted(bool bInMuted)
 {
     bMuted = bInMuted;
-    ApplyGains();
 }
 
 void SAudioSubsystem::SetBusMuted(FStringView Bus, bool bInMuted)
 {
-    const FString Name = FString(Bus);
-    if (bInMuted)
+    FindOrAddBus(Bus).bMuted = bInMuted;
+}
+
+bool SAudioSubsystem::IsBusMuted(FStringView Bus) const
+{
+    const FBus* const Found = FindBus(Bus);
+    return Found != nullptr && Found->bMuted;
+}
+
+void SAudioSubsystem::SetBusEffects(FStringView Bus, const TArray<TAnyOf<FSoundEffect>>& Effects)
+{
+    FBus& Changed = FindOrAddBus(Bus);
+    const FMixChain* const Before = Changed.Chain.Get();
+    if (Before != nullptr ? Before->Effects == Effects : Effects.IsEmpty())
     {
-        MutedBuses.AddUnique(Name);
+        return;
     }
-    else
+
+    // An effect whose values changed goes on with what it remembers, so an echo does not break off
+    const float Rate = Mixer.IsValid() ? Mixer->GetRate() : 48000.0f;
+    const TSharedPtr<FMixChain> Chain = MakeShared<FMixChain>();
+    for (const TAnyOf<FSoundEffect>& Effect : Effects)
     {
-        MutedBuses.Remove(Name);
+        if (!Effect.IsSet())
+        {
+            continue;
+        }
+        const int32 Index = Chain->Effects.Num();
+        const int32 Size = Effect.Get()->GetMemorySize(Rate);
+        const bool bSame = Before != nullptr && Index < Before->Effects.Num() && Before->Effects[Index].GetStruct() == Effect.GetStruct()
+            && Before->Memories[Index]->Num() == Size;
+        Chain->Effects.Add(Effect);
+        TSharedPtr<TArray<float>> Memory = bSame ? Before->Memories[Index] : MakeShared<TArray<float>>();
+        Memory->SetNum(Size, 0.0f);
+        Chain->Memories.Add(MoveTemp(Memory));
     }
-    ApplyGains();
+    Changed.Chain = Chain->Effects.IsEmpty() ? nullptr : Chain;
+}
+
+float SAudioSubsystem::GetLength(const FVoice& Voice) const
+{
+    return Voice.Path.From.IsSet() ? Voice.Path.Length : LAudioSpaceLibrary::GetDistance(Listener, *Voice.Params.Place);
+}
+
+void SAudioSubsystem::Hear(FVoice& Voice, float DeltaTime) const
+{
+    const FBus* const Bus = FindBus(Voice.Params.Bus);
+    Voice.Loudness = bMuted || Bus == nullptr || Bus->bMuted ? 0.0f : Voice.Params.Volume * Bus->Volume * MasterVolume;
+    if (!Voice.Params.Place.IsSet())
+    {
+        return;
+    }
+    const float Length = GetLength(Voice);
+    Voice.Loudness *= LAudioSpaceLibrary::GetAttenuation(Length, Voice.Params.Reach) * Voice.Path.Open;
+
+    // What comes closer pushes its waves together. One that jumps is no fast car
+    static constexpr float Fastest = 0.4f * LAudioSpaceLibrary::SoundSpeed;
+    static constexpr float SettleSeconds = 0.08f;
+    const float Speed = Voice.LastLength.IsSet() && DeltaTime > 0.0f ? (Voice.LastLength.GetValue() - Length) / DeltaTime : 0.0f;
+    const float Closer = LMathLibrary::Abs(Speed) < Fastest ? Speed * Listener.Doppler : 0.0f;
+    const float Wanted = LAudioSpaceLibrary::SoundSpeed / (LAudioSpaceLibrary::SoundSpeed - Closer);
+    Voice.Doppler += (Wanted - Voice.Doppler) * (1.0f - LMathLibrary::Exp(-DeltaTime / SettleSeconds));
+    Voice.LastLength = Length;
 }
 
 TArray<FPlayingSound> SAudioSubsystem::GetPlaying() const
 {
     TArray<FPlayingSound> Playing;
     Playing.Reserve(Voices.Num());
-    for (const FVoice& Voice : Voices)
+    for (FVoice Voice : Voices)
     {
-        FPlayingSound Sound;
+        Hear(Voice, 0.0f);
+        FPlayingSound& Sound = Playing.Emplace();
         Sound.Handle.Id = Voice.Id;
         Sound.Asset = Voice.Sound->Asset;
-        Sound.Bus = Voice.Bus;
-        Sound.Volume = GetGain(Voice);
-        Sound.bLoop = Voice.bLoop;
-        FVector2 Sides = FVector2(1.0f, 1.0f);
-        if (Voice.Position.IsSet())
+        Sound.Bus = Voice.Params.Bus;
+        Sound.Volume = Voice.Loudness;
+        Sound.bLoop = Voice.Params.bLoop;
+        FEarHearing Left;
+        FEarHearing Right;
+        if (Voice.Params.Place.IsSet())
         {
-            const FVector2 Position = Voice.Position.GetValue();
-            Sound.Distance = FVector2::Distance(Listener, Position);
-            Sound.Pan = LAudioSpaceLibrary::GetPan(Listener, Position, Hearing);
-            LAudioSpaceLibrary::GetSpeakerGains(Sound.Pan.GetValue(), Sides.X, Sides.Y);
+            const FVector Way = LAudioSpaceLibrary::GetWay(Listener, Voice.Path.From.Get(*Voice.Params.Place));
+            Sound.Distance = LAudioSpaceLibrary::GetDistance(Listener, *Voice.Params.Place);
+            Sound.Pan = Way.Y;
+            LAudioSpaceLibrary::GetEars(Way, bHeadphones, Left, Right);
         }
         if (!Voice.bPaused && Sound.Volume > 0.0f)
         {
-            const FVector2 Level = Voice.Sound->GetLevel(GetVoiceTime(Voice));
-            Sound.Level = FVector2(Level.X * Sides.X, Level.Y * Sides.Y) * Sound.Volume;
+            const FVector2 Level = Voice.Sound->GetLevel(Voice.Time);
+            Sound.Level = FVector2(Level.X * Left.Volume, Level.Y * Right.Volume) * Sound.Volume;
         }
-        Playing.Add(MoveTemp(Sound));
     }
     return Playing;
 }
 
-void SAudioSubsystem::SetPosition(FSoundHandle Handle, FVector2 Position)
+void SAudioSubsystem::SetPlace(FSoundHandle Handle, const FVector& Place, const FSoundReach& Reach)
 {
     FVoice* const Voice = FindVoice(Handle);
-    if (Voice != nullptr && Voice->Position.IsSet())
+    if (Voice != nullptr && Voice->Params.Place.IsSet())
     {
-        Voice->Position = Position;
+        Voice->Params.Place = Place;
+        Voice->Params.Reach = Reach;
+    }
+}
+
+void SAudioSubsystem::SetPath(FSoundHandle Handle, FSoundPath Path)
+{
+    if (FVoice* const Voice = FindVoice(Handle))
+    {
+        Voice->Path = MoveTemp(Path);
     }
 }
 
@@ -363,64 +357,54 @@ void SAudioSubsystem::Stop(FSoundHandle Handle)
     const int32 Index = FindVoiceIndex(Handle);
     if (Index != IndexNone)
     {
-        Release(Voices[Index]);
         Voices.RemoveAt(Index);
     }
 }
 
+void SAudioSubsystem::StopAll()
+{
+    Voices.Clear();
+}
+
 void SAudioSubsystem::SetPaused(FSoundHandle Handle, bool bPaused)
 {
-    FVoice* const Voice = FindVoice(Handle);
-    if (Voice == nullptr || Voice->bPaused == bPaused)
+    if (FVoice* const Voice = FindVoice(Handle))
     {
-        return;
-    }
-    Voice->bPaused = bPaused;
-
-    // A stream taken off the device keeps what it has queued until it goes back on
-    if (Voice->Stream != nullptr && bPaused)
-    {
-        SDL_UnbindAudioStream(GetDeviceStream(*Voice));
-    }
-    else if (Voice->Stream != nullptr)
-    {
-        SDL_BindAudioStream(Device, GetDeviceStream(*Voice));
+        Voice->bPaused = bPaused;
     }
 }
 
 void SAudioSubsystem::SetHeld(bool bInHeld)
 {
     // Without a device, only Update moves the sounds
-    if (Device == 0 || bHeld == bInHeld)
+    if (Stream == nullptr || bHeld == bInHeld)
     {
         return;
     }
     bHeld = bInHeld;
     if (bHeld)
     {
-        SDL_PauseAudioDevice(Device);
+        SDL_PauseAudioStreamDevice(Stream);
     }
     else
     {
-        SDL_ResumeAudioDevice(Device);
+        SDL_ResumeAudioStreamDevice(Stream);
     }
-}
-
-void SAudioSubsystem::StopAll()
-{
-    for (FVoice& Voice : Voices)
-    {
-        Release(Voice);
-    }
-    Voices.SetNum(0);
 }
 
 void SAudioSubsystem::SetVolume(FSoundHandle Handle, float Volume)
 {
     if (FVoice* const Voice = FindVoice(Handle))
     {
-        Voice->Volume = LMathLibrary::Clamp(Volume, 0.0f, 1.0f);
-        ApplyGain(*Voice);
+        Voice->Params.Volume = LMathLibrary::Clamp(Volume, 0.0f, 1.0f);
+    }
+}
+
+void SAudioSubsystem::SetPitch(FSoundHandle Handle, float Pitch)
+{
+    if (FVoice* const Voice = FindVoice(Handle))
+    {
+        Voice->Params.Pitch = Pitch;
     }
 }
 
@@ -428,27 +412,26 @@ void SAudioSubsystem::Seek(FSoundHandle Handle, float Time)
 {
     if (FVoice* const Voice = FindVoice(Handle))
     {
-        Voice->Elapsed = LMathLibrary::Clamp(Time, 0.0f, Voice->Sound->GetDuration());
-        FillStream(*Voice);
+        Voice->Time = LMathLibrary::Clamp(Time, 0.0f, Voice->Sound->GetDuration());
+        if (Voice->Place != IndexNone)
+        {
+            Voice->Serial = NextSerial++;
+        }
     }
 }
 
 void SAudioSubsystem::SetLoop(FSoundHandle Handle, bool bLoop)
 {
-    FVoice* const Voice = FindVoice(Handle);
-    if (Voice != nullptr && Voice->bLoop != bLoop)
+    if (FVoice* const Voice = FindVoice(Handle))
     {
-        // The stream holds the copies of the old way, so it fills anew from here
-        Voice->Elapsed = GetVoiceTime(*Voice);
-        Voice->bLoop = bLoop;
-        FillStream(*Voice);
+        Voice->Params.bLoop = bLoop;
     }
 }
 
 TOptional<float> SAudioSubsystem::GetTime(FSoundHandle Handle) const
 {
     const int32 Index = FindVoiceIndex(Handle);
-    return Index == IndexNone ? TOptional<float>() : TOptional<float>(GetVoiceTime(Voices[Index]));
+    return Index == IndexNone ? TOptional<float>() : TOptional<float>(Voices[Index].Time);
 }
 
 bool SAudioSubsystem::IsPlaying(FSoundHandle Handle) const
@@ -459,12 +442,11 @@ bool SAudioSubsystem::IsPlaying(FSoundHandle Handle) const
 void SAudioSubsystem::SetMasterVolume(float Volume)
 {
     MasterVolume = LMathLibrary::Clamp(Volume, 0.0f, 1.0f);
-    ApplyGains();
 }
 
 void SAudioSubsystem::Update(float DeltaTime)
 {
-    // Starts what waited for its samples, refills loops when under one copy is left, follows the listener, and drops finished sounds
+    ENGINE_TRACE_SCOPE("Audio.Update");
     for (int32 Index = Voices.Num() - 1; Index >= 0; --Index)
     {
         FVoice& Voice = Voices[Index];
@@ -472,34 +454,198 @@ void SAudioSubsystem::Update(float DeltaTime)
         {
             continue;
         }
-        if (!Voice.bStarted && !StartVoice(Voice))
+        if (!Voice.bStarted)
+        {
+            if (const FStringView Problem = Voice.Sound->GetProblem(); !Problem.IsEmpty())
+            {
+                LLogLibrary::Warning(LogAudio, "{}", Problem);
+                Voices.RemoveAt(Index);
+                continue;
+            }
+            Voice.bStarted = true;
+        }
+
+        // The mixer knows where its sounds are. The others go on in silence, by the clock
+        const float Duration = Voice.Sound->GetDuration();
+        const float Before = Voice.Time;
+        bool bOver = false;
+        if (Voice.Place != IndexNone)
+        {
+            const MSoundMixer::FProgress Now = Mixer->GetProgress(Voice.Place);
+            bOver = Now.Serial == Voice.Serial && Now.Time < 0.0f;
+            Voice.Time = Now.Serial == Voice.Serial && !bOver ? Now.Time : Voice.Time;
+        }
+        else if (!bHeld)
+        {
+            Voice.Time += DeltaTime * Voice.Params.Pitch;
+            if (Voice.Params.bLoop && Duration > 0.0f)
+            {
+                Voice.Time -= LMathLibrary::Floor(Voice.Time / Duration) * Duration;
+            }
+            bOver = !Voice.Params.bLoop && Voice.Time >= Duration;
+        }
+        Voice.bRises = Voice.Place == IndexNone && Before > 0.0f;
+        if (bOver)
         {
             Voices.RemoveAt(Index);
             continue;
         }
-        Voice.Elapsed += DeltaTime;
-        bool bFinished = false;
-        if (Voice.Stream != nullptr)
+        Hear(Voice, DeltaTime);
+    }
+    if (Mixer.IsValid())
+    {
+        SharePlaces();
+        Show();
+    }
+}
+
+void SAudioSubsystem::SharePlaces()
+{
+    // The loudest get one. A little more for those that have one already, so that two do not take turns
+    static constexpr float Softest = 0.0005f;
+    static constexpr float KeepShare = 1.25f;
+    struct FWish final
+    {
+        int32 Voice = 0;
+        float Loudness = 0.0f;
+    };
+    TArray<FWish> Wishes;
+    for (int32 Index = 0; Index < Voices.Num(); ++Index)
+    {
+        const FVoice& Voice = Voices[Index];
+        const bool bHas = Voice.Place != IndexNone;
+        if (Voice.bStarted && !(Voice.bPaused && !bHas) && Voice.Loudness > Softest)
         {
-            const int32 Queued = SDL_GetAudioStreamQueued(Voice.Stream);
-            if (Voice.bLoop && Queued < static_cast<int32>(Voice.Sound->Samples->ByteCount))
-            {
-                QueueSamples(Voice);
-            }
-            if (Voice.Position.IsSet())
-            {
-                ApplyGain(Voice);
-            }
-            bFinished = !Voice.bLoop && Queued <= 0 && SDL_GetAudioStreamAvailable(Voice.Stream) <= 0;
-        }
-        else
-        {
-            bFinished = !Voice.bLoop && Voice.Elapsed >= Voice.Sound->GetDuration();
-        }
-        if (bFinished)
-        {
-            Release(Voice);
-            Voices.RemoveAt(Index);
+            Wishes.Emplace(Index, Voice.Loudness * (bHas ? KeepShare : 1.0f));
         }
     }
+    if (const int32 Most = Mixer->GetPlaceCount(); Wishes.Num() > Most)
+    {
+        Wishes.Sort([](const FWish& A, const FWish& B) { return A.Loudness > B.Loudness; });
+        Wishes.SetNum(Most);
+    }
+    TArray<uint8> Wanted;
+    Wanted.SetNum(Voices.Num(), 0);
+    for (const FWish& Wish : Wishes)
+    {
+        Wanted[Wish.Voice] = 1;
+    }
+    for (int32 Index = 0; Index < Voices.Num(); ++Index)
+    {
+        Voices[Index].Place = Wanted[Index] != 0 ? Voices[Index].Place : IndexNone;
+    }
+
+    // Where a sound still falls silent, the next one waits a frame
+    int32 Free = 0;
+    for (int32 Index = 0; Index < Voices.Num(); ++Index)
+    {
+        FVoice& Voice = Voices[Index];
+        if (Voice.Place != IndexNone || Wanted[Index] == 0)
+        {
+            continue;
+        }
+        while (Free < Mixer->GetPlaceCount() && !Mixer->IsFree(Free))
+        {
+            ++Free;
+        }
+        if (Free == Mixer->GetPlaceCount())
+        {
+            return;
+        }
+        Voice.Place = Free++;
+        Voice.Serial = NextSerial++;
+    }
+}
+
+void SAudioSubsystem::Write(const FVoice& Voice, FMixVoice& Out) const
+{
+    const ASoundAsset& Sound = *Voice.Sound;
+    const FSoundParams& Params = Voice.Params;
+    Out.Serial = Voice.Serial;
+    Out.Samples = Sound.Samples->Data;
+    Out.Frames = Sound.Samples->Frames;
+    Out.Channels = Sound.Channels;
+    Out.Rate = static_cast<float>(Sound.SampleRate);
+    Out.Keeper = Voice.Sound;
+    Out.Start = Voice.Time;
+    Out.bRises = Voice.bRises;
+    Out.Pitch = LMathLibrary::Clamp(Params.Pitch * Voice.Doppler, 0.05f, 8.0f);
+    Out.bLoop = Params.bLoop;
+    Out.bPaused = Voice.bPaused;
+    Out.bPlaced = Params.Place.IsSet();
+    Out.Bus = static_cast<int32>(FindBus(Params.Bus) - Buses.GetData());
+    if (!Out.bPlaced)
+    {
+        Out.Ears[0].Left = Params.Volume;
+        Out.Ears[1].Right = Params.Volume;
+        return;
+    }
+
+    // The bus and the master have volumes of their own, so only what belongs to the sound is in these
+    const float Length = GetLength(Voice);
+    const float Loud = Params.Volume * LAudioSpaceLibrary::GetAttenuation(Length, Params.Reach);
+    FEarHearing Left;
+    FEarHearing Right;
+    LAudioSpaceLibrary::GetEars(LAudioSpaceLibrary::GetWay(Listener, Voice.Path.From.Get(*Params.Place)), bHeadphones, Left, Right);
+    Out.Ears[0] = FMixPath(Left.Delay, Loud * Voice.Path.Open * Left.Volume, 0.0f, LMathLibrary::Min(Left.Cutoff, Voice.Path.Cutoff));
+    Out.Ears[1] = FMixPath(Right.Delay, 0.0f, Loud * Voice.Path.Open * Right.Volume, LMathLibrary::Min(Right.Cutoff, Voice.Path.Cutoff));
+    for (int32 Index = 0; Index < LMathLibrary::Min(Voice.Path.Bounces.Num(), FMixVoice::MostBounces); ++Index)
+    {
+        // Walls keep some of the high tones
+        static constexpr float WallCutoff = 7000.0f;
+        const FSoundBounce& Bounce = Voice.Path.Bounces[Index];
+        const float Way = LAudioSpaceLibrary::GetDistance(Listener, Bounce.From);
+        const float Volume = Params.Volume * LAudioSpaceLibrary::GetAttenuation(Way, Params.Reach) * Bounce.Strength;
+        const float Delay = (Way - Length) / LAudioSpaceLibrary::SoundSpeed;
+        if (Volume > 0.0f && Delay > 0.0f && Delay < MSoundMixer::LongestBounce)
+        {
+            LAudioSpaceLibrary::GetEars(LAudioSpaceLibrary::GetWay(Listener, Bounce.From), false, Left, Right);
+            Out.Bounces[Index] = FMixPath(Delay, Volume * Left.Volume, Volume * Right.Volume, LMathLibrary::Min(WallCutoff, Left.Cutoff));
+        }
+    }
+
+    // A room is filled evenly, so far sounds ring in it almost as loud as close ones
+    Out.Room = Params.Volume * LMathLibrary::Sqrt(LAudioSpaceLibrary::GetAttenuation(Length, Params.Reach)) * LMathLibrary::Lerp(0.3f, 1.0f, Voice.Path.Open);
+}
+
+void SAudioSubsystem::Show()
+{
+    FMixFrame& Frame = Mixer->GetNext();
+    for (int32 Place = 0; Place < Mixer->GetPlaceCount(); ++Place)
+    {
+        Frame.Voices[Place] = FMixVoice();
+    }
+    for (const FVoice& Voice : Voices)
+    {
+        if (Voice.Place != IndexNone)
+        {
+            Write(Voice, Frame.Voices[Voice.Place]);
+        }
+    }
+    Frame.Buses.SetNum(Buses.Num());
+    for (int32 Index = 0; Index < Buses.Num(); ++Index)
+    {
+        Frame.Buses[Index].Volume = Buses[Index].bMuted ? 0.0f : Buses[Index].Volume;
+        Frame.Buses[Index].Chain = Buses[Index].Chain;
+    }
+    Frame.Decay = LMathLibrary::Clamp(Room.Decay, 0.1f, 20.0f);
+    Frame.Brightness = Room.Brightness;
+    Frame.RoomVolume = Room.Amount;
+    for (int32 Index = 0; Index < FMixFrame::MostEchoes; ++Index)
+    {
+        Frame.Echoes[Index] = FMixPath();
+        if (Index < Room.Echoes.Num())
+        {
+            // There and back again, and softer the farther it goes
+            const FSoundEcho& Echo = Room.Echoes[Index];
+            FEarHearing Left;
+            FEarHearing Right;
+            LAudioSpaceLibrary::GetEars(LAudioSpaceLibrary::GetWay(Listener, Echo.From), false, Left, Right);
+            const float Delay = 2.0f * LAudioSpaceLibrary::GetDistance(Listener, Echo.From) / LAudioSpaceLibrary::SoundSpeed;
+            const float Volume = Delay < MSoundMixer::LongestEcho ? Echo.Strength : 0.0f;
+            Frame.Echoes[Index] = FMixPath(Delay, Volume * Left.Volume, Volume * Right.Volume, 3000.0f);
+        }
+    }
+    Frame.Volume = bMuted ? 0.0f : MasterVolume;
+    Mixer->Show();
 }

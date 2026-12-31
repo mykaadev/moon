@@ -166,7 +166,7 @@ bool MFrameCapture::IsLastFrame(TOptional<MLoadWait>& LoadWait)
         LastFrame = Desc.ExitAfterFrames.GetValue() + (LoadWait.IsSet() ? LoadWait->GetHeldFrames() : 0);
 
         // How many frames the assets took differs from run to run, and must not show in the picture
-        Application.GetSubsystem<MRenderer>().RestartSmoothing();
+        Application.GetSubsystem<MRenderer>().StartViewsOver();
     }
     if (Application.GetFrameCount() < LastFrame.GetValue())
     {

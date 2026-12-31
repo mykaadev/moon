@@ -86,9 +86,9 @@ void LViewportLibrary::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2
     LViewportMenusLibrary::ReadShown(Data, Editor);
     // Ejecting keeps what the game's camera showed; Simulate keeps the editor's view
     Data.bPlayCameraShown = Data.bPlayCameraShown && Editor.IsPlaying();
-    if (Editor.IsEjected() != Data.bWasEjected)
+    if (Editor.GetPlay().IsEjected() != Data.bWasEjected)
     {
-        Data.bWasEjected = Editor.IsEjected();
+        Data.bWasEjected = Editor.GetPlay().IsEjected();
         if (Data.bWasEjected && Data.bPlayCameraShown && Pane.View.GetPose().IsOrthographic() && Data.PlayView.IsSet()
             && Data.PlayView.GetValue().bOrthographic)
         {
@@ -111,7 +111,7 @@ bool LViewportLibrary::HandleInput(FViewportData& Data, MEditor& Editor, const F
 {
     FViewportPane& Pane = Data.GetPane();
     const bool bPlaying = Editor.IsPlaying();
-    const bool bViewingGame = Editor.IsViewingGame();
+    const bool bViewingGame = Editor.GetPlay().IsViewingGame();
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
     // The gizmo takes the mouse first, then the view's navigation
@@ -136,7 +136,7 @@ bool LViewportLibrary::HandleInput(FViewportData& Data, MEditor& Editor, const F
         }
         else if (const FEntity Hit = Pick(Data, Editor, Mouse, nullptr, true); Input.bCtrl)
         {
-            Editor.ToggleSelected(Hit);
+            Editor.GetSelected().Toggle(Hit);
         }
         else
         {
@@ -180,18 +180,18 @@ void LViewportLibrary::UpdateHover(FViewportData& Data, MEditor& Editor, const F
     const uint64 World = Editor.GetShownWorld().GetSerial();
     const uint64 Changes = Editor.GetTransactions().GetChangeCount();
     if (Pane.HoverPixel.IsSet() && Pane.HoverPixel.GetValue() == Mouse && Pane.HoverWorld == World
-        && Pane.HoverSelection == Editor.GetSelectionSerial() && Pane.HoverChanges == Changes)
+        && Pane.HoverSelection == Editor.GetSelected().GetSerial() && Pane.HoverChanges == Changes)
     {
         return;
     }
     Pane.HoverPixel = Mouse;
     Pane.HoverWorld = World;
-    Pane.HoverSelection = Editor.GetSelectionSerial();
+    Pane.HoverSelection = Editor.GetSelected().GetSerial();
     Pane.HoverChanges = Changes;
 
     // Meshes not yet read from disk are hit by their boxes until their triangles arrive
     ENGINE_TRACE_SCOPE("Editor.Hover");
-    const FEntity Hit = MEditor::GetSelectable(Pick(Data, Editor, Mouse, nullptr, false));
+    const FEntity Hit = MEditorSelection::GetSelectable(Pick(Data, Editor, Mouse, nullptr, false));
     Pane.HoveredEntity = Hit.IsValid() && !Editor.IsSelected(Hit) ? Hit : FEntity();
 }
 
@@ -203,15 +203,15 @@ FSceneStripView LViewportLibrary::GetSceneStrip(const FViewportData& Data, MEdit
         Piloted.IsValid())
     {
         Strip.Piloted = FString(Piloted.GetName());
-        Strip.PilotedIcon = LEntityIconsLibrary::GetIcon(Piloted);
-        Strip.PilotedColor = LEntityIconsLibrary::GetColor(Piloted);
+        Strip.PilotedIcon = LEntityIconsLibrary::GetIcon(Editor, Piloted);
+        Strip.PilotedColor = LEntityIconsLibrary::GetColor(Editor, Piloted);
     }
-    if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
+    if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.GetPlay().IsSimulatingPrefab()))
     {
         Strip.Prefab.bShown = true;
         Strip.Prefab.bCollision = LViewportMenusLibrary::IsCollisionShown(Editor.GetDebugDraw());
         Strip.Prefab.bPivot = Data.bShowPivot;
-        Strip.Prefab.bSimulating = Editor.IsSimulatingPrefab();
+        Strip.Prefab.bSimulating = Editor.GetPlay().IsSimulatingPrefab();
     }
     return Strip;
 }
@@ -328,7 +328,7 @@ FString LViewportLibrary::DescribeDrop(MEditor& Editor, FStringView Payload)
 {
     // The editor's view takes what can be placed; the game's camera does not
     const FAssetEntry* const Entry = LAssetPlacementLibrary::FindDragged(Editor, Payload);
-    if (Entry == nullptr || Editor.IsViewingGame() || !LAssetPlacementLibrary::CanPlace(Editor, *Entry))
+    if (Entry == nullptr || Editor.GetPlay().IsViewingGame() || !LAssetPlacementLibrary::CanPlace(Editor, *Entry))
     {
         return FString();
     }
@@ -338,7 +338,7 @@ FString LViewportLibrary::DescribeDrop(MEditor& Editor, FStringView Payload)
 void LViewportLibrary::Drop(FViewportData& Data, MEditor& Editor, FStringView Payload, FVector2 Mouse)
 {
     // On the mesh under the mouse, else on the ground, else on the plane
-    if (const FAssetEntry* const Entry = LAssetPlacementLibrary::FindDragged(Editor, Payload); Entry != nullptr && !Editor.IsViewingGame())
+    if (const FAssetEntry* const Entry = LAssetPlacementLibrary::FindDragged(Editor, Payload); Entry != nullptr && !Editor.GetPlay().IsViewingGame())
     {
         const FAssetEntry Dropped = *Entry;
         LAssetPlacementLibrary::Place(Editor, Dropped, LViewportSceneLibrary::FindPlacePoint(Data, Editor, Editor.GetShownWorld(), Mouse * Data.Density));
@@ -395,18 +395,24 @@ void LViewportLibrary::EndDropPreview(FViewportData& Data)
 FEntity LViewportLibrary::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, const FMeshHit* Traced, bool bWait)
 {
     FViewportPane& Pane = Data.GetPane();
-    if (!Pane.View.GetPose().IsOrthographic() && Data.bShowIcons)
+    if (Data.bShowIcons)
     {
+        // A badge comes before all that is around it: in a 2D scene there is nearly always a sprite behind it
         if (const FEntity Badge = LViewportSceneLibrary::PickBadge(Data, Editor, Screen); Badge.IsValid())
         {
             return Badge;
         }
     }
+    const FRenderFlatWater* const Water = LViewportSceneLibrary::FindWater(Data, Editor, Screen);
     const TArray<FSpriteQuad> Quads = LViewportDrawingLibrary::GatherSprites(Data, Editor, {});
     for (int32 Index = Quads.Num() - 1; Index >= 0; --Index)
     {
         const FSpriteQuad& Quad = Quads[Index];
-        if (Quad.bBehind || Editor.IsLockedInEditor(Quad.Entity))
+        if (Water != nullptr && Quad.Order.DrawOrder <= Water->DrawOrder)
+        {
+            break;
+        }
+        if (Quad.bBehind || Editor.GetMarks().IsLocked(Quad.Entity))
         {
             continue;
         }
@@ -414,6 +420,10 @@ FEntity LViewportLibrary::Pick(FViewportData& Data, MEditor& Editor, FVector2 Sc
         {
             return Quad.Entity;
         }
+    }
+    if (Water != nullptr)
+    {
+        return Water->Entity;
     }
     if (const FMeshHit Hit = Traced != nullptr ? *Traced : LViewportSceneLibrary::PickMesh(Data, Editor, Screen, bWait); Hit.Entity.IsValid())
     {
@@ -424,7 +434,7 @@ FEntity LViewportLibrary::Pick(FViewportData& Data, MEditor& Editor, FVector2 Sc
     float BestDistance = Reach;
     const auto Consider = [&Editor, &Pane, Screen, &Best, &BestDistance](FEntity Entity, const CTransformComponent& Transform)
     {
-        if (Editor.IsHiddenInEditor(Entity) || Editor.IsLockedInEditor(Entity))
+        if (Editor.GetMarks().IsHidden(Entity) || Editor.GetMarks().IsLocked(Entity))
         {
             return;
         }
@@ -442,7 +452,7 @@ FEntity LViewportLibrary::Pick(FViewportData& Data, MEditor& Editor, FVector2 Sc
 
 bool LViewportLibrary::IsMouseForGame(MEditor& Editor)
 {
-    return Editor.IsViewingGame() && !Editor.IsPaused() && !Editor.GetApplication().GetSubsystem<SInputSubsystem>().IsMouseFreed();
+    return Editor.GetPlay().IsViewingGame() && !Editor.GetPlay().IsPaused() && !Editor.GetApplication().GetSubsystem<SInputSubsystem>().IsMouseFreed();
 }
 
 FEntity LViewportLibrary::PickInPlay(const FViewportData& Data, MEditor& Editor, FVector2 Mouse)

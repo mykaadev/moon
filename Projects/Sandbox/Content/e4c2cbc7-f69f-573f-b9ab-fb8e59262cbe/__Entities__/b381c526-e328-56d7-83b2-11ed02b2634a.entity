@@ -1,0 +1,12 @@
+[Object]
+Id = "b381c526-e328-56d7-83b2-11ed02b2634a"
+Name = "Pool Water"
+Format = 1
+
+[Components.Transform]
+Local.Location = [50.0, 0.0, 10.0]
+Local.Scale = [3.0, 2.6, 0.4]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "d2ebe6f7-cd06-5702-8902-56c70e3e9c8e"

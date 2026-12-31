@@ -64,7 +64,7 @@ public: // Functions
             return Shown != nullptr ? *Shown : *World;
         };
         Context.Assets = Registry.Get();
-        Context.AssetHistory = &History;
+        Context.FileHistory = &FileHistory;
         Context.Types = &Types;
         Context.Prefabs = Library;
         Context.OnFilesChanged = [this]()
@@ -112,13 +112,13 @@ public: // Functions
     {
         static TMap<FString, uint64> Stamps;
         const TOptional<uint64> Now = LFileSystemLibrary::GetChangeStamp(Path);
-        const uint64 Before = Now.IsSet() ? *Now : Stamps.FindOrAdd(FString(Path));
+        const uint64 Before = Now.IsSet() ? *Now : Stamps.FindOrAdd(Path);
         do
         {
             REQUIRE(LFileSystemLibrary::WriteTextFile(Path, Text).IsOk());
         }
         while (LFileSystemLibrary::GetChangeStamp(Path).Get(0) == Before);
-        Stamps.FindOrAdd(FString(Path)) = LFileSystemLibrary::GetChangeStamp(Path).Get(0);
+        Stamps.FindOrAdd(Path) = LFileSystemLibrary::GetChangeStamp(Path).Get(0);
     }
 
     /** Writes the asset file Path of the type Type holding Data; its new id */
@@ -261,8 +261,8 @@ public: // Variables
     /** The open scene */
     TUniquePtr<MSceneDocument> Document;
 
-    /** The changes of asset files */
-    FAssetHistory History;
+    /** The moves of asset files */
+    MHistory FileHistory;
 
     /** A second open document, such as the tab of a prefab; null without one */
     MSceneDocument* Other = nullptr;

@@ -358,26 +358,49 @@ TMap<FEntityId, FEntityId> SPrefabLibrarySubsystem::MakeInstanceIds(TArrayView<c
 bool SPrefabLibrarySubsystem::HasInnerReferences(FAssetId Prefab)
 {
     FLoadedPrefab* const Found = FindLastRead(Prefab);
-    if (Found == nullptr)
+    return Found != nullptr && HasInnerReferences(*Found);
+}
+
+bool SPrefabLibrarySubsystem::HasInnerReferences(FLoadedPrefab& Prefab) const
+{
+    if (!Prefab.bInnerReferences.IsSet())
     {
-        return false;
-    }
-    if (!Found->bInnerReferences.IsSet())
-    {
-        // Looked for at the first question, since a game that only makes instances never asks
-        const TMap<FEntityId, FEntityId> Ids = MakeInstanceIds(Found->Members, FEntityId::New());
-        Found->bInnerReferences = Found->Members.ContainsByPredicate([this, &Ids](const FPrefabMember& Member)
+        const TMap<FEntityId, FEntityId> Ids = MakeInstanceIds(Prefab.Members, FEntityId::New());
+        Prefab.bInnerReferences = Prefab.Members.ContainsByPredicate([this, &Ids](const FPrefabMember& Member)
         {
             return Types->HasReferencesTo(Member.Entity, Ids);
         });
     }
-    return Found->bInnerReferences.GetValue();
+    return Prefab.bInnerReferences.GetValue();
+}
+
+void SPrefabLibrarySubsystem::PlanCopies(FLoadedPrefab& Prefab) const
+{
+    for (const FPrefabMember& Member : Prefab.Members)
+    {
+        const FEntity Parent = Member.Entity.GetParent();
+        FPrefabCopy& Copy = Prefab.Copies.Emplace();
+        Copy.Source = Member.Entity;
+        Copy.Parent = Prefab.Members.IndexOfByPredicate([Parent](const FPrefabMember& Each) { return Each.Entity == Parent; });
+        Copy.Name = FString(Member.Entity.GetName());
+        Copy.Folder = FString(Member.Entity.GetFolder());
+        Copy.bActive = Member.Entity.IsActiveSelf();
+        Copy.PartTypes = Types->GetPartTypes(Member.Entity);
+    }
 }
 
 MWorld* SPrefabLibrarySubsystem::GetWorld(FAssetId Prefab)
 {
     FLoadedPrefab* const Found = Load(Prefab);
-    return Found != nullptr ? Found->World.Get() : nullptr;
+    if (Found == nullptr)
+    {
+        return nullptr;
+    }
+
+    // Whoever takes the world may change it
+    Found->Copies.Clear();
+    Found->bInnerReferences.Reset();
+    return Found->World.Get();
 }
 
 FString SPrefabLibrarySubsystem::GetPathOf(FAssetId Prefab, FEntity Entity)
@@ -388,7 +411,7 @@ FString SPrefabLibrarySubsystem::GetPathOf(FAssetId Prefab, FEntity Entity)
 
 TResult<FEntity> SPrefabLibrarySubsystem::Instantiate(MWorld& World, FAssetId Prefab, FEntity Parent, FEntityId RootId)
 {
-    const FLoadedPrefab* Found = Load(Prefab);
+    FLoadedPrefab* Found = Load(Prefab);
     if (Found == nullptr && !Loading.IsEmpty() && !Loading.Contains(Prefab))
     {
         // Nested in a prefab being read: keep the last-read version or the outer prefab loses entities
@@ -403,31 +426,51 @@ TResult<FEntity> SPrefabLibrarySubsystem::Instantiate(MWorld& World, FAssetId Pr
         return MakeError("{}", GetProblem(Prefab).GetValue());
     }
     const FEntityId Id = RootId.IsValid() ? RootId : FEntityId::New();
-    if (World.FindById(Id).IsValid())
+    if (RootId.IsValid() && World.FindById(Id).IsValid())
     {
         return MakeError("An entity already has the id {}.", Id.ToString());
     }
 
-    // Each entity of the prefab gets its id in the instance; references between them follow
-    const TMap<FEntityId, FEntityId> Ids = MakeInstanceIds(Found->Members, Id);
+    if (Found->Copies.IsEmpty())
+    {
+        PlanCopies(*Found);
+    }
+
+    // References between the entities follow to the instance, for the few prefabs that have some
+    const bool bReferences = HasInnerReferences(*Found);
+    const TMap<FEntityId, FEntityId> Ids = bReferences ? MakeInstanceIds(Found->Members, Id) : TMap<FEntityId, FEntityId>();
 
     // Each entity knows its prefab, place and instance, and is copied with its values
-    TArray<FEntity> Sources;
     TArray<FEntity> Made;
-    for (const FPrefabMember& Member : Found->Members)
+    Made.Reserve(Found->Copies.Num());
+    for (int32 Index = 0; Index < Found->Copies.Num(); ++Index)
     {
-        const FEntity Entity = World.CreateEntity(Member.Entity.GetName());
-        Entity.SetId(*Ids.Find(Member.Entity.GetId()));
+        const FPrefabCopy& Copy = Found->Copies[Index];
+        const FEntity Entity = World.CreateEntity(Copy.Name);
         CPrefabLinkComponent Link;
         Link.Prefab = Prefab;
-        Link.Path = Member.Path;
+        Link.Path = Found->Members[Index].Path;
         Link.Root = Id;
+        Entity.SetId(GetInstanceId(Id, Link.Path));
         Entity.AddComponent(MoveTemp(Link));
-        LSceneLibrary::CopyEntity(Member.Entity, Entity, *Types, Ids);
-        Sources.Add(Member.Entity);
+        MComponentRegistry::AddCopies(Copy.PartTypes, Copy.Source, Entity, bReferences ? &Ids : nullptr);
+        if (!Copy.Folder.IsEmpty())
+        {
+            Entity.SetFolder(Copy.Folder);
+        }
+        if (!Copy.bActive)
+        {
+            Entity.SetActive(false);
+        }
         Made.Add(Entity);
     }
-    LSceneLibrary::LinkParents(Sources, Made, World, Ids);
+    for (int32 Index = 0; Index < Made.Num(); ++Index)
+    {
+        if (Found->Copies[Index].Parent != IndexNone)
+        {
+            (void)Made[Index].SetParent(Made[Found->Copies[Index].Parent]);
+        }
+    }
 
     // The root, first by its empty path, goes under Parent
     const FEntity Root = Made[0];

@@ -1,5 +1,6 @@
 #include "Assets/Meshes/Libraries/LMeshClustersLibrary.h"
 
+#include "Assets/Materials/Libraries/LMaterialsLibrary.h"
 #include "Assets/Meshes/Libraries/LClusterLevelsLibrary.h"
 #include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
 #include "Assets/Meshes/Libraries/LMeshesLibrary.h"
@@ -672,7 +673,7 @@ void LMeshClustersLibrary::MarkClosed(FMeshData& Data)
             continue;
         }
 
-        // Light passes through a material with holes, so what it closes is open
+        // Light passes through holes, glass and water, so what they close is open
         TArray<int32> Group;
         bool bWhole = true;
         for (int32 Index = First; Index < Data.Sections.Num(); ++Index)
@@ -682,9 +683,11 @@ void LMeshClustersLibrary::MarkClosed(FMeshData& Data)
             {
                 Group.Add(Index);
                 Done[Index] = 1;
-                bWhole = bWhole
-                    && !(Data.Materials.IsValidIndex(Section.Material)
-                        && Data.Materials[Section.Material].AlphaCutoff > 0.0f);
+                if (Data.Materials.IsValidIndex(Section.Material))
+                {
+                    const FMeshMaterial& Material = Data.Materials[Section.Material];
+                    bWhole = bWhole && Material.AlphaCutoff <= 0.0f && !LMaterialsLibrary::GetRules(Material.Kind).bSeeThrough;
+                }
             }
         }
         const bool bClosed = bWhole && IsClosed(Data, Group, Places);

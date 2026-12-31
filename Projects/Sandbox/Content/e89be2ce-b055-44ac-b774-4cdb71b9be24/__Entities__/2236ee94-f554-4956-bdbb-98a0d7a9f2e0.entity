@@ -1,0 +1,27 @@
+[Object]
+Id = "2236ee94-f554-4956-bdbb-98a0d7a9f2e0"
+Name = "Ground"
+Format = 1
+
+[Components.Transform]
+
+[Components.TileLayer]
+TileSet = "946950c8-e670-47f2-ac52-878bac78f885"
+TileSize = [40.0, 40.0]
+DrawOrder = 1
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Y = -1
+Tiles = "750*0 18*4 14*0 18*4 14*0 15*4 5 2*4 14*0 18*4 14*0 13*4 5*2 14*0 4*4 5 7*4 6x 19*0 11*4 6x 20*0 10*4 6x 21*0 9*2 6x"
+
+[[Components.TileLayer.Chunks]]
+Y = -1
+Tiles = "736*0 18*4 14*0 18*4 14*0 18*4 14*0 4*4 5 13*4 14*0 8*2 9 9*4 22*0 9 9*4 22*0 9 9*4 22*0 9 9*4 22*0 9 9*4"
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Tiles = "30*0 12 13"
+
+[[Components.TileLayer.Chunks]]
+Tiles = "2*13 14 5*0 9 9*4 22*0 9 9*4 22*0 1 9*2"

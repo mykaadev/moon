@@ -13,9 +13,6 @@
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 #include "UI/Objects/MUIContext.h"
-#include "World/Components/CGeneratedComponent.h"
-#include "World/Components/CNameComponent.h"
-#include "World/Components/CSceneSettingsComponent.h"
 #include "World/Objects/MWorld.h"
 
 void LOutlinerLibrary::RegisterCommands(MEditorTool& Tool, FOutlinerData& Data, MEditor& Editor)
@@ -37,41 +34,6 @@ void LOutlinerLibrary::RegisterCommands(MEditorTool& Tool, FOutlinerData& Data, 
     Tool.RegisterCommand(MoveTemp(Rename));
 }
 
-FOutlinerList LOutlinerLibrary::GatherList(const FOutlinerData& Data, MEditor& Editor, bool bKeepOrder)
-{
-    // Every entity, by label, with whether it passes the search and the filters
-    FOutlinerList List;
-    Editor.GetShownWorld().Each<CNameComponent>(
-        [&List](FEntity Entity, const CNameComponent& Name)
-    {
-        // The scene's settings show in Details with nothing selected; generated ones nowhere
-        if (!Entity.HasComponent<CSceneSettingsComponent>() && !Entity.HasComponent<CGeneratedComponent>())
-        {
-            FOutlinerRow Row;
-            Row.Entity = Entity;
-            Row.Parent = Entity.GetParent();
-            Row.Type = LEntityIconsLibrary::GetName(LEntityIconsLibrary::GetType(Entity));
-            Row.SortName = Name.Name.ToLower();
-            List.Rows.Add(MoveTemp(Row));
-        }
-    });
-    if (bKeepOrder)
-    {
-        LOutlinerStepsLibrary::KeepSortNames(List, Data.List);
-    }
-    LOutlinerStepsLibrary::SortRows(List, Data.List);
-    LOutlinerStepsLibrary::MarkRows(Data, Editor, List);
-    LOutlinerStepsLibrary::LinkRows(List);
-
-    // The folders of the roots, when they group the list, then the lines to draw
-    if (Data.bShowFolders && IsTree(Data))
-    {
-        List.Folders = LOutlinerStepsLibrary::GetRootFolders(List);
-    }
-    BuildLines(Data, List);
-    return List;
-}
-
 void LOutlinerLibrary::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
 {
     List.Lines.SetNum(0);
@@ -86,7 +48,7 @@ void LOutlinerLibrary::BuildLines(const FOutlinerData& Data, FOutlinerList& List
     }
 
     // Folders first, with their roots; then the roots outside any folder
-    const TMap<FString, TArray<int32>> FolderRoots = LOutlinerStepsLibrary::GetFolderRoots(List);
+    const TMap<FString, TArray<int32>> FolderRoots = List.Folders.IsEmpty() ? TMap<FString, TArray<int32>>() : LOutlinerStepsLibrary::GetFolderRoots(List);
     for (int32 Folder = 0; Folder < List.Folders.Num(); ++Folder)
     {
         const TArray<int32>* const Roots = FolderRoots.Find(List.Folders[Folder]);
@@ -109,7 +71,7 @@ void LOutlinerLibrary::BuildLines(const FOutlinerData& Data, FOutlinerList& List
     for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
     {
         const FOutlinerRow& Row = List.Rows[Index];
-        if (!Row.Parent.IsValid() && (!Data.bShowFolders || Row.Entity.GetFolder().IsEmpty()))
+        if (!Row.Parent.IsValid() && (List.Folders.IsEmpty() || Row.Entity.GetFolder().IsEmpty()))
         {
             LOutlinerStepsLibrary::AddLine(Data, List, Index, 0, true);
         }
@@ -120,19 +82,21 @@ void LOutlinerLibrary::Refresh(FOutlinerData& Data, MEditor& Editor, bool bPress
 {
     // A new selection unfolds the way to its primary entity once
     const FEntity Primary = Editor.GetSelection();
-    const bool bFollow = Follow(Data, Editor.GetSelectionSerial(), Primary);
+    const bool bFollow = Follow(Data, Editor.GetSelected().GetSerial(), Primary);
 
-    // A game changes its world in any frame, and so does a change that is still being made
-    FOutlinerKey Key;
-    Key.Scene = Editor.GetActiveFile().MakeKey(Editor.GetApplication().GetSubsystem<MAssetRegistry>());
-    Key.bPressed = bPressed;
-    const bool bChanging = Editor.IsPlaying() || Key.Scene.bChanging;
-    if (bChanging || Data.ListKey != Key)
+    // The world tells which rows changed, and the document what else the list shows
+    const bool bRowsChanged = LOutlinerStepsLibrary::UpdateRows(Data, Editor.GetShownWorld(), bPressed);
+    const FSceneKey Key = Editor.GetActiveFile().MakeKey(Editor.GetApplication().GetSubsystem<MAssetRegistry>());
+    if (bRowsChanged || Data.ListKey != Key)
     {
-        Data.List = GatherList(Data, Editor, bPressed);
-        Data.ListKey = bChanging ? TOptional<FOutlinerKey>() : TOptional<FOutlinerKey>(Key);
+        FOutlinerList& List = Data.List;
+        LOutlinerStepsLibrary::MarkRows(Data, Editor, List);
+        LOutlinerStepsLibrary::LinkRows(List);
+        List.Folders = Data.bShowFolders && IsTree(Data) ? LOutlinerStepsLibrary::GetRootFolders(List) : TArray<FString>();
+        BuildLines(Data, List);
+        Data.ListKey = Key;
     }
-    Data.RevealLine = bFollow ? FindSelectionLine(Data.List, Primary, Editor.GetSelectedFolder()) : IndexNone;
+    Data.RevealLine = bFollow ? FindSelectionLine(Data.List, Primary, Editor.GetSelected().GetFolder()) : IndexNone;
 }
 
 bool LOutlinerLibrary::Follow(FOutlinerData& Data, uint64 Serial, FEntity Primary)
@@ -164,7 +128,7 @@ void LOutlinerLibrary::UnfoldTo(FOutlinerData& Data, FEntity Entity)
         LOutlinerStepsLibrary::SetFolded(Data, Parent, false);
         Root = Parent;
     }
-    if (Data.bShowFolders && Data.FoldedFolders.Remove(FString(Root.GetFolder())) > 0)
+    if (Data.bShowFolders && Data.FoldedFolders.Remove(Root.GetFolder()) > 0)
     {
         Data.ListKey.Reset();
     }
@@ -229,6 +193,19 @@ bool LOutlinerLibrary::TakeReveal(FOutlinerData& Data, int32 Line)
     return true;
 }
 
+void LOutlinerLibrary::WidenLines(const FOutlinerData& Data, int32& InOutFirst, int32& InOutEnd)
+{
+    const int32 Renamed = Data.Renaming.IsValid() ? FindLine(Data.List, Data.Renaming) : IndexNone;
+    for (const int32 Line : {Data.RevealLine, Renamed})
+    {
+        if (Line != IndexNone)
+        {
+            InOutFirst = LMathLibrary::Min(InOutFirst, Line);
+            InOutEnd = LMathLibrary::Max(InOutEnd, Line + 1);
+        }
+    }
+}
+
 bool LOutlinerLibrary::IsRenaming(const FOutlinerData& Data, const FOutlinerLine& Line)
 {
     return !Line.bFolder && Data.List.Rows[Line.Index].Entity == Data.Renaming;
@@ -241,12 +218,12 @@ FOutlinerEntityView LOutlinerLibrary::DescribeEntity(const FOutlinerData& Data, 
     FOutlinerEntityView View;
     View.Entity = Entity;
     View.Name = FString(Entity.GetName());
-    View.Type = Row.Type;
-    View.Icon = LEntityIconsLibrary::GetIcon(Entity);
-    View.IconColor = LEntityIconsLibrary::GetColor(Entity);
+    View.Type = LEntityIconsLibrary::GetName(Editor, Entity);
+    View.Icon = LEntityIconsLibrary::GetIcon(Editor, Entity);
+    View.IconColor = LEntityIconsLibrary::GetColor(Editor, Entity);
     View.bSelected = Editor.IsSelected(Entity);
-    View.bHidden = Editor.IsHiddenInEditor(Entity);
-    View.bLocked = Editor.IsLockedInEditor(Entity);
+    View.bHidden = Editor.GetMarks().IsHidden(Entity);
+    View.bLocked = Editor.GetMarks().IsLocked(Entity);
     View.NameTone = View.bHidden ? EUITone::Quiet : EUITone::Normal;
     View.bUnsaved = Row.bUnsaved;
     View.bHasChildren = Line.bHasChildren;
@@ -265,7 +242,7 @@ FOutlinerFolderView LOutlinerLibrary::DescribeFolder(const FOutlinerData& Data, 
     const FString& Folder = Data.List.Folders[Line.Index];
     FOutlinerFolderView View;
     View.Folder = Folder;
-    View.bSelected = Editor.GetSelectedFolder() == Folder;
+    View.bSelected = Editor.GetSelected().GetFolder() == Folder;
     View.bFolded = Line.bFolded;
     return View;
 }
@@ -327,13 +304,13 @@ void LOutlinerLibrary::Click(FOutlinerData& Data, MEditor& Editor, FEntity Entit
     if (bShift && !bCtrl && Data.Anchor.IsValid())
     {
         const TArray<FEntity> Range = GetRange(Data.List, Data.Anchor, Entity);
-        Editor.SelectMany(Range);
+        Editor.GetSelected().SelectMany(Range);
     }
     else
     {
         if (bCtrl)
         {
-            Editor.ToggleSelected(Entity);
+            Editor.GetSelected().Toggle(Entity);
         }
         else
         {
@@ -343,7 +320,7 @@ void LOutlinerLibrary::Click(FOutlinerData& Data, MEditor& Editor, FEntity Entit
     }
 
     // The Outliner made this change, so it does not scroll to it
-    Data.SeenSelection = Editor.GetSelectionSerial();
+    Data.SeenSelection = Editor.GetSelected().GetSerial();
 }
 
 void LOutlinerLibrary::RightClick(FOutlinerData& Data, MEditor& Editor, FEntity Entity)
@@ -353,19 +330,19 @@ void LOutlinerLibrary::RightClick(FOutlinerData& Data, MEditor& Editor, FEntity 
         Editor.Select(Entity);
         Data.Anchor = Entity;
     }
-    Data.SeenSelection = Editor.GetSelectionSerial();
+    Data.SeenSelection = Editor.GetSelected().GetSerial();
 }
 
 void LOutlinerLibrary::ClickFolder(FOutlinerData& Data, MEditor& Editor, FStringView Folder)
 {
-    Editor.SelectFolder(Folder);
+    Editor.GetSelected().SelectFolder(Folder);
     Data.Anchor = FEntity();
-    Data.SeenSelection = Editor.GetSelectionSerial();
+    Data.SeenSelection = Editor.GetSelected().GetSerial();
 }
 
 void LOutlinerLibrary::ToggleHidden(MEditor& Editor, FEntity Entity)
 {
-    Editor.SetHiddenInEditor(Entity, !Editor.IsHiddenInEditor(Entity));
+    Editor.GetMarks().SetHidden(Entity, !Editor.GetMarks().IsHidden(Entity));
 }
 
 void LOutlinerLibrary::ToggleFolded(FOutlinerData& Data, FEntity Entity)
@@ -375,7 +352,7 @@ void LOutlinerLibrary::ToggleFolded(FOutlinerData& Data, FEntity Entity)
 
 void LOutlinerLibrary::ToggleFolded(FOutlinerData& Data, FStringView Folder)
 {
-    if (Data.FoldedFolders.Remove(FString(Folder)) == 0)
+    if (Data.FoldedFolders.Remove(Folder) == 0)
     {
         Data.FoldedFolders.Add(FString(Folder));
     }

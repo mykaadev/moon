@@ -60,3 +60,43 @@ public: // Variables
     /** The entries: M[Column][Row] */
     float M[4][4] = {};
 };
+
+// Here, as they run for each entity, bone and corner
+inline FMatrix44 FMatrix44::operator*(const FMatrix44& Other) const
+{
+    // Row by row innermost, so that four rows are computed at once
+    FMatrix44 Result;
+    for (int32 Column = 0; Column < 4; ++Column)
+    {
+        float Sums[4] = {};
+        for (int32 Index = 0; Index < 4; ++Index)
+        {
+            for (int32 Row = 0; Row < 4; ++Row)
+            {
+                Sums[Row] += M[Index][Row] * Other.M[Column][Index];
+            }
+        }
+        for (int32 Row = 0; Row < 4; ++Row)
+        {
+            Result.M[Column][Row] = Sums[Row];
+        }
+    }
+    return Result;
+}
+
+inline TStaticArray<float, 4> FMatrix44::TransformPointToClip(const FVector& Point) const
+{
+    TStaticArray<float, 4> Clip;
+    for (int32 Row = 0; Row < 4; ++Row)
+    {
+        Clip[Row] = M[0][Row] * Point.X + M[1][Row] * Point.Y + M[2][Row] * Point.Z + M[3][Row];
+    }
+    return Clip;
+}
+
+inline FVector FMatrix44::TransformPoint(const FVector& Point) const
+{
+    const TStaticArray<float, 4> Out = TransformPointToClip(Point);
+    const float W = Out[3] != 0.0f ? Out[3] : 1.0f;
+    return FVector(Out[0] / W, Out[1] / W, Out[2] / W);
+}

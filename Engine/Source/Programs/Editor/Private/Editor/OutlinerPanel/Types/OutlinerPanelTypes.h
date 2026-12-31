@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Authoring/SceneEditing/Types/FSceneKey.h"
 #include "Core/CoreMinimal.h"
 #include "UI/Types/UITypes.h"
 #include "World/Types/FEntity.h"
@@ -13,9 +12,6 @@ struct FOutlinerRow final
 
     /** Its parent, or an invalid handle */
     FEntity Parent;
-
-    /** Its type for people: Prefab, Camera, Sprite or Entity */
-    FStringView Type;
 
     /** The lowered name it is sorted under */
     FString SortName;
@@ -31,6 +27,12 @@ struct FOutlinerRow final
 
     /** Its first problem as a line, or empty */
     FString Problem;
+
+    /** The place in the list's rows of its first child, or IndexNone */
+    int32 FirstChild = IndexNone;
+
+    /** The place in the list's rows of the child of its parent that comes after it, or IndexNone */
+    int32 NextSibling = IndexNone;
 };
 
 // One line of the list, in the order the panel draws them: a folder or an entity, Depth steps in
@@ -52,29 +54,11 @@ struct FOutlinerLine final
     bool bFolded = false;
 };
 
-// What the Outliner's list was gathered from; the list is gathered again when any of it changes
-struct FOutlinerKey final
-{
-    /** The document, whose world, unsaved objects and problems the list shows */
-    FSceneKey Scene;
-
-    /** True while the mouse was pressed in the panel, which keeps the rows in their order */
-    bool bPressed = false;
-
-    [[nodiscard]] bool operator==(const FOutlinerKey& Other) const = default;
-};
-
-// The Outliner's list, gathered from the shown world
+// The Outliner's list. Its rows follow the shown world, and the rest is made from them
 struct FOutlinerList final
 {
     /** Every entity but the scene's settings, sorted by label */
     TArray<FOutlinerRow> Rows;
-
-    /** For each of Rows, its place in the order the world gave the entities in */
-    TArray<int32> Order;
-
-    /** The places in Rows of each entity's children, by the parent's number, in the order of Rows */
-    TMap<uint32, TArray<int32>> Children;
 
     /** The folders of the roots, sorted; empty while folders are not shown or the list is filtered */
     TArray<FString> Folders;
@@ -84,9 +68,6 @@ struct FOutlinerList final
 
     /** How many entities pass the search and the filters */
     int32 Shown = 0;
-
-    /** How many entities are not saved */
-    int32 Unsaved = 0;
 };
 
 // An entity's row as the panel draws it

@@ -33,6 +33,9 @@ private: // Types
 
         /** True when a square around it can be changed by a volume */
         bool bUsed = false;
+
+        /** Where its layers start in Solid and Changed */
+        int32 First = 0;
     };
 
     /** A point of the grid: its column, and how many cells it is above height 0 */
@@ -160,7 +163,7 @@ private: // Functions
     void FinishWalls();
 
     /** The number of the point of Corner in the field */
-    [[nodiscard]] int32 GetPoint(const FCorner& Corner) const { return Corner.Column * Layers + Corner.Layer - FirstLayer; }
+    [[nodiscard]] int32 GetPoint(const FCorner& Corner) const { return Columns[Corner.Column].First + Corner.Layer - FirstLayer; }
 
     /** The number of the column at (X, Y) of the fine grid of the whole terrain */
     [[nodiscard]] int32 GetColumn(int32 X, int32 Y) const { return (Y - FirstY) * ColumnsAcross + X - FirstX; }

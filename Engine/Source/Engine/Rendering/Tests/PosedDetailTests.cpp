@@ -11,7 +11,7 @@ TEST_CASE("A character needs corners while a view shows it or its shadow")
     Scene.View.bSunShadows = true;
     Scene.ViewProjection = Scene.View.GetViewProjection(Scene.ViewportSize);
     const FPosedView View = LPosedDetailLibrary::MakeView(Scene);
-    const auto GetNeeded = [&View](const FVector& Place, bool bShadow) { return LPosedDetailLibrary::GetNeededError(View, Place, 100.0f, bShadow); };
+    const auto GetNeeded = [&View](const FVector& Place, bool bShadow) { return LPosedDetailLibrary::GetNeededError(View, FDetailValues(), Place, 100.0f, bShadow); };
 
     // Far away it needs less, and behind the camera nothing
     const float Near = GetNeeded(FVector(500.0f, 0.0f, 0.0f), false);

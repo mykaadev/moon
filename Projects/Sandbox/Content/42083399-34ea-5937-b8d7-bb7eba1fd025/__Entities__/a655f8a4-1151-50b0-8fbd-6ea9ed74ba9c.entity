@@ -1,0 +1,14 @@
+[Object]
+Id = "a655f8a4-1151-50b0-8fbd-6ea9ed74ba9c"
+Name = "Stair 5 0 1"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 370.0, 112.5]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [60.0, 75.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

@@ -26,9 +26,9 @@ struct FRenderSettings final
     MPROPERTY(Setting, Advanced, Tooltip("Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass"))
     bool bOcclusionCulling = true;
 
-    /** The most clusters that one view has room for, its shadows included; meshes past it draw whole */
-    MPROPERTY(Setting, Advanced, ClampMin(0), Tooltip("The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole. 1048576 take up to 24 MB of GPU memory"))
-    int32 MostClusters = 1048576;
+    /** The most clusters that one view makes room for, its shadows included; meshes past it draw whole */
+    MPROPERTY(Setting, Advanced, ClampMin(0), Tooltip("The most clusters that one view makes room for, its shadows included. The room grows with what the scene needs, up to a quarter of the free GPU memory. Meshes that do not fit draw whole. A million clusters take up to 60 MB"))
+    int32 MostClusters = 16777216;
 
     /** The most pixels that what is drawn may stray from the full mesh */
     MPROPERTY(Setting, ClampMin(0.0f), Units("px"), Tooltip("The most pixels that a mesh may stray from its full detail on screen; 0 draws every triangle"))

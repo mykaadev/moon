@@ -14,6 +14,8 @@
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Objects/MWorld.h"
+#include "World/Scenes/Libraries/LSceneValuesLibrary.h"
+#include "World/Sprites/Components/CSpritePoseComponent.h"
 #include "World/Sprites/Libraries/LSpriteOrdersLibrary.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
 #include "World/Types/FScenePlane.h"
@@ -23,55 +25,62 @@ FRenderFrame LRenderFramesLibrary::Build(
 {
     FRenderFrame Frame;
     Frame.Alpha = Alpha;
-    LRenderViewsLibrary::SetMode(
-        Debug != nullptr && Views != nullptr ? Views->FindMode(Debug->GetMode()) : MRenderViewRegistry::Lit, Frame.Scene);
+    Frame.Scene.Look = Debug != nullptr && Views != nullptr ? Views->FindMode(Debug->GetMode()).Look : FViewLook();
     Frame.Plane = FScenePlane::Of(World);
     AddCamera(World, Alpha, Frame);
-    const FFoundLights Found = AddLights(World, Frame.Scene);
-    Frame.bSeveralSuns = Found.SunCount > 1;
-    Frame.bSeveralSkies = Found.SkyCount > 1;
+    if (Frame.Camera.bValid)
+    {
+        World.GetViews().Add(Frame.Scene.GetWorldView());
+    }
+    Frame.Found = AddLights(World, Frame.Scene);
     AddLocalLights(World, Alpha, Frame.Lights);
 
     // A view mode shows the scene's own colors, which a post process would change
-    if (PostProcesses != nullptr && Frame.Scene.ViewMode == ESceneViewMode::Lit && Frame.Camera.bValid)
+    if (PostProcesses != nullptr && Frame.Scene.Look.IsPicture() && Frame.Camera.bValid)
     {
         AddPostProcesses(World, World.FindViewCamera(), *PostProcesses, Frame.Scene);
+        if (Frame.Plane.bFlat)
+        {
+            Frame.FlatPostProcesses = MoveTemp(Frame.Scene.PostProcesses);
+            Frame.Scene.PostProcesses = TArray<FPostProcessRun>();
+        }
     }
-
-    Frame.bLightRanges = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::RangesCategory);
-    Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::PartsCategory);
-    Frame.WindView = LRenderViewsLibrary::GetWindView(Debug);
 
     AddSprites(World, Frame.Plane, Alpha, Frame.Sprites);
-
-    // Shipping draws no debug shapes, so it never asks the subsystems for theirs
-    if (Debug != nullptr && !ENGINE_BUILD_SHIPPING)
-    {
-        AddDebugShapes(*Debug, World, Alpha, Frame);
-    }
-
-    Frame.bFlatEffects = HasFlatEffects(World, Frame.Scene);
+    AddDebugViews(Debug, World, Alpha, Frame);
+    Frame.bFlatEffects = Frame.Plane.bFlat && !Frame.Scene.IsPerspective();
 
     // A perspective camera shows a 3D scene even when it is empty
     Frame.bScene = Frame.bScene || World.HasAny<CStaticMeshComponent>()
         || (Frame.Camera.bValid && Frame.Scene.IsPerspective());
+    AddFlatFog(Frame);
     return Frame;
 }
 
-bool LRenderFramesLibrary::IsFlat(MWorld& World)
+void LRenderFramesLibrary::AddFlatFog(FRenderFrame& Frame)
 {
-    FSceneView View;
-    View.Projection = ECameraProjection::Orthographic;
-    if (const FEntity Camera = World.FindViewCamera(); Camera.IsValid())
+    Frame.FlatFog = FFlatFog::Find(Frame.Scene, Frame.Plane);
+    if (!Frame.FlatFog.IsSet())
     {
-        View.Projection = Camera.GetComponent<CCameraComponent>().Projection;
+        return;
     }
-    return HasFlatEffects(World, View);
-}
-
-bool LRenderFramesLibrary::HasFlatEffects(MWorld& World, const FSceneView& View)
-{
-    return !View.IsPerspective() && !World.HasAny<CStaticMeshComponent>();
+    const FFlatFog& Fog = Frame.FlatFog.GetValue();
+    for (FRenderSprite& Sprite : Frame.Sprites)
+    {
+        Sprite.Fog = Fog.GetThickness(Sprite.Depth);
+    }
+    for (FRenderTiles& Tiles : Frame.Scene.Tiles)
+    {
+        Tiles.Fog = Fog.GetThickness(Frame.Plane.GetDepth(Tiles.Origin));
+    }
+    for (FRenderFlatWater& Water : Frame.Scene.Waters)
+    {
+        Water.Fog = Fog.GetThickness(Frame.Plane.GetDepth(Water.Place.Location));
+    }
+    for (FRenderParticles& Particles : Frame.Scene.Particles)
+    {
+        Particles.Fog = Fog.GetThickness(Frame.Plane.GetDepth(Particles.Place));
+    }
 }
 
 void LRenderFramesLibrary::AddPostProcesses(MWorld& World, FEntity Camera, const MPostProcessRegistry& PostProcesses, FSceneView& View)
@@ -112,9 +121,10 @@ void LRenderFramesLibrary::AddSprites(
         const FVector2 Right = FVector2::FromAngle(Plane.ToPlaneAngle(Place.Rotation));
         return Plane.ToPlane(Place.Location) + Right * Shape.Middle.X + FVector2(Right.Y, -Right.X) * Shape.Middle.Y;
     };
+    const bool bPoses = World.HasAny<CSpritePoseComponent>();
     TArray<FSortedSprite> Sorted;
     World.Each<CSpriteComponent, CTransformComponent>(
-        [&Sorted, &FindShape, &FindCenter, &Plane, Alpha, bByHeight](FEntity Entity, const CSpriteComponent& Sprite, const CTransformComponent& Transform)
+        [&Sorted, &FindShape, &FindCenter, &Plane, Alpha, bByHeight, bPoses](FEntity Entity, const CSpriteComponent& Sprite, const CTransformComponent& Transform)
     {
         if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
         {
@@ -126,6 +136,8 @@ void LRenderFramesLibrary::AddSprites(
         Entry.Sprite.Texture = Sprite.Texture;
         Entry.Sprite.Angle = Plane.ToPlaneAngle(Blended.Rotation);
         Entry.Sprite.Tint = Sprite.Tint;
+        Entry.Sprite.Depth = Plane.GetDepth(Blended.Location);
+        Entry.Sprite.bLit = Sprite.bLit;
         const FSpriteShape Shape = FindShape(Sprite, Blended);
         Entry.Sprite.Center = FindCenter(Shape, Blended);
         Entry.Sprite.Size = Shape.Size;
@@ -134,6 +146,8 @@ void LRenderFramesLibrary::AddSprites(
             Entry.Sprite.RegionPosition = Shape.Piece->Position;
             Entry.Sprite.RegionSize = Shape.Piece->Size;
         }
+        const CSpritePoseComponent* const Posed = bPoses ? Entity.FindComponent<CSpritePoseComponent>() : nullptr;
+        Entry.Sprite.Pose = Posed != nullptr ? Posed->Pose : nullptr;
         Entry.Order = LSpriteOrdersLibrary::Make(Entity, Sprite);
         if (bByHeight)
         {
@@ -155,17 +169,30 @@ void LRenderFramesLibrary::AddSprites(
     }
 }
 
-void LRenderFramesLibrary::AddDebugShapes(const SDebugDrawSubsystem& Debug, MWorld& World, float Alpha, FRenderFrame& Frame)
+void LRenderFramesLibrary::AddDebugViews(const SDebugDrawSubsystem* Debug, MWorld& World, float Alpha, FRenderFrame& Frame)
 {
+    if (Debug == nullptr)
+    {
+        return;
+    }
+    Frame.bLightRanges = Debug->IsShown(LRenderViewsLibrary::RangesCategory);
+    Frame.bPartBoxes = Debug->IsShown(LRenderViewsLibrary::PartsCategory);
+    Frame.WindView = LRenderViewsLibrary::GetWindView(Debug);
+    if constexpr (ENGINE_BUILD_SHIPPING)
+    {
+        // Shipping draws no debug shapes, so it never asks the subsystems for theirs
+        return;
+    }
+
     // The subsystems' shapes first, so the ones gameplay asked for draw on top
-    World.AddDebugShapes(Debug, Alpha, Frame.DebugShapes);
-    for (const FDebugShape& Shape : Debug.GetShapes())
+    World.AddDebugShapes(*Debug, Alpha, Frame.DebugShapes);
+    for (const FDebugShape& Shape : Debug->GetShapes())
     {
         Frame.DebugShapes.Add(Shape);
     }
     Frame.bScene = Frame.bScene || Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
     {
-        return Shape.Type == EDebugShape::Line3D || Shape.Type == EDebugShape::Point3D;
+        return Shape.Type == EDebugShape::Line3D || Shape.Type == EDebugShape::Arrow3D || Shape.Type == EDebugShape::Point3D;
     });
 }
 
@@ -221,7 +248,7 @@ FCameraView LRenderFramesLibrary::GetPlaneView(const FRenderFrame& Frame, FVecto
         Frame.Plane, Frame.Camera.Center, LMathLibrary::Min(PictureSize.X, PictureSize.Y) / Frame.Camera.ViewSize);
 }
 
-LRenderFramesLibrary::FFoundLights LRenderFramesLibrary::AddLights(MWorld& World, FSceneView& View)
+FFoundLights LRenderFramesLibrary::AddLights(MWorld& World, FSceneView& View)
 {
     // The brightest sun and the brightest sky
     FFoundLights Found;
@@ -262,6 +289,7 @@ LRenderFramesLibrary::FFoundLights LRenderFramesLibrary::AddLights(MWorld& World
         }
     });
     World.AddToView(View);
+    View.Values = LSceneValuesLibrary::GetAll(World);
     Found.bAny = Found.bAny || View.Sky.IsSet();
     return Found;
 }
@@ -276,8 +304,8 @@ void LRenderFramesLibrary::AddLocalLights(
         if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
         {
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            OutLights.Add(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color),
-                Light.Intensity, Light.Range, 0.0f, 180.0f));
+            OutLights.Emplace(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color),
+                Light.Intensity, Light.Range, 0.0f, 180.0f)).Flat = Light.Flat;
         }
     });
     World.Each<CSpotLightComponent, CTransformComponent>(
@@ -288,8 +316,8 @@ void LRenderFramesLibrary::AddLocalLights(
         {
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
             const FVector Axis = Blended.Rotation.RotateVector(FVector::Forward());
-            OutLights.Add(MakeLight(Blended.Location, Axis, FLinearColor::FromColor(Light.Color), Light.Intensity,
-                Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
+            OutLights.Emplace(MakeLight(Blended.Location, Axis, FLinearColor::FromColor(Light.Color), Light.Intensity,
+                Light.Range, Light.InnerConeAngle, Light.OuterConeAngle)).Flat = Light.Flat;
         }
     });
 }

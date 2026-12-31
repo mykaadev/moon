@@ -63,9 +63,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.mouse --on=MenuItem/Value --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.mouse --on=MenuItem/Value
 script.wait --frames=3
 script.wait --frames=6
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
@@ -73,9 +73,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326 --do=move
+script.mouse --on=MenuItem/Speed --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326
+script.mouse --on=MenuItem/Speed
 script.wait --frames=3
 script.wait --frames=6
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309 --do=move
@@ -83,9 +83,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1867,374 --do=move
+script.mouse --on=MenuItem/More --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1867,374
+script.mouse --on=MenuItem/More
 script.wait --frames=3
 script.wait --frames=6
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=move
@@ -114,9 +114,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.mouse --on=MenuItem/Value --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.mouse --on=MenuItem/Value
 script.wait --frames=3
 script.wait --frames=6
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
@@ -124,9 +124,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326 --do=move
+script.mouse --on=MenuItem/Speed --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326
+script.mouse --on=MenuItem/Speed
 script.wait --frames=3
 script.wait --frames=6
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309 --do=move
@@ -134,9 +134,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,446 --do=move
+script.mouse --on=MenuItem/At Most --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,446
+script.mouse --on=MenuItem/At Most
 script.wait --frames=3
 script.wait --frames=6
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=move
@@ -189,9 +189,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.mouse --on=MenuItem/Value --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.mouse --on=MenuItem/Value
 script.wait --frames=3
 script.wait --frames=6
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
@@ -199,9 +199,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,374 --do=move
+script.mouse --on=MenuItem/Attack --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,374
+script.mouse --on=MenuItem/Attack
 script.wait --frames=3
 script.wait --frames=10
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,505 --do=move

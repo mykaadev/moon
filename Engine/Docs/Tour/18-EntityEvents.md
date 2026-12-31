@@ -28,7 +28,7 @@ An event calls functions of behaviors that asked for it. A listener may destroy 
 
 ## A number for each behavior
 
-<!-- stop {"id": "event-serial", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::AttachBehavior(", "to": null, "mark": ["NextBehaviorSerial++", "BehaviorsBySerial.Add"], "checked": "5220e110a0bc"} -->
+<!-- stop {"id": "event-serial", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::AttachBehavior(", "to": null, "mark": ["NextBehaviorSerial++", "BehaviorsBySerial.Add"], "checked": "cba7f0ae0129"} -->
 
 When a scene or your code puts a behavior on an entity, the world gives it a serial number. It never gives the same number again. A pointer can point at something new after the old thing is gone, but a number cannot. The events use this number.
 
@@ -122,7 +122,7 @@ To listen, another behavior finds the character in OnSetup and adds a function, 
 
 ## Firing it
 
-<!-- stop {"id": "event-own-fire", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "void BCharacterBehavior::Land(", "to": null, "mark": ["OnLanded.Broadcast"], "checked": "f187b73a3ad6"} -->
+<!-- stop {"id": "event-own-fire", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "void BCharacterBehavior::Land(", "to": null, "mark": ["OnLanded.Broadcast"], "checked": "25b1aba26c04"} -->
 
 Call Broadcast with the world and the values. Do it after the last line that changes your own state: a listener can call back into your behavior, and must find it complete. The character lands at the end of its step, so a listener that teleports it has the last word.
 

@@ -18,6 +18,8 @@ public: // Functions
     [[nodiscard]] bool HasChange() const override { return false; }
     [[nodiscard]] TResult<FString> Save() override { return FString(); }
     [[nodiscard]] TResult<FString> Play() override;
+    void AddFacts(TArray<FAssetFactSectionView>& Sections) const override;
+
     void DrawView(FVector2 Size) override;
     void DrawFields(class WAssetFieldsWidget& Fields) override;
 

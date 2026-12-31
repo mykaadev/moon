@@ -2,9 +2,8 @@
 
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "GameUI/Libraries/LWidgetFileLibrary.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 
-void FGameUIAssetTypes::Register(MAssetTypeRegistry& AssetTypes, const MWidgetTypeRegistry& WidgetTypes)
+void FGameUIAssetTypes::Register(MAssetTypeRegistry& AssetTypes)
 {
     FAssetTypeDesc FontDesc;
     FontDesc.Name = Font;
@@ -25,13 +24,15 @@ void FGameUIAssetTypes::Register(MAssetTypeRegistry& AssetTypes, const MWidgetTy
     WidgetDesc.Summary = "a screen of game UI";
     WidgetDesc.Order = 8;
     WidgetDesc.NewText = FStringView("[Widget]\n");
-    WidgetDesc.GetTables = [&WidgetTypes](const FTomlNode& Root, FStringView File)
+    WidgetDesc.GetTables = &LWidgetFileLibrary::GetTables;
+    WidgetDesc.GetTableTypes = []()
     {
-        return LWidgetFileLibrary::GetTables(Root, File, WidgetTypes);
-    };
-    WidgetDesc.GetTableTypes = [&WidgetTypes]()
-    {
-        return WidgetTypes.GetStructs();
+        TArray<const FStructInfo*> Structs = {&LReflectionLibrary::GetStruct<FWidgetNode>()};
+        for (const FKindEntry& Entry : LReflectionLibrary::GetKind<FWidgetContent>().GetEntries())
+        {
+            Structs.Add(Entry.Type->Struct);
+        }
+        return Structs;
     };
     AssetTypes.Register(WidgetDesc);
 

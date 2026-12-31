@@ -1,0 +1,41 @@
+[Asset]
+Id = "0cb33566-11c8-5bb6-8f38-25595708312f"
+Type = "AnimationSet"
+#~ data
+[AnimationSet]
+
+[[AnimationSet.Sequences]]
+Name = "Idle"
+Directions = 2
+
+[[AnimationSet.Sequences.Pictures]]
+Flipbook = "17d41aa7-7ec1-5d32-974e-c3ce1eb5a089"
+
+[[AnimationSet.Sequences.Pictures]]
+Direction = 1
+Flipbook = "17d41aa7-7ec1-5d32-974e-c3ce1eb5a089"
+bMirror = true
+
+[[AnimationSet.Sequences]]
+Name = "Walk"
+Directions = 2
+
+[[AnimationSet.Sequences.Pictures]]
+Flipbook = "51b306ed-447e-4a9e-8d49-94273bd2f08b"
+
+[[AnimationSet.Sequences.Pictures]]
+Direction = 1
+Flipbook = "51b306ed-447e-4a9e-8d49-94273bd2f08b"
+bMirror = true
+
+[[AnimationSet.Sequences]]
+Name = "Air"
+Directions = 2
+
+[[AnimationSet.Sequences.Pictures]]
+Flipbook = "1ea82a8a-df0c-53d3-9f64-1043b67701ba"
+
+[[AnimationSet.Sequences.Pictures]]
+Direction = 1
+Flipbook = "1ea82a8a-df0c-53d3-9f64-1043b67701ba"
+bMirror = true

@@ -19,15 +19,15 @@ private: // Functions
 
     /** asset.set */
     [[nodiscard]] static TResult<FCommandResult> Set(
-        const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, class MTransactions& Transactions);
+        const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, class MHistory& History);
 
     /** asset.add */
     [[nodiscard]] static TResult<FCommandResult> Add(
-        const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, class MTransactions& Transactions);
+        const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, class MHistory& History);
 
     /** asset.remove */
     [[nodiscard]] static TResult<FCommandResult> Remove(
-        const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, class MTransactions& Transactions);
+        const FCommandArguments& Arguments, const FAuthoringCommandContext& Context, class MHistory& History);
 
     /** The property that Path names in Values, which the editor may change */
     [[nodiscard]] static TResult<struct FPropertyTarget> FindEditable(const class MStructObject& Values, FStringView Path);

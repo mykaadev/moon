@@ -102,7 +102,7 @@ A **Wind Source** is a fan, a blast or the blades of a helicopter. It moves the 
 
 ## See the wind
 
-You can see the air itself. In the bar at the top of the viewport, open **Show** and turn on one of these under **Wind**:
+You can see the air itself. In the bar at the top of the viewport, click the eye to open **Show**, and turn on one of these under **Wind**:
 
 | Name | What it shows |
 | --- | --- |
@@ -136,7 +136,7 @@ Leaves and grass show from both sides. See [Leaves, grass and fences](../Technic
 
 | You see | Do this |
 | --- | --- |
-| You do not know where the wind blows | Turn on **Wind Arrows** in the **Show** menu |
+| You do not know where the wind blows | Turn on **Wind Arrows** under **Show > Wind** |
 | Nothing moves | Press **Play**. Look for an active Wind in the scene, and for a **Bend** above 0 in the mesh |
 | A mesh moves away from the ground | Its origin is not at its roots. Move the origin in your 3D editor |
 | Leaves come off their branches | The materials of the model have different values. Give them the same `WindBend` and `WindSwings`, or set **Bend** under **Softness** |

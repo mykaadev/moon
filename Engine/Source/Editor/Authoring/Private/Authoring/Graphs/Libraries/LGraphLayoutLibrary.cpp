@@ -100,6 +100,11 @@ FGraphNodeLayout LGraphLayoutLibrary::Place(const FGraphNodeDesc& Desc)
         Layout.LinesEnd = Layout.Size.X - Side;
         Bottom += LineHeight * static_cast<float>(Lines.Num());
     }
+    if (Desc.bPicture)
+    {
+        Layout.Picture = FVector2((Layout.Size.X - PictureSize) * 0.5f, Bottom + LastSpace * 0.5f);
+        Bottom = Layout.Picture.Y + PictureSize;
+    }
     Layout.Size.Y = Bottom + (Rows.Num() + Lines.Num() > 0 ? LastSpace : 0.0f);
     for (int32 Index = 0; Index < Desc.Pins.Num(); ++Index)
     {

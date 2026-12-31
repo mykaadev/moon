@@ -52,7 +52,7 @@ TOptional<FVector2> WViewOverlayWidget::DrawUnderMouse(const WUICanvasWidget& Ca
     {
         return {};
     }
-    if (!LRenderViewsLibrary::HasSceneLight(Views.FindMode(Debug.GetMode()).Output))
+    if (!Views.FindMode(Debug.GetMode()).Look.HasSceneLight())
     {
         DrawProbe(Canvas, Font, Mouse, {});
         return {};

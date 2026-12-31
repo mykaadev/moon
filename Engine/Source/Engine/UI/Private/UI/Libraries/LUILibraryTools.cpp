@@ -23,6 +23,13 @@ int32 LUILibrary::Tools(FStringView Id, TArrayView<const FUITool> Shown, bool bO
     int32 Pressed = IndexNone;
     ImGui::PushID(LUIImGuiLibrary::Begin(Id), LUIImGuiLibrary::End(Id));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(Gap, Gap));
+    if (bOnBar)
+    {
+        // One ground under all of them, so that they read as one choice
+        const ImVec2 Ground = ImGui::GetCursorScreenPos();
+        const float Width = Side * static_cast<float>(Shown.Num()) + Gap * static_cast<float>(LMathLibrary::Max(Shown.Num() - 1, 0));
+        ImGui::GetWindowDrawList()->AddRectFilled(Ground, ImVec2(Ground.x + Width, Ground.y + Side), LUIImGuiLibrary::ToU32(Colors.Field), ImGui::GetStyle().FrameRounding);
+    }
     for (int32 Index = 0; Index < Shown.Num(); ++Index)
     {
         // As many in a row as fit
@@ -59,7 +66,7 @@ int32 LUILibrary::Tools(FStringView Id, TArrayView<const FUITool> Shown, bool bO
         const ImVec2 Middle((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f);
         LUIGlyphsLibrary::DrawIcon(DrawList, Middle, Tool.Icon, Scaled(bOnBar ? BarIcon : PanelIcon), Ink);
         ImGui::EndDisabled();
-        LUILibrary::Tooltip(FString::Format("{}\n{}", Tool.Name, Tool.Description));
+        LUILibrary::Tooltip(Tool.Description.IsEmpty() ? Tool.Name : FString::Format("{}\n{}", Tool.Name, Tool.Description));
     }
     ImGui::PopStyleVar();
     ImGui::PopID();

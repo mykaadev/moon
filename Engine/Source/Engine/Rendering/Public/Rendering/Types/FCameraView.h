@@ -31,6 +31,10 @@ public: // Functions
     /** Where the world point Point shows in a picture of PictureSize pixels */
     [[nodiscard]] FCameraPoint Project(const FVector& Point, FVector2 PictureSize) const;
 
+    /** The world point Point in the clip space of a picture of PictureSize pixels: how far right, how far down, and what both are divided by.
+     * It moves evenly along a line, in perspective too */
+    [[nodiscard]] FVector ToClip(const FVector& Point, FVector2 PictureSize) const;
+
     /** Where the line of sight through picture point Screen starts */
     [[nodiscard]] FVector GetRayStart(FVector2 Screen, FVector2 PictureSize) const;
 

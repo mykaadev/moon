@@ -25,6 +25,9 @@ struct FToolViewInput final
     /** True while Ctrl is held */
     bool bCtrl = false;
 
+    /** The steps in which places snap, in centimeters; 0 while that is off */
+    float SnapStep = 0.0f;
+
     /** How long the frame is, in seconds */
     float DeltaTime = 0.0f;
 
@@ -35,6 +38,26 @@ struct FToolViewInput final
 
     /** Finds what the sight line meets first; water lets it through. It looks through the scene, so ask only when needed */
     TFunction<TOptional<FToolViewHit>()> FindHit{};
+
+    /** How far along the line from A to B, from 0 to 1, the place is that lies nearest to the sight line */
+    [[nodiscard]] float FindNearest(const FVector& A, const FVector& B) const
+    {
+        // Both lines without what they have in common with the sight line leave a flat problem
+        const FVector Way = B - A;
+        const FVector From = A - RayStart;
+        const FVector FlatWay = Way - RayDirection * FVector::DotProduct(Way, RayDirection);
+        const FVector FlatFrom = From - RayDirection * FVector::DotProduct(From, RayDirection);
+        const float Squared = FlatWay.LengthSquared();
+        return Squared > 1.0e-6f ? LMathLibrary::Clamp(-FVector::DotProduct(FlatFrom, FlatWay) / Squared, 0.0f, 1.0f) : 0.0f;
+    }
+
+    /** Where the sight line meets the plane through Point that faces Normal; unset when it runs along it or away from it */
+    [[nodiscard]] TOptional<FVector> FindOnPlane(const FVector& Point, const FVector& Normal) const
+    {
+        const float Toward = FVector::DotProduct(RayDirection, Normal);
+        const float Distance = LMathLibrary::Abs(Toward) > 1.0e-4f ? FVector::DotProduct(Point - RayStart, Normal) / Toward : 0.0f;
+        return Distance > 0.0f ? RayStart + RayDirection * Distance : TOptional<FVector>();
+    }
 
     /** How many pixels of the screen lie between the mouse and Point */
     [[nodiscard]] float GetPixels(const FVector& Point) const

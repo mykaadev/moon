@@ -12,11 +12,18 @@ class GameContent
         public bool bScene;
         public readonly List<string> Files = [];
         public readonly HashSet<string> Uses = [];
+
+        /** What the project file or the C++ can name it by: its id and its name, and those of its rows when it is a table */
+        public readonly List<string> Names = [];
     }
 
     static readonly Regex IdPattern = new("[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", RegexOptions.Compiled);
 
     readonly Dictionary<string, Asset> Assets = [];
+
+    /** The id of the table that holds each row, by the row's id */
+    readonly Dictionary<string, string> Tables = [];
+
     readonly string Folder;
 
     /** Finds the assets of the project in Project, and what each uses */
@@ -38,7 +45,19 @@ class GameContent
             Asset Found = new() { Id = Id.Groups[1].Value.ToLowerInvariant(), File = Name, bScene = Regex.IsMatch(Head, "^Type\\s*=\\s*\"Scene\"", RegexOptions.Multiline) };
             Found.Files.Add(Name);
             Found.Uses.UnionWith(IdPattern.Matches(Text).Select(Each => Each.Value.ToLowerInvariant()));
+            Found.Names.AddRange([Found.Id, Path.GetFileNameWithoutExtension(Name)]);
             Assets[Found.Id] = Found;
+
+            // A table holds other assets as rows, each after a line with its name
+            string[] Rows = Regex.Split(Text, "^#~ asset (.*?)\\r?$", RegexOptions.Multiline);
+            for (int Row = 1; Row + 1 < Rows.Length; Row += 2)
+            {
+                if (Regex.Match(Rows[Row + 1], "^Id\\s*=\\s*\"([^\"]+)\"", RegexOptions.Multiline) is { Success: true } RowId)
+                {
+                    Found.Names.AddRange([RowId.Groups[1].Value.ToLowerInvariant(), Rows[Row]]);
+                    Tables[RowId.Groups[1].Value.ToLowerInvariant()] = Found.Id;
+                }
+            }
         }
 
         // The entities of a scene or a prefab are in Content/<its id>/__Entities__
@@ -53,8 +72,8 @@ class GameContent
         }
     }
 
-    /** The file of the asset Id, or null */
-    public string? FindFile(string Id) => Assets.TryGetValue(Id, out Asset? Found) ? Found.File : null;
+    /** The file of the asset Id, or null; for a row that of its table */
+    public string? FindFile(string Id) => Assets.TryGetValue(Tables.GetValueOrDefault(Id, Id), out Asset? Found) ? Found.File : null;
 
     /** The files that stay out: scenes that Facts does not have, and what only they use */
     public HashSet<string> FindLeftOut(GameFacts Facts, string SourceText, out int Scenes)
@@ -68,7 +87,7 @@ class GameContent
         Dictionary<string, List<Asset>> Users = [];
         foreach (Asset Each in Assets.Values)
         {
-            foreach (string Used in Each.Uses.Where(Id => Id != Each.Id && Assets.ContainsKey(Id)))
+            foreach (string Used in Each.Uses.Select(Id => Tables.GetValueOrDefault(Id, Id)).Distinct().Where(Id => Id != Each.Id && Assets.ContainsKey(Id)))
             {
                 (Users.TryGetValue(Used, out List<Asset>? List) ? List : Users[Used] = []).Add(Each);
             }
@@ -86,15 +105,14 @@ class GameContent
         for (bool bMore = true; bMore;)
         {
             List<Asset> Next = [.. Assets.Values.Where(Each => !Out.Contains(Each) && Users.TryGetValue(Each.Id, out List<Asset>? List) && List.All(Out.Contains)
-                && !Named.Contains(Each.Id) && !IsInSource(Each, SourceText))];
+                && !Each.Names.Any(Id => IdPattern.IsMatch(Id) && Named.Contains(Id)) && !IsInSource(Each, SourceText))];
             Out.UnionWith(Next);
             bMore = Next.Count > 0;
         }
         return [.. Out.SelectMany(Each => Each.Files)];
     }
 
-    bool IsInSource(Asset Each, string SourceText) =>
-        SourceText.Contains(Each.Id, StringComparison.OrdinalIgnoreCase) || SourceText.Contains(Path.GetFileNameWithoutExtension(Each.File), StringComparison.OrdinalIgnoreCase);
+    static bool IsInSource(Asset Each, string SourceText) => Each.Names.Any(Name => SourceText.Contains(Name, StringComparison.OrdinalIgnoreCase));
 
     string GetName(Asset Each) => Each.File[(Folder.Length + 1)..];
 }

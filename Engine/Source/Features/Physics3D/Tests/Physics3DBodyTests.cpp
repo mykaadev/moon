@@ -25,6 +25,18 @@ TEST_CASE("A dynamic body falls with the Moon's gravity, in centimeters, and res
     CHECK(LMathLibrary::Abs(MPhysics3DTest::GetLocation(Ball).Y) < 0.1f);
     CHECK(Test.Physics.IsTouching(Ball, Ground));
     CHECK(MPhysics3DTest::GetLocation(Ground).Z == doctest::Approx(-50.0f));
+
+    // Water and the like ask for what lies loose, and push it: a force of twice its weight lifts it as fast as it fell
+    CHECK_FALSE(Test.Physics.FindLooseBody(Ground).IsSet());
+    const FLooseBody Loose = Test.Physics.FindLooseBody(Ball).GetValue();
+    CHECK(Loose.bRests);
+    CHECK((Loose.Max - Loose.Min).Equals(FVector(100.0f, 100.0f, 100.0f), 0.1f));
+    for (int32 Index = 0; Index < 60; ++Index)
+    {
+        Test.Physics.AddForceAt(Ball, FVector(0.0f, 0.0f, 2.0f * 162.0f * Loose.Mass), Loose.Middle);
+        Test.Step();
+    }
+    CHECK(Ball.GetComponent<CBody3DComponent>().Velocity.Z == doctest::Approx(162.0f).epsilon(0.02));
 }
 
 TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")

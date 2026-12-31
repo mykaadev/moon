@@ -78,7 +78,7 @@ void MBuildsTool::RegisterCommands()
     {
         Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::ShareGame);
         ENGINE_RETURN_IF_ERROR(Share(Arguments.IsOn("force")));
-        return FCommandResult(FString::Format("Making {} ready to share.", Editor.GetProjectName()));
+        return FCommandResult(FString::Format("Making {} ready to share.", Editor.GetProjectTitle()));
     };
     RegisterCommand(MoveTemp(ShareCommand));
 
@@ -101,7 +101,7 @@ void MBuildsTool::RegisterCommands()
 TResult<FCommandResult> MBuildsTool::StartFromCommand(bool bRun)
 {
     ENGINE_RETURN_IF_ERROR(Start(bRun));
-    return FCommandResult(FString::Format("Building {} ({}).", Editor.GetProjectName(), GetConfiguration()));
+    return FCommandResult(FString::Format("Building {} ({}).", Editor.GetProjectTitle(), GetConfiguration()));
 }
 
 TResult<void> MBuildsTool::Start(bool bRun)
@@ -113,7 +113,7 @@ TResult<void> MBuildsTool::Start(bool bRun)
     TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY,
         Editor.GetProjectFile(), GetConfiguration(), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
     ENGINE_RETURN_IF_ERROR(Started);
-    Take(Started.StealValue(), FString::Format("Building {} ({})", Editor.GetProjectName(), GetConfiguration()));
+    Take(Started.StealValue(), FString::Format("Building {} ({})", Editor.GetProjectTitle(), GetConfiguration()));
     return {};
 }
 
@@ -138,7 +138,7 @@ TResult<void> MBuildsTool::Share(bool bForce)
     TResult<TUniquePtr<MProjectBuildTask>> Started =
         MProjectBuildTask::Create(ENGINE_DIRECTORY, Editor.GetProjectFile(), "Shipping", EBuildTarget::Share);
     ENGINE_RETURN_IF_ERROR(Started);
-    Take(Started.StealValue(), FString::Format("Making {} ready to share", Editor.GetProjectName()));
+    Take(Started.StealValue(), FString::Format("Making {} ready to share", Editor.GetProjectTitle()));
     return {};
 }
 

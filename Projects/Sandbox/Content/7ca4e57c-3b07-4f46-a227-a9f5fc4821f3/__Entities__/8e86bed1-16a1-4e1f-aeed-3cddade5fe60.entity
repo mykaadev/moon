@@ -1,0 +1,32 @@
+[Object]
+Id = "8e86bed1-16a1-4e1f-aeed-3cddade5fe60"
+Name = "Hero"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 1350.0, 0.0]
+
+[Components.Sprite]
+Texture = "6a86178a-034f-420f-ab64-c1ec2c37bfa3"
+Size = [128.0, 192.0]
+DrawOrder = 3
+Piece = "Hero_Idle_0"
+
+[Components.Animator]
+Graph = "1bfc2b36-502d-5274-967e-0f84344893e3"
+
+[Components.Body2D]
+Type = "Kinematic"
+GravityScale = 2.0
+
+[Components.Collider2D]
+Shape = "Capsule"
+Radius = 30.0
+Height = 180.0
+Offset = [0.0, 90.0]
+
+[Components.Character]
+WalkSpeed = 300.0
+RunSpeed = 560.0
+
+[Components.PlayerControl]

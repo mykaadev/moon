@@ -5,12 +5,13 @@
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Audio/Types/FAudioAssetTypes.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
-#include "Editor/AssetViewerPanel/Libraries/LMaterialGraphViewLibrary.h"
 #include "Editor/AssetViewerPanel/Widgets/WAssetViewerPanelWidget.h"
 #include "Editor/CommandBar/Tools/MCommandBarTool.h"
+#include "Editor/MaterialEditor/Libraries/LMaterialFilesLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
@@ -72,7 +73,7 @@ void MAssetTabsTool::RegisterCommands()
     {
         const TResult<FAssetEntry> Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"), FAssetsAssetTypes::Material);
         ENGINE_RETURN_IF_ERROR(Entry);
-        TResult<FString> Made = LMaterialGraphViewLibrary::MakeGraph(Editor, Entry->Id);
+        TResult<FString> Made = LMaterialFilesLibrary::MakeGraph(Editor, Entry->Id);
         ENGINE_RETURN_IF_ERROR(Made);
         return FCommandResult(Made.StealValue());
     };
@@ -123,7 +124,17 @@ void MAssetTabsTool::Update()
             continue;
         }
         UnregisterPanel(Panel);
+
+        // It may still save a change, which then goes to the scene's history, as its own ends here
+        const TUniquePtr<WAssetViewerPanelWidget> Closed = MoveTemp(Tabs[Index]);
         Tabs.RemoveAt(Index);
+    }
+
+    // A panel that belongs to no tab, such as History, leaves the one before it in front
+    if (const FUIPanel* const Panel = Registered.FindPanel(Editor.GetApplication().GetUI().FindFocusedPanel()))
+    {
+        const FAssetId Asset = FindAsset(Panel->Desc.Id);
+        Front = Asset.IsValid() || Panel->Desc.bShowsScene || Panel->Desc.bSceneOnly ? Asset : Front;
     }
 }
 
@@ -150,6 +161,12 @@ TResult<FCommandResult> MAssetTabsTool::Open(FStringView Asset, FStringView Part
     const TResult<FAssetEntry> Found = Registry.Resolve(Asset, Viewable);
     ENGINE_RETURN_IF_ERROR(Found);
     const FString Name = MAssetRegistry::GetDisplayName(*Found);
+    if (const FAssetEntry* const Table = Registry.FindTable(*Found))
+    {
+        // A row shows among the others of its table
+        ENGINE_RETURN_IF_ERROR(Open(Table->Id.ToString(), Part.IsEmpty() ? Name.View() : Part));
+        return FCommandResult(FString::Format("Showing {} in {}.", Name, MAssetRegistry::GetDisplayName(*Table)));
+    }
     WAssetViewerPanelWidget* Tab = FindTab(Found->Id);
     const bool bWasOpen = Tab != nullptr;
     if (bWasOpen)
@@ -246,14 +263,31 @@ FAssetId MAssetTabsTool::FindViewed() const
 
 FAssetId MAssetTabsTool::FindActive() const
 {
+    const WAssetViewerPanelWidget* const Tab = Front.IsValid() ? FindTab(Front) : nullptr;
+    return Tab != nullptr && Editor.GetApplication().GetUI().IsPanelInFront(Tab->GetPanelId()) ? Front : FindViewed();
+}
+
+MHistory* MAssetTabsTool::FindHistory(FAssetId Asset) const
+{
+    if (!Asset.IsValid())
+    {
+        return nullptr;
+    }
+    WAssetViewerPanelWidget* const Own = FindTab(Asset);
+    const FAssetId Active = FindActive();
+    WAssetViewerPanelWidget* const Shown = Active.IsValid() ? FindTab(Active) : nullptr;
+    WAssetViewerPanelWidget* const Tab = Shown != nullptr && Shown->Holds(Asset) ? Shown : Own;
+    return Tab != nullptr ? &Tab->GetHistory() : nullptr;
+}
+
+TArray<MHistory*> MAssetTabsTool::GetHistories() const
+{
+    TArray<MHistory*> Histories;
     for (const TUniquePtr<WAssetViewerPanelWidget>& Tab : Tabs)
     {
-        if (Tab->HadFocus() && Editor.GetApplication().GetUI().IsPanelInFront(Tab->GetPanelId()))
-        {
-            return Tab->GetAsset();
-        }
+        Histories.Add(&Tab->GetHistory());
     }
-    return FindViewed();
+    return Histories;
 }
 
 TResult<FCommandResult> MAssetTabsTool::RunPlay()

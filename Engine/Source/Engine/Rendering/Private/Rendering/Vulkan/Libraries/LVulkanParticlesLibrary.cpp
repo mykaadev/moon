@@ -14,7 +14,7 @@
 
 bool LVulkanParticlesLibrary::IsDrawn(const FDrawScene& Scene)
 {
-    return !Scene.View.Particles.IsEmpty() && LVulkanMeshPassLibrary::GetPipeline(Scene.View.ViewMode) == EScenePipeline::Mesh;
+    return !Scene.View.Particles.IsEmpty() && Scene.View.Look.Surfaces == EViewSurfaces::Lit;
 }
 
 void LVulkanParticlesLibrary::Record(FVulkanScenePass& Pass)

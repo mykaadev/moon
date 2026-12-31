@@ -14,7 +14,7 @@ FRenderFrame LGameDrawingLibrary::Draw(MApplicationClient& Client, MWorld& World
     // The world's frame as plain data, then drawing reads only that
     FRenderFrame Frame = LRenderFramesLibrary::Build(World, Options.Alpha, Debug, &Views, Options.PostProcesses);
     LRenderViewsLibrary::FreezeCulling(Debug, World, Options.PictureSize, Frame.Scene, Frozen);
-    Renderer.Clear(LRenderViewsLibrary::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
+    Renderer.Clear(LRenderViewsLibrary::GetBackground(Frame.Scene.Look, Renderer.GetClearColor()));
     if (Options.bEmptyCamera)
     {
         Renderer.SetCamera(FCameraView());
@@ -28,11 +28,13 @@ FRenderFrame LGameDrawingLibrary::Draw(MApplicationClient& Client, MWorld& World
     }
 
     // The game's own 2D drawing shows in the view mode too; the debug shapes draw over it as usual
-    Renderer.SetViewMode(Frame.Scene.ViewMode);
+    Renderer.SetLook(Frame.Scene.Look);
     Client.OnRenderBackground(Renderer);
+    WorldRenderer.LightSprites(World, Frame, Renderer.GetCamera());
     WorldRenderer.DrawSprites(Frame);
+    Renderer.RunPostProcesses(Frame.FlatPostProcesses);
     Client.OnRender(Renderer);
-    Renderer.SetViewMode(ESceneViewMode::Lit);
+    Renderer.SetLook(FViewLook());
     WorldRenderer.DrawDebug(Frame);
     return Frame;
 }

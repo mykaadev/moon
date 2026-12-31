@@ -28,6 +28,7 @@ void MWorld::Update(float DeltaTime, float Blend)
     DrawnBlend = Blend;
     Time += static_cast<double>(DeltaTime);
     KeepOriginNearCamera();
+    Views.EndFrame();
     RunStep(EStep::Frame, DeltaTime);
 }
 
@@ -94,6 +95,7 @@ void MWorld::EditUpdate(float DeltaTime)
     ENGINE_CHECKF(WorldType == EWorldType::Edit, "MWorld::EditUpdate runs only an Edit world; a game's world takes steps.");
     bStepping = true;
     Time += static_cast<double>(DeltaTime);
+    Views.EndFrame();
     StartNewSubsystems();
 
     // Subsystems see world transforms changed by tools since the last update
@@ -112,14 +114,21 @@ void MWorld::StartNew()
 {
     StartNewSubsystems();
 
-    // Then behaviors in three rounds so each sees the others set up
+    // Then behaviors, once one is new or may have to run or stop. What the calls below change waits for the next step
+    if (!bBehaviorsChanged)
+    {
+        return;
+    }
+    bBehaviorsChanged = false;
+
+    // In three rounds, so each sees the others set up
     for (int32 Seen = -1; Seen != Scheduled.Num();)
     {
         Seen = Scheduled.Num();
         for (int32 Index = 0; Index < Scheduled.Num(); ++Index)
         {
             BBehavior& Behavior = *Scheduled[Index];
-            if (!Behavior.bSetUp && !Behavior.bRemoved && Behavior.Entity.IsActive())
+            if (!Behavior.bSetUp && !Behavior.bRemoved && IsEntityActive(Behavior))
             {
                 Behavior.bSetUp = true;
                 Behavior.OnSetup();
@@ -143,7 +152,7 @@ void MWorld::StartNew()
 
 void MWorld::UpdateRunning(BBehavior& Behavior)
 {
-    const bool bShouldRun = Behavior.bSetUp && !Behavior.bRemoved && Behavior.bEnabled && Behavior.Entity.IsActive();
+    const bool bShouldRun = Behavior.bSetUp && !Behavior.bRemoved && Behavior.bEnabled && IsEntityActive(Behavior);
     if (bShouldRun != Behavior.bRunning)
     {
         Behavior.bRunning = bShouldRun;
@@ -156,6 +165,16 @@ void MWorld::UpdateRunning(BBehavior& Behavior)
             Behavior.OnDisable();
         }
     }
+}
+
+bool MWorld::IsEntityActive(BBehavior& Behavior) const
+{
+    if (Behavior.ActivitySeen != ActivityChanges)
+    {
+        Behavior.bEntityActive = Behavior.Entity.IsActive();
+        Behavior.ActivitySeen = ActivityChanges;
+    }
+    return Behavior.bEntityActive;
 }
 
 void MWorld::RunGroup(ETickGroup Group, EStep Step, float DeltaTime)
@@ -193,11 +212,12 @@ void MWorld::RunGroup(ETickGroup Group, EStep Step, float DeltaTime)
 
     // Then the group's entity behaviors in the order added; those added in this step wait
     ENGINE_TRACE_SCOPE("World.Behaviors");
-    const int32 Count = Scheduled.Num();
+    const TArray<BBehavior*>& Behaviors = GetStepped(Group, Step);
+    const int32 Count = Behaviors.Num();
     for (int32 Index = 0; Index < Count; ++Index)
     {
-        BBehavior& Behavior = *Scheduled[Index];
-        if (Behavior.TickGroup != Group || !Behavior.bStarted || !Behavior.bRunning || Behavior.bRemoved || !Behavior.bEnabled || !Behavior.Entity.IsActive())
+        BBehavior& Behavior = *Behaviors[Index];
+        if (!Behavior.bStarted || !Behavior.bRunning || Behavior.bRemoved || !Behavior.bEnabled || !IsEntityActive(Behavior))
         {
             continue;
         }

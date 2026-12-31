@@ -2,6 +2,8 @@
 
 #include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
+#include "Rendering/Objects/MSceneGroups.h"
+#include "Rendering/Types/FDrawSceneValue.h"
 
 // The meshes one scene draws, kept by the renderer between frames in records the GPU reads
 class MInstanceScene final
@@ -25,7 +27,7 @@ public: // Types
         /** The number its caller gave it, which lasts from frame to frame */
         uint32 Id = 0;
 
-        /** FlagCastsShadows, FlagMoved, FlagMirrored and FlagKeepsRoundEdges, and what SwayShift says */
+        /** Its Flag bits, and what RulesShift and SwayShift say */
         uint32 Flags = 0;
 
         /** Which cell of its materials' numbered images it shows */
@@ -63,7 +65,7 @@ public: // Types
         uint32 FirstIndex = 0;
         uint32 IndexCount = 0;
 
-        /** How its material draws it, as StateMasked, StateTwoSided, StateGlass and StateWater bits */
+        /** How its material draws it, as StateMasked and StateTwoSided bits and its kind */
         uint8 State = 0;
 
         /** The shader of the graph that cuts its holes or makes it glass; 0 when the engine's own draws it */
@@ -85,7 +87,7 @@ public: // Types
         uint64 Clusters = 0;
         uint32 ClusterCount = 0;
 
-        /** What holds for its clusters, as ConeCamera, ConeShadow and PosedClusters bits */
+        /** What holds for its clusters, as ConeCamera, ConeShadow, PosedClusters and NoShadow bits */
         uint32 ClusterFlags = 0;
 
         /** The most of its clusters that one view can show: the finest ones */
@@ -104,7 +106,8 @@ public: // Types
         float DetailRadius = 0.0f;
     };
 
-    /** One draw: every section of one run of one mesh, drawn the same way */
+    /** One draw: every section of one run of one mesh, drawn the same way. Each section of glass has its own, so that a view can draw it
+     * in its turn */
     struct FBatch final
     {
         /** The run, its State with its primitives' StateMirrored bit */
@@ -112,6 +115,9 @@ public: // Types
 
         /** How many sections it has; 0 for a free batch */
         int32 Count = 0;
+
+        /** The primitive record of the one section of a batch of glass; -1 for any other batch */
+        int32 Primitive = IndexNone;
     };
 
     /** A mesh whose corners the GPU has to move into a pose */
@@ -153,6 +159,9 @@ public: // Types
 
         /** How far any part of it moved at the most, in centimeters; MaxFloat for one that came, went or looks different */
         float Moved = LMathLibrary::MaxFloat;
+
+        /** The number of its detail rules */
+        uint32 Rules = 0;
     };
 
 public: // Functions
@@ -169,7 +178,7 @@ public: // Functions
         const class AStaticMeshAsset& Mesh, int32 Part, const class AMaterialAsset* Material);
 
     /** Puts the part Part of Mesh, or its body for -1, into primitive record Slot; Mesh and Material are only held, so must outlive it. Pose is for a mesh with
-     * corners of its own, which follow it */
+     * corners of its own, which follow it. Without a solid section it casts no shadow */
     void Set(int32 Slot, const TSharedPtr<const class AStaticMeshAsset>& Mesh,
         const TSharedPtr<const class AMaterialAsset>& Material, TArrayView<const FMeshSection> Sections, int32 Part,
         const FPrimitive& Primitive, const TSharedPtr<const struct FMeshPose>& Pose = nullptr);
@@ -191,6 +200,9 @@ public: // Functions
      * shows stay where they are until one does */
     void SetSeen(int32 Slot, bool bSeen);
 
+    /** The number of the detail rules that a primitive with Flags has */
+    [[nodiscard]] static constexpr uint32 GetRules(uint32 Flags) { return Flags >> RulesShift & 0xFF; }
+
     /** The largest scale of Primitive along an axis */
     [[nodiscard]] static float GetLargestScale(const FPrimitive& Primitive);
 
@@ -209,6 +221,9 @@ public: // Functions
     /** Lists what has holes that change with the time or the eye among the changed casters, when Time or Eye is another one than the last time */
     void MarkMovingHoles(float Time, const FVector& Eye);
 
+    /** The same for what has holes that follow one of the scene values that changed since the last time */
+    void MarkValuedHoles(const TArray<FDrawSceneValue>& Values);
+
     /** Ends what the GPU was sent: the changed lists start empty */
     void FinishChanges();
 
@@ -222,11 +237,20 @@ public: // Functions
     [[nodiscard]] TArrayView<const FPrimitive> GetPrimitives() const { return Primitives; }
     [[nodiscard]] TArrayView<const FSection> GetSections() const { return Sections; }
 
+    /** The sections in groups that stand close together, by section record: what is culled as one */
+    [[nodiscard]] MSceneGroups& GetGroups() { return Groups; }
+
     /** Every batch, by number; free ones have no sections */
     [[nodiscard]] TArrayView<const FBatch> GetBatches() const { return Batches; }
 
     /** The numbers of batches with sections, by page, then state, then graph, then first index */
     [[nodiscard]] TArrayView<const int32> GetBatchOrder();
+
+    /** Whether View sees any water, as far as the spheres around it tell */
+    [[nodiscard]] bool IsWaterSeen(const struct FSceneView& View, const struct FMatrix44& ViewProjection) const;
+
+    /** Where in GetBatchOrder the glass is that View sees, the farthest first */
+    [[nodiscard]] TArray<int32> FindSeenGlass(const struct FSceneView& View, const struct FMatrix44& ViewProjection);
 
     /** The primitives and sections changed since FinishChanges, each once */
     [[nodiscard]] TArrayView<const int32> GetChangedPrimitives() const { return ChangedPrimitives; }
@@ -262,6 +286,15 @@ public: // Variables
     /** A primitive flag: it is a cube whose round edges keep their width under any scale */
     static constexpr uint32 FlagKeepsRoundEdges = 16;
 
+    /** A primitive flag: something moves it on the GPU, such as the wind, and writes how far */
+    static constexpr uint32 FlagMovesOnGpu = 8;
+
+    /** A primitive flag: its detail rules were asked for, and are not just those that fit it */
+    static constexpr uint32 FlagAskedRules = 32;
+
+    /** From this bit of a primitive's flags on: the number of its detail rules, 8 bits long */
+    static constexpr uint32 RulesShift = 8;
+
     /** From this bit of a primitive's flags on: one more than the number of its sway kind, and 0 when no material of it sways */
     static constexpr uint32 SwayShift = 16;
 
@@ -274,17 +307,14 @@ public: // Variables
     /** A batch state bit: the material cuts out pixels below an alpha cutoff */
     static constexpr uint8 StateMasked = 4;
 
-    /** A batch state bit: what lies behind its material shows through, with nothing in between */
-    static constexpr uint8 StateGlass = 8;
+    /** From this bit of a batch's state on: the kind of its material */
+    static constexpr uint8 KindShift = 3;
 
-    /** A batch state bit: its material is water */
-    static constexpr uint8 StateWater = 16;
+    /** Whether light does not pass through the material of Section, so it can cast a shadow */
+    [[nodiscard]] static bool IsSolid(const FMeshSection& Section);
 
-    /** The batch state bits of what is drawn after everything solid */
-    static constexpr uint8 StateSeeThrough = StateGlass | StateWater;
-
-    /** The batch state bits that say what Kind is */
-    [[nodiscard]] static uint8 GetKindState(EMaterialKind Kind);
+    /** The kind of material that a batch with State has */
+    [[nodiscard]] static constexpr EMaterialKind GetKind(uint8 State) { return static_cast<EMaterialKind>(State >> KindShift); }
 
     /** A cluster flag: its material shows one side, so the camera skips clusters that face away */
     static constexpr uint32 ConeCamera = 1;
@@ -294,6 +324,9 @@ public: // Variables
 
     /** A bit of a run's clusters: they follow a pose, so their spheres and cones do not hold */
     static constexpr uint32 PosedClusters = 4;
+
+    /** A bit of a run's clusters: light passes through its material, so shadows skip it, in clusters or whole */
+    static constexpr uint32 NoShadow = 8;
 
     /** The primitive of a free section */
     static constexpr uint32 FreeRecord = 0xFFFFFFFFu;
@@ -323,6 +356,9 @@ private: // Functions
 
     /** Gives the primitive in Slot a section record per section */
     void AddSections(int32 Slot, TArrayView<const FMeshSection> InSections, uint32 Flags);
+
+    /** Tells the groups where the sections of the primitive record Index are now */
+    void GroupSections(int32 Index);
 
     /** True when the primitive record Index already has Sections */
     [[nodiscard]] bool HasSameSections(int32 Index, TArrayView<const FMeshSection> InSections, uint32 Flags) const;
@@ -369,8 +405,14 @@ private: // Functions
     /** Lists the primitive record Index, no part of which moves farther than Moved, among the changed casters */
     void MarkCaster(int32 Index, float Moved);
 
-    /** The batch number for Section's run drawn with State, made the first time */
-    int32 FindBatch(const FMeshSection& Section, uint8 State);
+    /** The batch number for Section's run drawn with State in the primitive record Slot, made the first time and for each glass */
+    int32 FindBatch(const FMeshSection& Section, uint8 State, int32 Slot);
+
+    /** Whether a section in the primitive record Slot is solid */
+    [[nodiscard]] bool HasSolidSection(int32 Slot) const;
+
+    /** Whether the sphere around the primitive record Slot is inside Planes, which are around Eye */
+    [[nodiscard]] bool IsSeen(int32 Slot, const FVector& Eye, const TStaticArray<struct FPlane, 6>& Planes) const;
 
     /** What names the batch of Section drawn as State */
     [[nodiscard]] static FBatchKey GetBatchKey(const FMeshSection& Section, uint8 State);
@@ -378,6 +420,9 @@ private: // Functions
 private: // Variables
     /** The share of its radius that a new pose moves a mesh from one frame to the next */
     static constexpr float PoseMoves = 0.1f;
+
+    /** The primitive flags that a view may ask for, which the groups know of */
+    static constexpr uint32 GroupedFlags = FlagCastsShadows;
 
     /** A mark of a pose: it changed */
     static constexpr uint8 PoseChanged = 1;
@@ -415,11 +460,21 @@ private: // Variables
     TArray<int32> PosedSlots;
     TArray<int32> PosedPlaces;
 
+    /** The same for those with water, and how many batches of glass there are */
+    TArray<int32> WaterSlots;
+    TArray<int32> WaterPlaces;
+    int32 GlassCount = 0;
+
     /** The same for those with holes that change with the time or the eye, and what these were the last time */
     TArray<int32> MovingHoleSlots;
     TArray<int32> MovingHolePlaces;
     float HoleTime = 0.0f;
     FVector HoleEye;
+
+    /** The same for those with holes that follow scene values, and what these were the last time */
+    TArray<int32> ValuedHoleSlots;
+    TArray<int32> ValuedHolePlaces;
+    TArray<FDrawSceneValue> HoleValues;
 
     /** How the wind moves placed meshes, and by primitive record one more than the number of its kind, 0 for none */
     TArray<FSwayKind> SwayKinds;
@@ -429,6 +484,9 @@ private: // Variables
     TArray<FSection> Sections;
     TArray<int32> NextSections;
     TArray<uint8> SectionMarks;
+
+    /** The sections in groups */
+    MSceneGroups Groups;
 
     /** By batch number, and the number of each run */
     TArray<FBatch> Batches;

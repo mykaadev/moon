@@ -36,5 +36,11 @@ TOptional<float> LTextFitsLibrary::GetWidth(const FWidgetTree& Tree, int32 Index
         return Node.Size.X > 0.0f ? TOptional<float>(Node.Size.X) : TOptional<float>();
     }
     const TOptional<float> Parent = Node.ParentIndex >= 0 ? GetWidth(Tree, Node.ParentIndex) : TOptional<float>();
-    return Parent.IsSet() ? TOptional<float>(LMathLibrary::Max(*Parent - Node.Offset.X * 2.0f, 0.0f)) : TOptional<float>();
+    if (!Parent.IsSet())
+    {
+        return {};
+    }
+    const FWidgetContent* const Around = Tree.Nodes[Node.ParentIndex].What.Get();
+    const float Room = Around != nullptr ? Around->GetInsideWidth(*Parent) : *Parent;
+    return LMathLibrary::Max(Room - Node.Offset.X * 2.0f, 0.0f);
 }

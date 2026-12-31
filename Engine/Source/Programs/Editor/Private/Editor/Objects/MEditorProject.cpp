@@ -148,7 +148,7 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
     if (bActive)
     {
         const TArray<FEntity> Found = FindByIds(Documents[Index]->GetWorld(), Ids);
-        SelectMany(Found);
+        GetSelected().SelectMany(Found);
     }
     const FStringView Reason = bChanged ? "it changed on disk" : "a missing prefab is back";
     LLogLibrary::Info(LogEditor, "Reopened {}: {}.", File.GetName(), Reason);
@@ -191,7 +191,7 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     };
     Context.Assets = &Application->GetSubsystem<MAssetRegistry>();
     Context.Mentions = &AssetMentions;
-    Context.AssetHistory = &AssetHistory;
+    Context.FileHistory = &FileHistory;
     Context.Types = &Application->GetComponentTypes();
     Context.GraphKinds = &Application->GetRegistries().GetRegistry<MGraphKindRegistry>();
     Context.CheckGraph = [this](const MGraph& Graph, TArray<FGraphProblem>& Out)
@@ -247,7 +247,7 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     };
     Context.SelectMany = [this](TArrayView<const FEntity> Entities)
     {
-        SelectMany(Entities);
+        GetSelected().SelectMany(Entities);
     };
     Context.GetNewLocation = [this]()
     {
@@ -262,12 +262,6 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
         LUILibrary::CopyToClipboard(Text);
     };
     return Context;
-}
-
-FString MEditor::GetProjectFile() const
-{
-    const FString Content = LPathLibrary::Normalize(Application->GetSubsystem<MAssetRegistry>().GetContentDirectory());
-    return LPathLibrary::Combine(LPathLibrary::GetDirectory(Content), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
 }
 
 TResult<void> MEditor::SaveBeforeRestart()
@@ -326,12 +320,11 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     {
         return MakeError("{} is not an asset yet; save it with a name first.", GetSceneDocument().GetName());
     }
-    const FString ProjectFile = GetProjectFile();
     TResult<FProjectDescriptor> Project = LProjectsLibrary::LoadDescriptor(ProjectFile);
     ENGINE_RETURN_IF_ERROR(Project);
     Project->StartupScene = Scene->Id;
     ENGINE_RETURN_IF_ERROR(LProjectsLibrary::SaveDescriptor(*Project, ProjectFile));
-    return FCommandResult(FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName));
+    return FCommandResult(FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectTitle));
 }
 
 void MEditor::OpenFirstScene()

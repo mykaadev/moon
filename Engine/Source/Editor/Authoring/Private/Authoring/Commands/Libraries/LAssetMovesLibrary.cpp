@@ -1,14 +1,15 @@
 #include "Authoring/Commands/Libraries/LAssetMovesLibrary.h"
 
 #include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Libraries/LAssetTablesLibrary.h"
+#include "Assets/Types/FAssetRow.h"
 #include "Authoring/Commands/Libraries/LAssetChangeFileLibrary.h"
 #include "Authoring/Commands/Objects/MFreePaths.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
+#include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
-
-/** The most changes of files that can be undone */
-static constexpr int32 MaxChanges = 100;
 
 TResult<void> LAssetMovesLibrary::Run(
     FStringView Label, TArray<FAssetMove> Moves, FAssetId Asset, const FAuthoringCommandContext& Context)
@@ -18,7 +19,7 @@ TResult<void> LAssetMovesLibrary::Run(
         ENGINE_RETURN_IF_ERROR(CheckNotOpen(Move.Before, Context));
     }
     ENGINE_RETURN_IF_ERROR(MoveAll(Moves, false, Context));
-    Remember(FAssetChange(FString(Label), MoveTemp(Moves), Asset), Context);
+    Remember(Label, MoveTemp(Moves), Asset, Context);
     return {};
 }
 
@@ -37,8 +38,20 @@ TResult<void> LAssetMovesLibrary::Make(TArray<FAssetMove>& Moves, FAssetMove Mov
     }
     Moves.Add(MoveTemp(Move));
     ENGINE_RETURN_IF_ERROR(
-        Moves.Num() == 1 ? LAssetChangeFileLibrary::Write(Content, Moves) : LAssetChangeFileLibrary::Append(Content, Moves.Last()));
+        Moves.Num() == 1 ? LAssetChangeFileLibrary::Write(Content, Moves) : LAssetChangeFileLibrary::Append(Content, TArrayView<const FAssetMove>(&Moves.Last(), 1)));
     return bNew ? TResult<void>() : MoveOne(Moves.Last());
+}
+
+TResult<void> LAssetMovesLibrary::MakeAll(TArray<FAssetMove>& Moves, const TArray<FAssetMove>& More, const FAuthoringCommandContext& Context)
+{
+    for (const FAssetMove& Move : More)
+    {
+        ENGINE_RETURN_IF_ERROR(CheckMove(Move));
+    }
+    ENGINE_RETURN_IF_ERROR(LAssetChangeFileLibrary::Append(Context.Assets->GetContentDirectory(), More));
+    Moves.Append(More);
+    int32 Refused = IndexNone;
+    return MoveSteps(More, Refused);
 }
 
 TResult<void> LAssetMovesLibrary::Finish(
@@ -48,7 +61,7 @@ TResult<void> LAssetMovesLibrary::Finish(
     {
         return Fail(Cleared.GetError(), Context);
     }
-    Remember(FAssetChange(FString(Label), MoveTemp(Moves), Asset), Context);
+    Remember(Label, MoveTemp(Moves), Asset, Context);
     return {};
 }
 
@@ -101,42 +114,30 @@ TResult<FCommandResult> LAssetMovesLibrary::Redo(const FCommandArguments&, const
 TResult<FCommandResult> LAssetMovesLibrary::Replay(bool bRedo, const FAuthoringCommandContext& Context)
 {
     const FStringView Verb = bRedo ? "redo" : "undo";
-    if (Context.AssetHistory == nullptr || Context.Assets == nullptr)
-    {
-        return MakeError("This tool keeps no changes of assets to {}.", Verb);
-    }
-    TArray<FAssetChange>& From = bRedo ? Context.AssetHistory->Undone : Context.AssetHistory->Done;
-    TArray<FAssetChange>& To = bRedo ? Context.AssetHistory->Done : Context.AssetHistory->Undone;
-    if (From.IsEmpty())
+    MHistory* const History = Context.FileHistory;
+    if (History == nullptr || !(bRedo ? History->CanRedo() : History->CanUndo()))
     {
         return MakeError("There is no change of an asset to {}.", Verb);
     }
-    FAssetChange Change = From.Last();
-    for (const FAssetMove& Move : Change.Moves)
+    const FTransactionInfo Info = History->GetInfo(History->GetDoneCount() - (bRedo ? 0 : 1));
+    if (const TResult<void> Moved = bRedo ? History->Redo() : History->Undo(); Moved.IsError())
     {
-        ENGINE_RETURN_IF_ERROR(CheckNotOpen(bRedo ? Move.Before : Move.After, Context));
+        return MakeError("Cannot {} {}: {}", Verb, Info.Title, Moved.GetError().Message);
     }
-    FillMade(Change.Moves, Context);
-
-    if (const TResult<void> Moved = MoveAll(Change.Moves, !bRedo, Context); Moved.IsError())
-    {
-        // A change whose files are gone leaves the list; one merely in the way stays
-        const auto IsGone = [bRedo](const FAssetMove& Move)
-        {
-            return !LFileSystemLibrary::Exists(bRedo ? Move.Before : Move.After);
-        };
-        if (Change.Moves.ContainsByPredicate(IsGone))
-        {
-            From.RemoveAt(From.Num() - 1);
-        }
-        return MakeError("Cannot {} {}: {}", Verb, Change.Label, Moved.GetError().Message);
-    }
-    From.RemoveAt(From.Num() - 1);
-    FCommandResult Result = FCommandResult(FString::Format("{} {}.", bRedo ? "Redid" : "Undid", Change.Label));
-    Result.Asset = Change.Asset.Guid;
-    To.Add(MoveTemp(Change));
     NotifyChanged(Context);
+    FCommandResult Result = FCommandResult(FString::Format("{} {}.", bRedo ? "Redid" : "Undid", Info.Title));
+    Result.Asset = Info.Asset.Guid;
     return Result;
+}
+
+TResult<void> LAssetMovesLibrary::MoveAgain(TArray<FAssetMove>& Moves, bool bBack, const FAuthoringCommandContext& Context)
+{
+    for (const FAssetMove& Move : Moves)
+    {
+        ENGINE_RETURN_IF_ERROR(CheckNotOpen(bBack ? Move.After : Move.Before, Context));
+    }
+    FillMade(Moves, Context);
+    return MoveAll(Moves, bBack, Context);
 }
 
 void LAssetMovesLibrary::FillMade(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context)
@@ -170,18 +171,12 @@ TResult<void> LAssetMovesLibrary::MoveAll(
     const FStringView Content = Context.Assets->GetContentDirectory();
     ENGINE_RETURN_IF_ERROR(LAssetChangeFileLibrary::TakeBack(Content));
     ENGINE_RETURN_IF_ERROR(LAssetChangeFileLibrary::Write(Content, Steps));
-    TResult<void> Moved;
-    for (int32 Step = 0; Step < Steps.Num() && Moved.IsOk(); ++Step)
+    int32 Refused = IndexNone;
+    TResult<void> Moved = MoveSteps(Steps, Refused);
+    if (Refused != IndexNone)
     {
-        Moved = CheckMove(Steps[Step]);
-        if (Moved.IsOk())
-        {
-            Moved = MoveOne(Steps[Step]);
-            continue;
-        }
-
         // Its files never moved, so what is in their place is not theirs, and stays where it is
-        Steps.SetNum(Step);
+        Steps.SetNum(Refused);
         ENGINE_RETURN_IF_ERROR(LAssetChangeFileLibrary::Write(Content, Steps));
     }
     if (Moved.IsOk())
@@ -191,17 +186,103 @@ TResult<void> LAssetMovesLibrary::MoveAll(
     return Moved.IsOk() ? Moved : TResult<void>(Fail(Moved.GetError(), Context));
 }
 
+TResult<void> LAssetMovesLibrary::MoveSteps(const TArray<FAssetMove>& Steps, int32& OutRefused)
+{
+    for (int32 Start = 0; Start < Steps.Num();)
+    {
+        const int32 Count = CountTogether(Steps, Start);
+        for (int32 Step = Start; Step < Start + Count; ++Step)
+        {
+            if (const TResult<void> Checked = CheckMove(Steps[Step]); Checked.IsError())
+            {
+                // Nothing of these moved yet, so all of them count as refused
+                OutRefused = Start;
+                return Checked;
+            }
+        }
+        ENGINE_RETURN_IF_ERROR(MoveTogether(TArrayView<const FAssetMove>(Steps.GetData() + Start, Count)));
+        Start += Count;
+    }
+    return {};
+}
+
+int32 LAssetMovesLibrary::CountTogether(const TArray<FAssetMove>& Steps, int32 Start)
+{
+    const bool bIn = LAssetTablesLibrary::IsRow(Steps[Start].After);
+    if (bIn == LAssetTablesLibrary::IsRow(Steps[Start].Before))
+    {
+        return 1;
+    }
+
+    // Each row one time only, as a second move of it depends on the first
+    const FString Table = LAssetTablesLibrary::GetFile(bIn ? Steps[Start].After : Steps[Start].Before);
+    TSet<FString> Seen;
+    int32 Count = 0;
+    for (int32 Step = Start; Step < Steps.Num(); ++Step, ++Count)
+    {
+        const FString& Row = bIn ? Steps[Step].After : Steps[Step].Before;
+        const FString& Other = bIn ? Steps[Step].Before : Steps[Step].After;
+        const FString Keys[] = {Row.ToLower(), Other.ToLower()};
+        if (!LAssetTablesLibrary::IsRow(Row) || LAssetTablesLibrary::IsRow(Other) || LAssetTablesLibrary::GetFile(Row) != Table || Seen.Contains(Keys[0]) || Seen.Contains(Keys[1]))
+        {
+            break;
+        }
+        Seen.Add(Keys[0]);
+        Seen.Add(Keys[1]);
+    }
+    return Count;
+}
+
+TResult<void> LAssetMovesLibrary::MoveTogether(TArrayView<const FAssetMove> Together)
+{
+    if (Together.Num() == 1)
+    {
+        return MoveOne(Together[0]);
+    }
+
+    // All in their new places first, so that nothing is lost when that fails
+    const bool bIn = LAssetTablesLibrary::IsRow(Together[0].After);
+    const FString Table = LAssetTablesLibrary::GetFile(bIn ? Together[0].After : Together[0].Before);
+    TArray<FAssetRow> Rows;
+    TArray<FString> Names;
+    for (const FAssetMove& Move : Together)
+    {
+        TResult<FString> Text = LAssetFileLibrary::LoadWhole(Move.Before);
+        ENGINE_RETURN_IF_ERROR(Text);
+        if (bIn)
+        {
+            FAssetRow& Row = Rows.Emplace();
+            Row.Name = LPathLibrary::GetBaseFileName(Move.After);
+            Row.Text = Text.StealValue();
+            continue;
+        }
+        ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(Move.After)));
+        ENGINE_RETURN_IF_ERROR(LAssetFileLibrary::SaveWhole(Move.After, *Text));
+        Names.Add(LPathLibrary::GetBaseFileName(Move.Before));
+    }
+    if (!bIn)
+    {
+        return LAssetTablesLibrary::RemoveRows(Table, Names);
+    }
+    ENGINE_RETURN_IF_ERROR(LAssetTablesLibrary::PutRows(Table, Rows));
+    for (const FAssetMove& Move : Together)
+    {
+        ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::DeleteFile(Move.Before));
+    }
+    return {};
+}
+
 TResult<void> LAssetMovesLibrary::CheckMove(const FAssetMove& Move)
 {
     const FString& Moved = Move.Before;
     const FString& Target = Move.After;
-    if (!LFileSystemLibrary::Exists(Moved))
+    if (!LAssetFileLibrary::Exists(Moved))
     {
         return MakeError("There is nothing at '{}' any more.", Moved);
     }
 
     // A name that changes only its capitals finds itself
-    if (!LPathLibrary::IsSame(Moved, Target) && LFileSystemLibrary::Exists(Target))
+    if (!LPathLibrary::IsSame(Moved, Target) && LAssetFileLibrary::Exists(Target))
     {
         return MakeError("'{}' exists already.", Target);
     }
@@ -211,21 +292,21 @@ TResult<void> LAssetMovesLibrary::CheckMove(const FAssetMove& Move)
 TResult<void> LAssetMovesLibrary::MoveOne(const FAssetMove& Move)
 {
     // An asset is one file, so it moves alone
-    ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(Move.After)));
-    return LFileSystemLibrary::Move(Move.Before, Move.After);
+    return LAssetFileLibrary::Move(Move.Before, Move.After);
 }
 
-void LAssetMovesLibrary::Remember(FAssetChange Change, const FAuthoringCommandContext& Context)
+void LAssetMovesLibrary::Remember(FStringView Label, TArray<FAssetMove> Moves, FAssetId Asset, const FAuthoringCommandContext& Context)
 {
-    if (Context.AssetHistory != nullptr)
+    if (Context.FileHistory != nullptr)
     {
-        TArray<FAssetChange>& Done = Context.AssetHistory->Done;
-        Done.Add(MoveTemp(Change));
-        if (Done.Num() > MaxChanges)
-        {
-            Done.RemoveAt(0);
-        }
-        Context.AssetHistory->Undone.Clear();
+        const TSharedPtr<TArray<FAssetMove>> Kept = MakeShared<TArray<FAssetMove>>(MoveTemp(Moves));
+        const MScopedTransaction Transaction(*Context.FileHistory, Label, EChangeSource::Editor);
+        Context.FileHistory->AddStep({[Kept, Context]() { return MoveAgain(*Kept, true, Context); },
+            [Kept, Context]() { return MoveAgain(*Kept, false, Context); },
+            [Kept](bool bBack)
+            {
+                return Kept->ContainsByPredicate([bBack](const FAssetMove& Move) { return !LAssetFileLibrary::Exists(bBack ? Move.After : Move.Before); });
+            }}, Asset);
     }
     NotifyChanged(Context);
 }

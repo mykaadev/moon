@@ -60,10 +60,11 @@ Leave the name empty for the entity that the flow is about. So one flow works fo
 | **Send Signal** | Tells other flows and the game that something happened |
 | **Play Sound** | Plays a sound |
 | **Play Effect** | Plays an [effect](Effects.md) at an entity |
+| **Spawn Prefab** | Puts a prefab into the world |
 | **Log** | Writes a line on the Output Log, to see that the flow came here |
 | **End** | Ends the whole flow, also its other lines |
 
-Your project can add its own steps. The **Say** step of the Sandbox is one of them: it shows a line and waits for an answer.
+Your project can add its own steps, and [actions](../Technical/Actions.md#add-your-own-action), which are steps that take no time. The **Say** step of the Sandbox is one of them: it shows a line and waits for an answer.
 
 ## Try it
 
@@ -84,6 +85,12 @@ Press **Play** and open the flow. The steps where it is now light up. The **Now*
 Open the console and type `flows`. Every flow that runs shows over the game: its name, the steps that it left, and the step where it is now, with what it waits for. Type `flows` again to hide them.
 
 ![The game with a list of its flows at the top left: the doors wait for the hero, and the talk waits for an answer](Images/Flows-All.png)
+
+### Play from any step
+
+Right-click a step and choose **Play From Here**. The game starts, and the flow is at this step at once. The steps on the shortest way to it leave the world as they would when they are over: a door is open, a lamp is on, a value has changed. When the game plays already, the flow goes there from where it is. When it is over, it starts again.
+
+![The menu of a step, with Play From Here](Images/Flows-PlayFrom.png)
 
 ## Keep the progress in a save
 

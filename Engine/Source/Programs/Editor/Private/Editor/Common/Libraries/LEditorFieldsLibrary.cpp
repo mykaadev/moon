@@ -13,6 +13,7 @@
 #include "EditorFramework/EditorRegistries/Registries/MPropertyOptionsRegistry.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "Input/Libraries/LInputActionFileLibrary.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Graphs/Registries/MGraphKindRegistry.h"
 #include "World/Libraries/LEntityPropertiesLibrary.h"
@@ -54,6 +55,19 @@ void LEditorFieldsLibrary::RegisterOptions(MRegistries& Registries)
         return LEntityPropertiesLibrary::GetPaths(Editor.GetApplication().GetComponentTypes());
     };
     Options.Register(MoveTemp(Properties));
+
+    FPropertyOptionsDesc Rules;
+    Rules.Name = "DetailRules";
+    Rules.GetChoices = [](IEditorContext& Editor, const FPropertyRowView&) -> TOptional<TArray<FString>>
+    {
+        TArray<FString> Names;
+        for (const FDetailRules& Each : Editor.GetApplication().GetRegistries().GetRegistry<MDetailRulesRegistry>().GetAll())
+        {
+            Names.Add(FString(Each.Name.GetText()));
+        }
+        return Names;
+    };
+    Options.Register(MoveTemp(Rules));
 
     FPropertyOptionsDesc Values;
     Values.Name = "GraphValues";

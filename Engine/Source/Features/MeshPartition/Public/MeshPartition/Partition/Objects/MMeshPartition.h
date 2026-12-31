@@ -29,7 +29,7 @@ public: // Functions
     void SetMaterials(TArray<FMeshMaterial> InMaterials, uint64 InKey);
 
     /** Sets what looks at the pieces: each leaves out of memory what is too fine for all of InViews; none keeps everything */
-    void SetViews(TArray<FDetailView> InViews) { Views = MoveTemp(InViews); }
+    void SetViews(TArray<FDetailView> InViews);
 
     /** Takes finished meshes and starts the builds that wait; returns the pieces that have a new mesh */
     TArray<int32> Update();
@@ -40,11 +40,11 @@ public: // Functions
     /** How many pieces there are */
     [[nodiscard]] int32 Num() const { return Pieces.Num(); }
 
+    /** What piece Index is made from and where it is, as SetPieces got it */
+    [[nodiscard]] const FMeshPiece& GetPiece(int32 Index) const { return Pieces[Index].Source; }
+
     /** The mesh to show for piece Index: its last finished one; empty before the first */
     [[nodiscard]] FAssetId GetMesh(int32 Index) const { return Pieces[Index].Shown; }
-
-    /** How many times the triangles of piece Index are halved at least, as what is finer is left out */
-    [[nodiscard]] int32 GetFirstLevel(int32 Index) const { return Pieces[Index].Level; }
 
     /** True once every piece has a mesh to show, though perhaps not its last */
     [[nodiscard]] bool HasEveryMesh() const;
@@ -68,6 +68,9 @@ private: // Types
         /** The error up to which its levels are left out, and a mesh of the same shape to take it from; null to make it */
         float Error = 0.0f;
         TSharedPtr<const FMeshData> Source;
+
+        /** The number of the triangles of Source when the mesh only gets other materials; else 0 */
+        uint64 Shape = 0;
 
         /** What replaces the materials of the mesh; null for nothing */
         TSharedPtr<const TArray<FMeshMaterial>> Materials;
@@ -146,8 +149,12 @@ private: // Variables
     /** Makes the mesh of a piece for its last key */
     TSharedPtr<const FPieceBuild> BuildMesh;
 
-    /** The jobs that may still run */
+    /** The jobs that may still run, and whether they still have to make their meshes */
     TArray<FJobHandle> Running;
+    TSharedPtr<TAtomic<bool>> Wanted = MakeShared<TAtomic<bool>>(true);
+
+    /** True while every piece shows what it wants and no view can change that, so there is nothing to look at */
+    bool bSettled = false;
 
     /** How many meshes were built so far, those with only new materials left out */
     int32 BuildCount = 0;

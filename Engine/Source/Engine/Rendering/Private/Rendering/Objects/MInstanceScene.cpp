@@ -1,9 +1,12 @@
 #include "Rendering/Objects/MInstanceScene.h"
 
+#include "Assets/Materials/Libraries/LMaterialsLibrary.h"
 #include "Assets/Meshes/Types/FMeshPose.h"
 #include "Core/Math/Types/FMatrix44.h"
+#include "Core/Math/Types/FPlane.h"
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
+#include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Libraries/LWindFieldLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
 #include "Rendering/Types/RenderingTypes.h"
@@ -101,20 +104,21 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
             ? Material->Sides != EMaterialSides::Front
             : Section.bTwoSided;
         const EMaterialKind Kind = Material != nullptr ? Material->Kind : Section.Kind;
-        Run.State = static_cast<uint8>((bMasked ? StateMasked : 0) | (bTwoSided ? StateTwoSided : 0) | GetKindState(Kind));
+        Run.State = static_cast<uint8>((bMasked ? StateMasked : 0) | (bTwoSided ? StateTwoSided : 0) | static_cast<uint8>(Kind) << KindShift);
         const bool bOwnShader = Material != nullptr && Material->Shader.IsValid() && (bMasked || Kind != EMaterialKind::Solid);
         Run.Graph = bOwnShader ? Material->Shader->GetNumber() : 0;
         Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
         Run.Wind = Section.Wind;
         Run.LastPositions = Mesh.Range->LastPositions;
         Run.Corner = Corner;
+        Run.ClusterFlags = IsSolid(Run) ? 0u : NoShadow;
 
         // A single cluster is the whole run, which is culled as a mesh already
         if (Section.ClusterCount > 1)
         {
             Run.Clusters = Mesh.Range->Clusters + static_cast<uint64>(Section.FirstCluster) * sizeof(FGpuCluster);
             Run.ClusterCount = static_cast<uint32>(Section.ClusterCount);
-            Run.ClusterFlags = Mesh.Rest.IsValid()
+            Run.ClusterFlags |= Mesh.Rest.IsValid()
                 ? PosedClusters
                 : (bTwoSided ? 0u : ConeCamera) | (Section.bClosed && !bMasked ? ConeShadow : 0u);
             Run.MostShown = static_cast<uint32>(Section.MostShown);
@@ -131,20 +135,33 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
 }
 
 void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& Mesh,
-    const TSharedPtr<const AMaterialAsset>& Material, TArrayView<const FMeshSection> InSections, int32 Part, const FPrimitive& Primitive,
+    const TSharedPtr<const AMaterialAsset>& Material, TArrayView<const FMeshSection> InSections, int32 Part, const FPrimitive& InPrimitive,
     const TSharedPtr<const FMeshPose>& Pose)
 {
     ENGINE_CHECKF(Slot >= 0, "An instance needs a slot.");
     AddPrimitives(Slot);
+    FPrimitive Primitive = InPrimitive;
+    bool bSolid = false;
+    bool bWater = false;
+    for (const FMeshSection& Section : InSections)
+    {
+        bSolid = bSolid || IsSolid(Section);
+        bWater = bWater || GetKind(Section.State) == EMaterialKind::Water;
+    }
+    if (!bSolid)
+    {
+        Primitive.Flags &= ~FlagCastsShadows;
+    }
 
     // Sent again just where it was, showing the same cell, it changes no shadow
     const FPrimitive& Old = Primitives[Slot];
     const bool bPlaced = FirstSections[Slot] != IndexNone;
     const bool bSameSections = HasSameSections(Slot, InSections, Primitive.Flags);
     const bool bNewPose = Pose != Poses[Slot] || Mesh != Meshes[Slot];
-    const bool bSamePlace = bPlaced && bSameSections && HasSamePlace(Old, Primitive) && (!Pose.IsValid() || !bNewPose);
+    const bool bSameRules = GetRules(Old.Flags) == GetRules(Primitive.Flags);
+    const bool bSamePlace = bPlaced && bSameSections && bSameRules && HasSamePlace(Old, Primitive) && (!Pose.IsValid() || !bNewPose);
     float Moved = LMathLibrary::MaxFloat;
-    if (bPlaced && bSameSections && Old.Cell == Primitive.Cell && ((Old.Flags ^ Primitive.Flags) & FlagCastsShadows) == 0)
+    if (bPlaced && bSameSections && bSameRules && Old.Cell == Primitive.Cell && ((Old.Flags ^ Primitive.Flags) & FlagCastsShadows) == 0)
     {
         Moved = GetMoved(Old, Primitive) + (Pose.IsValid() && bNewPose ? PoseMoves * Primitive.Sphere[3] : 0.0f);
     }
@@ -164,7 +181,9 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     }
     Poses[Slot] = Pose;
     SetPosed(Slot, Pose.IsValid());
+    (void)SetListed(Slot, bWater, WaterSlots, WaterPlaces);
     (void)SetListed(Slot, Material.IsValid() && Material->bHolesMove, MovingHoleSlots, MovingHolePlaces);
+    (void)SetListed(Slot, Material.IsValid() && !Material->HoleValues.IsEmpty(), ValuedHoleSlots, ValuedHolePlaces);
     if (Mesh != Meshes[Slot])
     {
         MeshesBefore[Slot].Reset();
@@ -174,6 +193,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     Parts[Slot] = Part;
     Primitives[Slot] = Primitive;
     SetSwaying(Slot, InSections);
+    GroupSections(Slot);
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {
@@ -181,11 +201,18 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     }
 }
 
-bool MInstanceScene::Move(int32 Slot, const AStaticMeshAsset& Mesh, const AMaterialAsset* Material, int32 Part, const FPrimitive& Primitive)
+bool MInstanceScene::Move(int32 Slot, const AStaticMeshAsset& Mesh, const AMaterialAsset* Material, int32 Part, const FPrimitive& InPrimitive)
 {
-    static constexpr uint32 SectionFlags = FlagCastsShadows | FlagMirrored;
+    static constexpr uint32 SectionFlags = FlagCastsShadows | FlagMirrored | FlagAskedRules;
+    static constexpr uint32 KeptFlags = FlagMovesOnGpu | 0xFFu << RulesShift | 0xFFFFu << SwayShift;
+    FPrimitive Primitive = InPrimitive;
+    if (Primitives.IsValidIndex(Slot) && (Primitives[Slot].Flags & FlagCastsShadows) == 0 && !HasSolidSection(Slot))
+    {
+        Primitive.Flags &= ~FlagCastsShadows;
+    }
     if (!Primitives.IsValidIndex(Slot) || FirstSections[Slot] == IndexNone || Meshes[Slot].Get() != &Mesh || Materials[Slot].Get() != Material
-        || Parts[Slot] != Part || Poses[Slot].IsValid() || ((Primitives[Slot].Flags ^ Primitive.Flags) & SectionFlags) != 0)
+        || Parts[Slot] != Part || Poses[Slot].IsValid() || ((Primitives[Slot].Flags ^ Primitive.Flags) & SectionFlags) != 0
+        || ((Primitive.Flags & FlagAskedRules) != 0 && GetRules(Primitives[Slot].Flags) != GetRules(Primitive.Flags)))
     {
         return false;
     }
@@ -195,13 +222,15 @@ bool MInstanceScene::Move(int32 Slot, const AStaticMeshAsset& Mesh, const AMater
     {
         MarkCaster(Slot, Moved);
     }
+    const uint32 Kept = Primitives[Slot].Flags & KeptFlags;
     Primitives[Slot] = Primitive;
 
-    // Its sections are the same, so the wind still moves it the same way
-    Primitives[Slot].Flags |= static_cast<uint32>(SwayNumbers[Slot]) << SwayShift;
+    // Its sections are the same, so the same rules fit it, and the wind still moves it the same way
+    Primitives[Slot].Flags |= Kept;
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {
+        GroupSections(Slot);
         MarkCaster(Slot, Moved);
     }
     return true;
@@ -214,7 +243,7 @@ void MInstanceScene::AddSections(int32 Slot, TArrayView<const FMeshSection> InSe
     int32 Last = IndexNone;
     for (const FMeshSection& Section : InSections)
     {
-        const int32 Batch = FindBatch(Section, static_cast<uint8>(Section.State | Mirrored));
+        const int32 Batch = FindBatch(Section, static_cast<uint8>(Section.State | Mirrored), Slot);
         ++Batches[Batch].Count;
         const int32 Record = TakeSection();
         FSection& Placed = Sections[Record];
@@ -226,7 +255,21 @@ void MInstanceScene::AddSections(int32 Slot, TArrayView<const FMeshSection> InSe
         (Last == IndexNone ? FirstSections[Slot] : NextSections[Last]) = Record;
         Last = Record;
         ++SectionCount;
-        CasterCount += bCaster ? 1 : 0;
+        CasterCount += bCaster && IsSolid(Section) ? 1 : 0;
+    }
+}
+
+void MInstanceScene::GroupSections(int32 Index)
+{
+    // Its sphere has room for any wind, so a gust changes no group
+    const FPrimitive& Primitive = Primitives[Index];
+    MSceneGroups::FMember Member;
+    Member.Center = FVector(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
+    Member.Radius = Primitive.Sphere[3] + GetSwayReach(Index);
+    Member.Kinds = Primitive.Flags & GroupedFlags;
+    for (int32 Record = FirstSections[Index]; Record != IndexNone; Record = NextSections[Record])
+    {
+        Groups.Set(Record, Member);
     }
 }
 
@@ -243,7 +286,9 @@ void MInstanceScene::Remove(int32 Slot)
     Poses[Slot].Reset();
     MeshesBefore[Slot].Reset();
     SetPosed(Slot, false);
+    (void)SetListed(Slot, false, WaterSlots, WaterPlaces);
     (void)SetListed(Slot, false, MovingHoleSlots, MovingHolePlaces);
+    (void)SetListed(Slot, false, ValuedHoleSlots, ValuedHolePlaces);
     SetSwaying(Slot, {});
     Primitives[Slot] = {};
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
@@ -291,6 +336,7 @@ void MInstanceScene::FinishChanges()
     }
     ChangedPrimitives.Clear();
     ChangedSections.Clear();
+    Groups.FinishChanges();
     FinishedCasters = MoveTemp(ChangedCasters);
     ChangedCasters.Clear();
     ++ChangeSerial;
@@ -337,6 +383,7 @@ void MInstanceScene::ChangePosedMesh(int32 Slot, const TSharedPtr<const AStaticM
     FreeSections(Slot);
     const TArray<FMeshSection> Runs = MakeSections(*Mesh, IndexNone, Materials[Slot].Get());
     AddSections(Slot, Runs, Primitives[Slot].Flags);
+    GroupSections(Slot);
     MarkPose(Slot, PoseMarks[Slot] == PoseNew ? PoseNew : PoseChanged);
 }
 
@@ -418,6 +465,34 @@ void MInstanceScene::MarkMovingHoles(float Time, const FVector& Eye)
     }
 }
 
+void MInstanceScene::MarkValuedHoles(const TArray<FDrawSceneValue>& Values)
+{
+    if (ValuedHoleSlots.IsEmpty())
+    {
+        return;
+    }
+    TArray<int32> Changed;
+    for (int32 Place = 0; Place < Values.Num(); ++Place)
+    {
+        if (Place >= HoleValues.Num() || !(HoleValues[Place] == Values[Place]))
+        {
+            Changed.Add(Place);
+        }
+    }
+    if (Changed.IsEmpty())
+    {
+        return;
+    }
+    HoleValues = Values;
+    for (const int32 Slot : ValuedHoleSlots)
+    {
+        if (Materials[Slot]->HoleValues.ContainsByPredicate([&Changed](int32 Place) { return Changed.Contains(Place); }))
+        {
+            MarkCaster(Slot, LMathLibrary::MaxFloat);
+        }
+    }
+}
+
 void MInstanceScene::MarkPose(int32 Index, uint8 Mark)
 {
     if (PoseMarks[Index] == 0)
@@ -460,12 +535,87 @@ TArrayView<const int32> MInstanceScene::GetBatchOrder()
                 {
                     return A.Run.Graph < B.Run.Graph;
                 }
-                return A.Run.FirstIndex != B.Run.FirstIndex ? A.Run.FirstIndex < B.Run.FirstIndex
-                                                             : A.Run.VertexOffset < B.Run.VertexOffset;
+                if (A.Run.FirstIndex != B.Run.FirstIndex)
+                {
+                    return A.Run.FirstIndex < B.Run.FirstIndex;
+                }
+                return A.Run.VertexOffset != B.Run.VertexOffset ? A.Run.VertexOffset < B.Run.VertexOffset : Left < Right;
             });
         bOrderChanged = false;
     }
     return BatchOrder;
+}
+
+bool MInstanceScene::IsWaterSeen(const FSceneView& View, const FMatrix44& ViewProjection) const
+{
+    const TStaticArray<FPlane, 6> Planes = LRenderViewsLibrary::GetCullPlanes(View, ViewProjection);
+    return WaterSlots.ContainsByPredicate([&](int32 Slot)
+    {
+        return IsSeen(Slot, View.Eye, Planes);
+    });
+}
+
+TArray<int32> MInstanceScene::FindSeenGlass(const FSceneView& View, const FMatrix44& ViewProjection)
+{
+    TArray<int32> Seen;
+    const TArrayView<const int32> Order = GetBatchOrder();
+    if (GlassCount == 0)
+    {
+        return Seen;
+    }
+    const TStaticArray<FPlane, 6> Planes = LRenderViewsLibrary::GetCullPlanes(View, ViewProjection);
+    TArray<float> Distances;
+    Distances.SetNum(Order.Num());
+    for (int32 Draw = 0; Draw < Order.Num(); ++Draw)
+    {
+        const int32 Slot = Batches[Order[Draw]].Primitive;
+        if (Slot != IndexNone && IsSeen(Slot, View.Eye, Planes))
+        {
+            // As far as its middle is from the eye, or from the picture without perspective
+            const float* const Sphere = Primitives[Slot].Sphere;
+            const FVector Place = FVector(Sphere[0], Sphere[1], Sphere[2]) - View.Eye;
+            Distances[Draw] = View.IsPerspective() ? Place.LengthSquared() : FVector::DotProduct(Place, View.GetForward());
+            Seen.Add(Draw);
+        }
+    }
+    Seen.Sort([&Distances](int32 Left, int32 Right)
+    {
+        return Distances[Left] != Distances[Right] ? Distances[Left] > Distances[Right] : Left < Right;
+    });
+    return Seen;
+}
+
+bool MInstanceScene::IsSeen(int32 Slot, const FVector& Eye, const TStaticArray<FPlane, 6>& Planes) const
+{
+    // The test that the culling shader does
+    const float* const Sphere = Primitives[Slot].Sphere;
+    const FVector Place = FVector(Sphere[0], Sphere[1], Sphere[2]) - Eye;
+    const float Radius = Sphere[3] + GetSwayReach(Slot);
+    for (const FPlane& Plane : Planes)
+    {
+        if (Plane.GetDistance(Place) < -Radius)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool MInstanceScene::IsSolid(const FMeshSection& Section)
+{
+    return !LMaterialsLibrary::GetRules(GetKind(Section.State)).bSeeThrough;
+}
+
+bool MInstanceScene::HasSolidSection(int32 Slot) const
+{
+    for (int32 Record = FirstSections[Slot]; Record != IndexNone; Record = NextSections[Record])
+    {
+        if (IsSolid(Batches[static_cast<int32>(Sections[Record].Batch)].Run))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void MInstanceScene::FreeSections(int32 Index)
@@ -476,19 +626,28 @@ void MInstanceScene::FreeSections(int32 Index)
         // A batch left without sections is free for another run
         FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
         FreeSeenWords(Sections[Record].SeenClusters, Batch.Run.ClusterCount);
+        CasterCount -= bCaster && IsSolid(Batch.Run) ? 1 : 0;
         if (--Batch.Count == 0)
         {
-            BatchNumbers.Remove(GetBatchKey(Batch.Run, Batch.Run.State));
+            if (Batch.Primitive == IndexNone)
+            {
+                BatchNumbers.Remove(GetBatchKey(Batch.Run, Batch.Run.State));
+            }
+            else
+            {
+                Batch.Primitive = IndexNone;
+                --GlassCount;
+            }
             FreeBatches.Add(static_cast<int32>(Sections[Record].Batch));
             bOrderChanged = true;
         }
         const int32 Next = NextSections[Record];
         Sections[Record] = {};
         NextSections[Record] = IndexNone;
+        Groups.Remove(Record);
         MarkChanged(Record, ChangedSections, SectionMarks);
         FreeSectionRecords.Add(Record);
         --SectionCount;
-        CasterCount -= bCaster ? 1 : 0;
         Record = Next;
     }
     FirstSections[Index] = IndexNone;
@@ -538,7 +697,9 @@ void MInstanceScene::AddPrimitives(int32 Index)
         MeshesBefore.Add({});
         Unseen.Add(0);
         PosedPlaces.Add(IndexNone);
+        WaterPlaces.Add(IndexNone);
         MovingHolePlaces.Add(IndexNone);
+        ValuedHolePlaces.Add(IndexNone);
     }
 }
 
@@ -619,6 +780,7 @@ void MInstanceScene::MarkCaster(int32 Index, float Moved)
         Caster.Radius = Primitive.Sphere[3];
         Caster.Radius += GetSwayReach(Index);
         Caster.Moved = Moved;
+        Caster.Rules = GetRules(Primitive.Flags);
         ChangedCasters.Add(Caster);
     }
 }
@@ -678,7 +840,7 @@ void MInstanceScene::SetSwaying(int32 Index, TArrayView<const FMeshSection> InSe
         const int32 Kind = FindSwayKind(Most);
         ++SwayKinds[Kind].Count;
         Number = static_cast<uint16>(Kind + 1);
-        Primitives[Index].Flags |= static_cast<uint32>(Number) << SwayShift;
+        Primitives[Index].Flags |= FlagMovesOnGpu | static_cast<uint32>(Number) << SwayShift;
     }
     while (!SwayKinds.IsEmpty() && SwayKinds[SwayKinds.Num() - 1].Count == 0)
     {
@@ -686,10 +848,11 @@ void MInstanceScene::SetSwaying(int32 Index, TArrayView<const FMeshSection> InSe
     }
 }
 
-int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
+int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State, int32 Slot)
 {
+    const bool bSorted = LMaterialsLibrary::GetRules(GetKind(State)).bSorted;
     const FBatchKey Key = GetBatchKey(Section, State);
-    if (const int32* Found = BatchNumbers.Find(Key))
+    if (const int32* Found = bSorted ? nullptr : BatchNumbers.Find(Key))
     {
         return *Found;
     }
@@ -707,7 +870,15 @@ int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
     Batch.Run = Section;
     Batch.Run.State = State;
     Batch.Count = 0;
-    BatchNumbers.Add(Key, Number);
+    if (bSorted)
+    {
+        Batch.Primitive = Slot;
+        ++GlassCount;
+    }
+    else
+    {
+        BatchNumbers.Add(Key, Number);
+    }
     bOrderChanged = true;
     return Number;
 }
@@ -723,16 +894,3 @@ MInstanceScene::FBatchKey MInstanceScene::GetBatchKey(const FMeshSection& Sectio
     return Key;
 }
 
-uint8 MInstanceScene::GetKindState(EMaterialKind Kind)
-{
-    switch (Kind)
-    {
-    case EMaterialKind::Solid:
-        return 0;
-    case EMaterialKind::Glass:
-        return StateGlass;
-    case EMaterialKind::Water:
-        return StateWater;
-    }
-    return 0;
-}

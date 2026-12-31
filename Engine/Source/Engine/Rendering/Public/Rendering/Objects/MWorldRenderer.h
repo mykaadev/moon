@@ -2,6 +2,7 @@
 
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
+#include "Core/Containers/Types/TDenseMap.h"
 #include "Core/Math/Types/FDoubleVector.h"
 #include "Rendering/Objects/MMeshTracker.h"
 
@@ -27,8 +28,15 @@ public: // Functions
     /** Rules for tools: leaves out entities IsHidden accepts; bDimInactive draws them dark */
     void SetEditRules(TFunction<bool(FEntity)> IsHidden, bool bDimInactive);
 
-    /** Draws Frame's sprites, in order, with the particles of a 2D scene among them */
+    /** Lights the lit sprites that are drawn next into the same target with the lights of Frame's 2D scene, and the shadows of what is solid in
+     * World, as Camera sees them. False, and nothing, for a scene whose sprites show as they are */
+    bool LightSprites(class MWorld& World, const struct FRenderFrame& Frame, const struct FCameraView& Camera);
+
+    /** Draws Frame's sprites, in order, with its tiles, its water and the particles of a 2D scene among them */
     void DrawSprites(const struct FRenderFrame& Frame);
+
+    /** The same with Sprites in place of those of Frame, as the renderer's camera sees them */
+    void DrawFlat(const struct FRenderFrame& Frame, const struct FFlatSprites& Sprites);
 
     /** Draws Frame's debug shapes, over the sprites */
     void DrawDebug(const struct FRenderFrame& Frame);
@@ -36,7 +44,13 @@ public: // Functions
     /** The texture Id when loaded; else asks for it to load and returns null */
     [[nodiscard]] const class ATextureAsset* FindTexture(FAssetId Id);
 
+    /** How a sprite or tiles with Texture look that are bLit and behind Fog, with the bumps of its normal map once that has loaded */
+    [[nodiscard]] struct FFlatLook MakeLook(const class ATextureAsset& Texture, bool bLit, float Fog);
+
 private: // Functions
+    /** Draws Tiles as Camera sees them, once their texture is loaded */
+    void DrawTiles(const struct FRenderTiles& Tiles, const struct FCameraView& Camera);
+
     /** Leaves in Particles those that Frame shows in its 3D scene, with their textures */
     void TakeParticles(const struct FRenderFrame& Frame, TArray<struct FRenderParticles>& Particles);
 
@@ -80,6 +94,9 @@ private: // Variables
     /** Where it reads mesh data */
     class MAssetLoader& Loader;
 
+    /** The exposure value of the 2D scene in each target, which follows its light; null for the window */
+    TMap<const class ATextureAsset*, float> FlatExposures;
+
     /** Finds what changed among the world's meshes */
     MMeshTracker Tracker;
 
@@ -92,11 +109,14 @@ private: // Variables
     /** The renderer's number for the kept meshes */
     int32 InstanceScene = IndexNone;
 
+    /** The meshes that changed since the last draw, which keeps its memory from frame to frame */
+    TArray<FRenderMesh> Sets;
+
     /** By slot: the meshes whose asset is still loading, sent once it is loaded */
-    TMap<int32, FRenderMesh> Pending;
+    TDenseMap<int32, FRenderMesh> Pending;
 
     /** By slot: the meshes that have lamps inside, whose lights are added each frame */
-    TMap<int32, FRenderMesh> Lit;
+    TDenseMap<int32, FRenderMesh> Lit;
 
     /** How many loaded meshes and materials the asset manager had replaced at the last draw */
     uint32 Reloads = 0;

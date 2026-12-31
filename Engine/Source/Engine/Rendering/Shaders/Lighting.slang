@@ -47,7 +47,7 @@ struct FSceneConstants
     uint Orthographic;
 
     // What the debug entry point shows
-    uint ViewMode;
+    uint ViewColor;
     uint Unused6;
 
     // The pages of the sun's shadow map; null for no shadows
@@ -123,10 +123,18 @@ struct FSceneConstants
 
     // The height that fog thins over, in centimeters
     float FogHeight;
-    uint Unused14;
+
+    // The image of the depth of the water alone; 0 when the view does not have both water and glass
+    uint WaterDepth;
 
     // The wind; null when nothing sways
     FWind* Wind;
+
+    // The scene values that materials read, by their places
+    FSceneValue* Values;
+
+    // The group of each section; null but in the view of the scene's groups
+    uint* SectionGroups;
 };
 
 // One point of a surface, as lighting sees it

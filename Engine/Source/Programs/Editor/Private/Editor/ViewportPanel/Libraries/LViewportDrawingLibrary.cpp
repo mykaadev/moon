@@ -2,10 +2,12 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
+#include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Profiling/Objects/MTraceScope.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportGizmoLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportSceneLibrary.h"
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "World/Components/CCameraComponent.h"
@@ -53,7 +55,7 @@ TArray<FSpriteQuad> LViewportDrawingLibrary::GatherWorldSprites(FViewportData& D
     const bool bByHeight = LSpriteOrdersLibrary::IsByHeight(Editor.GetShownWorld());
     const auto AddSprite = [&Pane, &Editor, &Sheets, &Plane, bEditWorld, bByHeight, &Find, &Quads](FEntity Entity, const CSpriteComponent& Sprite, const CTransformComponent& Transform)
     {
-        if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
+        if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.GetMarks().IsHidden(Entity)))
         {
             return;
         }
@@ -66,6 +68,8 @@ TArray<FSpriteQuad> LViewportDrawingLibrary::GatherWorldSprites(FViewportData& D
         Quad.Entity = Entity;
         Quad.Texture = Shown.Texture.IsValid() && Find.IsSet() ? Find(Shown.Texture) : nullptr;
         Quad.Tint = Sprite.Tint;
+        Quad.bLit = Sprite.bLit;
+        Quad.OffPlane = Plane.GetDepth(Transform.World.Location);
         Quad.Order = LSpriteOrdersLibrary::Make(Entity, Shown);
         if (bByHeight)
         {
@@ -90,7 +94,7 @@ TArray<FSpriteQuad> LViewportDrawingLibrary::GatherWorldSprites(FViewportData& D
         for (int32 Index = 0; Index < 4; ++Index)
         {
             const FCameraPoint Point = Pane.View.Project(
-                Plane.FromPlane(PlaneCorners[Index], Plane.GetDepth(Transform.World.Location)), Pane.PictureSize);
+                Plane.FromPlane(PlaneCorners[Index], Quad.OffPlane), Pane.PictureSize);
             Quad.Corners[Index] = Point.Screen;
             Quad.bBehind = Quad.bBehind || Point.Depth <= 1.0f;
             Quad.Depth += Point.Depth * 0.25f;
@@ -185,23 +189,25 @@ FViewportOverlayView LViewportDrawingLibrary::GetMarks(const FViewportData& Data
         Marks.Markers.Add(MoveTemp(Pivot));
     }
 
-    // A badge on every light and camera and a dot on what shows nothing else
+    // The badge of its kind, such as a light, or a dot on what shows nothing else
     const FEntity Primary = Editor.GetSelection();
     if (Data.bShowIcons)
     {
-        const auto AddMarker = [&Editor, &Marks, Primary, Accent, Faint](FEntity Entity, const CTransformComponent& Transform)
+        const MEntityKindRegistry& Kinds = Editor.GetApplication().GetRegistries().GetRegistry<MEntityKindRegistry>();
+        const auto AddMarker = [&Editor, &Marks, &Kinds, Primary, Accent, Faint](FEntity Entity, const CTransformComponent& Transform)
         {
-            const TOptional<EBadgePicture> Badge = LViewportSceneLibrary::GetBadge(Entity);
-            if ((!Badge.IsSet() && !LViewportSceneLibrary::NeedsDot(Entity)) || Editor.IsHiddenInEditor(Entity))
+            const FEntityKindDesc* const Kind = Kinds.FindKind(Entity);
+            const bool bBadge = Kind != nullptr && Kind->PaintBadge.IsSet();
+            if ((!bBadge && Kind != nullptr && Kind->bShows) || Editor.GetMarks().IsHidden(Entity))
             {
                 return;
             }
             FOverlayMarker Marker;
             Marker.Location = Transform.World.Location;
-            Marker.Badge = Badge;
+            Marker.Badge = bBadge ? Kind : nullptr;
             Marker.bSelected = Editor.IsSelected(Entity);
-            Marker.bSeeThrough = Badge.IsSet() && Entity == Primary;
-            Marker.Color = Badge.IsSet() ? FColor::White() : (Marker.bSelected ? Accent : Faint);
+            Marker.bSeeThrough = bBadge && Entity == Primary;
+            Marker.Color = bBadge ? FColor::White() : (Marker.bSelected ? Accent : Faint);
             Marks.Markers.Add(MoveTemp(Marker));
         };
         World.Each<CTransformComponent>(AddMarker);
@@ -213,7 +219,7 @@ FViewportOverlayView LViewportDrawingLibrary::GetMarks(const FViewportData& Data
     {
         const CSpriteComponent* const Sprite = Entity.FindComponent<CSpriteComponent>();
         const CTransformComponent* const Transform = Entity.FindComponent<CTransformComponent>();
-        if (Sprite == nullptr || Transform == nullptr || Editor.IsHiddenInEditor(Entity))
+        if (Sprite == nullptr || Transform == nullptr || Editor.GetMarks().IsHidden(Entity))
         {
             continue;
         }

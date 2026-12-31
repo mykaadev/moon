@@ -2,10 +2,10 @@
 
 #include "Core/CoreMinimal.h"
 #include "Editor/WidgetEditor/Types/FWidgetEditorData.h"
-#include "EditorFramework/AssetEditors/Objects/MAssetEditor.h"
+#include "EditorFramework/AssetEditors/Objects/MFileAssetEditor.h"
 
 // The editor of a screen of game UI: its widgets in a list and on a picture, and their fields
-class MWidgetAssetEditor final : public MAssetEditor
+class MWidgetAssetEditor final : public MFileAssetEditor
 {
 public: // Functions
     /** Opens the .widget file Asset in InEditor */
@@ -13,15 +13,16 @@ public: // Functions
 
     void Read() override;
 
-    [[nodiscard]] bool HasChange() const override { return Data.bChanged; }
-
-    [[nodiscard]] TResult<FString> Save() override;
-
     [[nodiscard]] TResult<void> Select(FStringView Name) override;
 
-    void DrawView(FVector2 Size) override;
+private: // Functions
+    [[nodiscard]] TResult<void> ReadText(const FString& Text) override;
 
-    void DrawFields(class WAssetFieldsWidget& Fields) override;
+    [[nodiscard]] TResult<FString> WriteText(const FString& Before) override;
+
+    void DrawFile(FVector2 Size) override;
+
+    void DrawFileFields(class WAssetFieldsWidget& Fields) override;
 
 private: // Variables
     /** The editor */

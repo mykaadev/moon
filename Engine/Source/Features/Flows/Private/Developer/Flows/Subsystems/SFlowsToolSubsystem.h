@@ -33,8 +33,8 @@ private: // Variables
     /** The flows of the world that plays; null while none does */
     const SFlowsSubsystem* Flows = nullptr;
 
-    /** The console that has the command; null in a session without one */
-    class MConsole* Console = nullptr;
+    /** The registry that has the command; null in a session without one */
+    class MCommandRegistry* Commands = nullptr;
 
     /** True while it shows */
     bool bShown = false;

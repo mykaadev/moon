@@ -26,7 +26,7 @@ There is no picture of a sky in the engine. The color comes from how air scatter
 
 <!-- stop {"id": "render"} -->
 
-## [LGameDrawingLibrary::Draw](09-OneFrame.md#fgamedrawingdraw)
+## [LGameDrawingLibrary::Draw](09-OneFrame.md#lgamedrawinglibrarydraw)
 
 <!-- stop {"id": "game-draw"} -->
 
@@ -36,7 +36,7 @@ There is no picture of a sky in the engine. The color comes from how air scatter
 
 ## A module adds the sky
 
-<!-- stop {"id": "sky-view", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::AddSky(", "to": null, "mark": ["FindSky(World)", "View.SunDirection", "View.Sky = Seen;", "View.SkyLight"], "checked": "c5961233044b"} -->
+<!-- stop {"id": "sky-view", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::AddSky(", "to": null, "mark": ["FindSky(World)", "View.SunDirection", "View.Sky = Seen;", "View.SkyLight"], "checked": "4fed073b1062"} -->
 
 The renderer knows nothing about a Sky component. When it collects the lights, it calls `AddToView` on each subsystem of the world, and the Atmosphere module writes the sky into the view as plain values. The sun is the Directional Light on the same entity. There is no property for the time of day: the rotation of that entity is the time of day.
 
@@ -106,9 +106,9 @@ This helper of a test makes a whole sky from code: a transform, a Directional Li
 
 ## Change the view from your own module
 
-<!-- stop {"id": "sky-add", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::RegisterSubsystem(", "to": "AddFog(World, View);", "mark": ["Type.UsedWith", "Type.bInEditor = true;", "RegisterSubsystem<SAtmosphereSubsystem>", "SAtmosphereSubsystem::AddToView("], "checked": "bf6e1a3aa607"} -->
+<!-- stop {"id": "sky-add", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::RegisterSubsystem(", "to": "AddFog(World, View);", "mark": ["Type.UsedWith", "Type.bInEditor = true;", "RegisterSubsystem<SAtmosphereSubsystem>", "SAtmosphereSubsystem::AddToView("], "checked": "ef27e59373b8"} -->
 
-The sky uses nothing that your module cannot use. Derive a class from `SSubsystem` and override `AddToView`. It gets the world and the `FSceneView` of the frame, after the engine put the camera and the sun into it. So you can change the exposure or the sun, or add fog of your own. Then register the class as here, and call that from the `Register` function of your module.
+The sky uses nothing that your module cannot use. Derive a class from `SSubsystem` and override `AddToView`. It gets the world and the `FSceneView` of the frame, after the engine put the camera and the sun into it. So you can change the exposure or the sun, or add fog of your own. Then register the class as here. The build finds the function in your module.
 
 `UsedWith` names the components that need the subsystem, and a world without any of them never makes it. `bInEditor` makes it in the worlds of the editor too, so the viewport shows the same as the game.
 

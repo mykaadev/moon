@@ -16,22 +16,6 @@ inline constexpr int32 MaxCullViews = 1 + LShadowPagesLibrary::MaxLevels;
 /** The most levels a depth pyramid has: enough for views 65536 pixels across */
 inline constexpr uint32 MaxPyramidLevels = 16;
 
-/** How the tonemap shows the scene's light, numbered as the tonemap shader reads it */
-enum class ETonemapMode : uint32
-{
-    /** Exposed and tonemapped */
-    Lit,
-
-    /** Exposed, in false colors by stops */
-    FalseColor,
-
-    /** The colors as they are */
-    Raw,
-
-    /** Colors already in display space */
-    Display,
-};
-
 // One level of shadow pages as the shaders read it
 struct FShadowLevelConstants final
 {
@@ -80,6 +64,10 @@ struct FShadowPageCounts final
     uint32 LevelDrawn[16] = {};
     uint32 DrawnLevels[16] = {};
     uint32 DrawnLevelCount = 0;
+
+    /** By level: the blocks that cannot wait for a tile, and how many of them had their turn */
+    uint32 LevelBlocks[16] = {};
+    uint32 LevelTiles[16] = {};
 };
 
 // What the shadow pages keep between frames; the GPU alone writes it
@@ -191,8 +179,8 @@ struct FShadowUpdateConstants final
     VkDeviceAddress Changed = 0;
     uint32 ChangedCount = 0;
 
-    /** How many section records culling looks at */
-    uint32 SectionCount = 0;
+    /** How many group records culling looks at, free ones too */
+    uint32 GroupCount = 0;
 
     /** The eye, relative to the world's origin */
     FVector Eye;
@@ -203,9 +191,10 @@ struct FShadowUpdateConstants final
     /** Where culling counts, or zero */
     VkDeviceAddress Totals = 0;
 
-    /** Where the primitives are, and the FSwayMove of each */
+    /** Where the primitives are, the FGpuMovement of each, and what the shadows of each kind get, as FGpuDetailRule */
     VkDeviceAddress Primitives = 0;
-    VkDeviceAddress Moves = 0;
+    VkDeviceAddress Movements = 0;
+    VkDeviceAddress Rules = 0;
 
     /** The number of the frame, and which blocks get their tiles, as a bit of theirs */
     uint32 Frame = 0;
@@ -351,8 +340,8 @@ struct FSceneConstants final
     /** 1 for a view without perspective */
     uint32 Orthographic = 0;
 
-    /** The view mode, numbered as ESceneViewMode */
-    uint32 ViewMode = 0;
+    /** The debug color, numbered as EViewColor */
+    uint32 ViewColor = 0;
     uint32 Unused6 = 0;
 
     /** Where FShadowPageConstants is, or zero for no shadows */
@@ -428,12 +417,20 @@ struct FSceneConstants final
 
     /** The height that fog thins over, in centimeters */
     float FogHeight = 1.0f;
-    uint32 Unused14 = 0;
+
+    /** The image of the depth of the water alone; 0 when the view does not have both water and glass */
+    uint32 WaterDepth = 0;
 
     /** Where FWindConstants is; zero when nothing sways */
     VkDeviceAddress Wind = 0;
+
+    /** Where the scene values are that materials read, as FDrawSceneValue */
+    VkDeviceAddress Values = 0;
+
+    /** Where the group of each section is, as uint32; zero but in the view of the scene's groups */
+    VkDeviceAddress SectionGroups = 0;
 };
-static_assert(sizeof(FSceneConstants) == 896, "The mesh shader reads 896 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 912, "The mesh shader reads 912 bytes of scene constants");
 
 // A ball of moving air, as the shaders read it
 struct FWindSource final
@@ -534,9 +531,9 @@ struct FSwayForceConstants final
     VkDeviceAddress Wind = 0;
     VkDeviceAddress Primitives = 0;
 
-    /** Where it writes the FGpuSwayForce and the FSwayMove of each primitive */
+    /** Where it writes the FGpuSwayForce and the FGpuMovement of each primitive */
     VkDeviceAddress Forces = 0;
-    VkDeviceAddress Moves = 0;
+    VkDeviceAddress Movements = 0;
 
     /** How many primitive records there are, free ones too */
     uint32 Count = 0;
@@ -585,7 +582,9 @@ struct FMeshConstants final
     /** Where the FGraphPixels is, and the graph whose shader runs; zero for a view without materials made of nodes */
     VkDeviceAddress Graphs = 0;
     uint32 Graph = 0;
-    uint32 Unused = 0;
+
+    /** 1 while only the glass is drawn that lies behind water, which comes over it */
+    uint32 BehindWater = 0;
 };
 
 // Which pixels show materials made of nodes, by the material's shader. Each pixel's place and then its light follow it in memory
@@ -672,6 +671,24 @@ struct FShadowConstants final
 
     /** Where FWindConstants is; zero when nothing sways */
     VkDeviceAddress Wind = 0;
+
+    /** Where the scene values are that materials read, as FDrawSceneValue */
+    VkDeviceAddress Values = 0;
+};
+
+// What one kind of placed mesh gets in one view, as the shaders read it: FDetailValues in pixels of the view
+struct FGpuDetailRule final
+{
+    /** How far it may stray, and the least radius that it is still drawn with */
+    float Error = 1.0f;
+    float LeastSize = 0.0f;
+
+    /** How far it moves before its shadow is drawn again, and 1 when that waits for its turn after what the GPU moved */
+    float Motion = 0.0f;
+    uint32 TakesTurns = 0;
+
+    /** True when every value is the same */
+    [[nodiscard]] bool operator==(const FGpuDetailRule&) const = default;
 };
 
 // One view as the culling shader reads it
@@ -683,12 +700,12 @@ struct FCullView final
     /** Only primitives whose flags, masked by FlagMask, equal FlagMatch count */
     uint32 FlagMask = 0;
 
-    /** Casters with a smaller bounding radius are skipped, in centimeters */
-    float MinRadius = 0.0f;
+    /** The least size of what it shows, among all kinds, in pixels */
+    float LeastSize = 0.0f;
 
-    /** Allowed detail error in centimeters: DetailBase plus DetailPerDistance per cm from the eye */
-    float DetailBase = 0.0f;
-    float DetailPerDistance = 0.0f;
+    /** How many centimeters a pixel covers: at any distance, and on top for each centimeter from the eye */
+    float PixelBase = 0.0f;
+    float PixelPerDistance = 0.0f;
 
     /** How many of Planes it tests */
     uint32 PlaneCount = 0;
@@ -699,14 +716,16 @@ struct FCullView final
     /** 1 plus the level of shadow pages it draws; 0 for the camera */
     uint32 ShadowLevel = 0;
 
-    /** How many times farther a cluster may stray when the wind moves it */
-    float SwayDetail = 1.0f;
+    uint32 Unused = 0;
 
     /** With W 1 where it looks from, relative to the eye; with W 0 the direction it looks along */
     FVector Viewer;
     float ViewerW = 0.0f;
+
+    /** Where it is what each kind gets in it, as FGpuDetailRule */
+    VkDeviceAddress Rules = 0;
 };
-static_assert(sizeof(FCullView) == 240, "The culling shader reads 240 bytes per view");
+static_assert(sizeof(FCullView) == 248, "The culling shader reads 248 bytes per view");
 
 // One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
 struct FDrawCommand final
@@ -777,15 +796,18 @@ struct FCullConstants final
     /** Where culling counts what it lets through, as FCullCounts; zero for no count */
     VkDeviceAddress Counts = 0;
 
-    /** How many section records there are, free ones too, and how many draws each view has */
-    uint32 Count = 0;
+    /** How many draws each view has */
     uint32 BatchCount = 0;
-
-    /** The eye, relative to the world's origin */
-    FVector Eye;
 
     /** 0 culls every view once; 1 and 2 are occlusion culling's two passes */
     uint32 Pass = 0;
+
+    /** The eye, relative to the world's origin */
+    FVector Eye;
+    uint32 Unused = 0;
+
+    /** Where FGroupWork is */
+    VkDeviceAddress Groups = 0;
 
     /** Where FOcclusion is; zero without occlusion culling */
     VkDeviceAddress Occlusion = 0;
@@ -796,8 +818,61 @@ struct FCullConstants final
     /** Where FShadowPageConstants is, or zero without shadows */
     VkDeviceAddress Shadows = 0;
 
-    /** Where the FGpuSwayForce of each primitive is; zero when nothing sways */
-    VkDeviceAddress Forces = 0;
+    /** Where the FGpuMovement of each primitive is; zero when the GPU moves nothing */
+    VkDeviceAddress Movements = 0;
+};
+
+// One group of a scene whose members are to be tested
+struct FGroupTask final
+{
+    uint32 Group = 0;
+
+    /** The views that may show some of them, a bit for each: the first for the camera, then the levels of shadow pages */
+    uint32 Views = 0;
+};
+
+// The groups that the camera, or the levels of shadow pages, may show
+struct FGroupList final
+{
+    /** Where its tasks are, and the FClusterDispatch that starts a group of threads for each */
+    VkDeviceAddress Tasks = 0;
+    VkDeviceAddress Dispatch = 0;
+};
+
+// What the test of a scene's groups reads and writes
+struct FGroupWork final
+{
+    /** Where the groups are */
+    VkDeviceAddress Groups = 0;
+
+    /** Those that pass, for the camera and for all levels of shadow pages */
+    FGroupList Camera;
+    FGroupList Shadows;
+
+    /** How many group records there are, free ones too */
+    uint32 Count = 0;
+
+    /** 1 to pass every group on to the camera, to see what it culls */
+    uint32 ShowCulled = 0;
+};
+
+// What the shader that tests groups gets
+struct FGroupCullConstants final
+{
+    /** The eye, relative to the world's origin */
+    FVector Eye;
+
+    /** 0 culls every view once; 1 and 2 are occlusion culling's two passes */
+    uint32 Pass = 0;
+
+    /** Where FGroupWork and the views are */
+    VkDeviceAddress Work = 0;
+    VkDeviceAddress Views = 0;
+
+    /** Where FOcclusion, FShadowPageConstants and FCullCounts are; zero without occlusion culling, shadows or a count */
+    VkDeviceAddress Occlusion = 0;
+    VkDeviceAddress Shadows = 0;
+    VkDeviceAddress Counts = 0;
 };
 
 // What the second pass of occlusion culling tests against
@@ -911,13 +986,15 @@ struct FSingleCluster final
 // The clusters that one run of draws of one view shows
 struct FClusterBin final
 {
-    /** Its first draw among the cluster draws, and how many it has room for */
+    /** Its first draw among the cluster draws, which is its first place too, and for how many of each it has room */
     uint32 First = 0;
     uint32 Capacity = 0;
 
-    /** How many places its meshes asked for, and how many draws show its clusters; culling raises them from 0 */
+    /** How many places its meshes asked for, how many draws show its clusters, and how many places those draws use; culling
+     * raises them from 0 */
     uint32 Reserved = 0;
     uint32 Count = 0;
+    uint32 Placed = 0;
 };
 
 // How many groups of a culling shader to start, as indirect dispatch reads it
@@ -942,11 +1019,18 @@ struct FClusterDraw final
     uint32 FirstIndex = 0;
     int32 VertexOffset = 0;
     uint32 FirstInstance = 0;
+};
+static_assert(sizeof(FClusterDraw) == sizeof(VkDrawIndexedIndirectCommand), "Indirect drawing reads cluster draws");
 
-    /** How far what it draws may lie from the full mesh, in centimeters of the world */
+// What one copy of a cluster draw of the camera shows. A pixel knows its copy, but not its draw
+struct FClusterPlace final
+{
+    /** Where its triangles start among the indices */
+    uint32 FirstIndex = 0;
+
+    /** How far they may lie from the full mesh, in centimeters of the world */
     float Stray = 0.0f;
 };
-static_assert(offsetof(FClusterDraw, Stray) == sizeof(VkDrawIndexedIndirectCommand), "Indirect drawing reads cluster draws");
 
 // What the culling of clusters reads and writes in one frame of one view
 struct FClusterWork final
@@ -961,11 +1045,12 @@ struct FClusterWork final
     VkDeviceAddress Singles = 0;
     VkDeviceAddress SingleDispatch = 0;
 
-    /** Where the bins and the cluster draws are */
+    /** Where the bins and the cluster draws are, and what each copy of those draws shows */
     VkDeviceAddress Bins = 0;
     VkDeviceAddress Draws = 0;
+    VkDeviceAddress Places = 0;
 
-    /** By draw, which cluster it shows and why it was culled; zero unless a debug view asks */
+    /** By place, which cluster it shows and why it was culled; zero unless a debug view asks */
     VkDeviceAddress Shown = 0;
 
     /** Bits of the clusters that the camera saw last frame, and this frame */
@@ -995,6 +1080,9 @@ struct FClusterWork final
 
     /** How many of the tasks shadows may take; the others are the camera's */
     uint32 ShadowTaskCapacity = 0;
+
+    /** The bin after those of the runs, where culling writes how many tasks were asked for when they did not fit */
+    uint32 LackBin = 0;
 };
 
 // What the shaders that cull clusters and blocks of clusters get
@@ -1027,8 +1115,8 @@ struct FClusterCullConstants final
     /** Where FShadowPageConstants is, or zero without shadows */
     VkDeviceAddress Shadows = 0;
 
-    /** Where the FGpuSwayForce of each primitive is; zero when nothing sways */
-    VkDeviceAddress Forces = 0;
+    /** Where the FGpuMovement of each primitive is; zero when the GPU moves nothing */
+    VkDeviceAddress Movements = 0;
 };
 
 // What the depth pyramid shader gets
@@ -1063,7 +1151,7 @@ struct FCullCounts final
     /** The draws into shadow pages */
     uint32 ShadowDraws = 0;
 
-    /** The sections the first pass did not draw that the depth pyramid hides */
+    /** The sections the first pass did not draw that the depth pyramid hides, and all those of the groups that it hides */
     uint32 Occluded = 0;
 
     /** The clusters the camera draws, and those the levels of shadow pages draw */
@@ -1089,6 +1177,10 @@ struct FCullCounts final
 
     /** The tiles that casters were drawn into for them */
     uint32 ShadowTiles = 0;
+
+    /** The groups whose members were tested for the camera, and for the levels of shadow pages */
+    uint32 Groups = 0;
+    uint32 ShadowGroups = 0;
 };
 
 // What the tonemap shader gets
@@ -1109,7 +1201,7 @@ struct FTonemapConstants final
     float BloomIntensity = 0.0f;
 
     /** How the image is shown */
-    ETonemapMode ViewMode = ETonemapMode::Lit;
+    ETonemapMode Mode = ETonemapMode::Lit;
 };
 
 // What every post process reads first: the picture the passes before it made
@@ -1169,6 +1261,22 @@ struct FShapeConstants final
 };
 static_assert(sizeof(FShapeConstants) == 128, "The shapes shader reads 128 bytes of push constants");
 
+// The debug shapes that the shaders of a view add in a frame, as DebugDraw.slang and indirect drawing read them
+struct FShaderShapes final
+{
+    /** The draw of all of them: a quad for each. Shaders raise the count from 0 */
+    uint32 Corners = 6;
+    uint32 Count = 0;
+    uint32 FirstCorner = 0;
+    uint32 FirstShape = 0;
+
+    /** Where they are, as FDrawShape, and how many there is room for */
+    VkDeviceAddress Shapes = 0;
+    uint32 Most = 0;
+    uint32 Unused = 0;
+};
+static_assert(sizeof(FShaderShapes) == 32, "The shaders that add debug shapes read 32 bytes");
+
 // What the particles' shader gets
 struct FParticleConstants final
 {
@@ -1187,6 +1295,143 @@ struct FParticleConstants final
     uint32 Unused = 0;
 };
 static_assert(sizeof(FParticleConstants) == 80, "The particles' shader reads 80 bytes of push constants");
+
+// The light and the fog over one draw of a 2D scene
+struct FFlatShade final
+{
+    /** What Looks holds: the light at each place multiplies the color of the fog, and the light does not light what is drawn */
+    static constexpr uint32 Glows = 1;
+    static constexpr uint32 Unlit = 2;
+
+    /** The picture of the light, and of how thick the fog is at each height, among all textures; 0 for what shows as it is */
+    uint32 Light = 0;
+    uint32 Looks = 0;
+
+    /** The color of the fog, and how thick it is where it is thickest; 0 for none */
+    FVector FogColor;
+    float Fog = 0.0f;
+};
+
+// What the shader of 2D sprites gets
+struct FSpriteConstants final
+{
+    /** For corners in the pixels of a view that is Size large */
+    explicit FSpriteConstants(FVector2 Size)
+        : Scale(FVector2(2.0f / Size.X, 2.0f / Size.Y))
+    {
+    }
+
+    /** Multiplies a position */
+    FVector2 Scale;
+
+    /** Then is added */
+    FVector2 Offset = FVector2(-1.0f, -1.0f);
+
+    /** What FFlatShade says */
+    FVector FogColor;
+    float Fog = 0.0f;
+    uint32 Light = 0;
+    uint32 FogLooks = 0;
+};
+static_assert(sizeof(FSpriteConstants) == 40, "The shader of sprites reads 40 bytes of push constants");
+
+// What the shader of the water of 2D scenes gets
+struct FFlatWaterConstants final
+{
+    /** For corners in the pixels of a view that is Size large, of Water in the light and the fog that Shade says, over the texture InBehind */
+    FFlatWaterConstants(FVector2 Size, const FDrawWater& Water, const FFlatShade& Shade, uint32 InBehind)
+        : Scale(FVector2(2.0f / Size.X, 2.0f / Size.Y)),
+          FogColor(Shade.FogColor),
+          Fog(Shade.Fog),
+          Color(FVector(Water.Color.R, Water.Color.G, Water.Color.B)),
+          Clearness(LMathLibrary::Max(Water.Look.Clearness, 1.0f)),
+          WaveHeight(LMathLibrary::Max(Water.Look.WaveHeight, 0.0f)),
+          WaveLength(LMathLibrary::Max(Water.Look.WaveLength, 1.0f)),
+          Flow(Water.Look.Flow),
+          Foam(LMathLibrary::Max(Water.Look.Foam, 0.0f)),
+          Light(Shade.Light),
+          FogLooks(Shade.Looks),
+          Behind(InBehind),
+          Time(Water.Time),
+          bCut(Water.bCut ? 1u : 0u)
+    {
+    }
+
+    /** Multiplies a position, then is added */
+    FVector2 Scale;
+    FVector2 Offset = FVector2(-1.0f, -1.0f);
+
+    /** What FFlatShade says */
+    FVector FogColor;
+    float Fog = 0.0f;
+
+    /** What FDrawWater says */
+    FVector Color;
+    float Clearness = 1.0f;
+    float WaveHeight = 0.0f;
+    float WaveLength = 1.0f;
+    float Flow = 0.0f;
+    float Foam = 0.0f;
+
+    /** What FFlatShade says, and the picture of what is behind the water, as large as the target, among all textures */
+    uint32 Light = 0;
+    uint32 FogLooks = 0;
+    uint32 Behind = 0;
+    float Time = 0.0f;
+    uint32 bCut = 0;
+};
+static_assert(sizeof(FFlatWaterConstants) == 84, "The shader of 2D water reads 84 bytes of push constants");
+
+// What the shader of the lights of 2D scenes gets
+struct FFlatLightConstants final
+{
+    /** Where the lights of the view are, and for those with shadows how close what stops them is */
+    VkDeviceAddress Lights = 0;
+    VkDeviceAddress Closeness = 0;
+
+    /** How one centimeter to the right and one up on the plane move a point in clip space without depth */
+    FVector Right;
+
+    /** The picture of the bumps that the lights shade, among all textures; 0 for a view without any */
+    uint32 Bumps = 0;
+    FVector Up;
+    float Unused = 0.0f;
+};
+
+// What the shader of tiles gets
+struct FTileConstants final
+{
+    /** Where the chunks in view are, and the cells of all of them */
+    VkDeviceAddress Chunks = 0;
+    VkDeviceAddress Cells = 0;
+
+    /** The bottom left of the cell 0, 0 in clip space without depth, and how one cell to the right and one up move a point there */
+    FVector Origin;
+    uint32 Texture = 0;
+    FVector Right;
+    uint32 Light = 0;
+    FVector Up;
+    uint32 Tint = 0;
+
+    /** The size of a picture, the way from one to the next, where the first starts, and the size of a pixel, as shares of the texture */
+    FVector2 PictureSize;
+    FVector2 Step;
+    FVector2 First;
+    FVector2 Pixel;
+
+    /** How many pictures a row of the texture has, and how many there are */
+    uint32 Columns = 1;
+    uint32 Count = 0;
+
+    /** The texture that holds the bumps, among all textures; 0 for flat tiles */
+    uint32 NormalMap = 0;
+
+    /** What FFlatShade says */
+    uint32 FogLooks = 0;
+    FVector FogColor;
+    float Fog = 0.0f;
+};
+static_assert(sizeof(FTileConstants) == 128, "The shader of tiles reads 128 bytes of push constants");
 
 // What the outline's mask shader gets
 struct FOutlineMaskConstants final
@@ -1237,6 +1482,10 @@ struct FAntiAliasConstants final
     /** The picture that last frame left, and which of its pixels show something thin */
     uint32 History = 0;
     uint32 Thin = 0;
+
+    /** How bright each tile of the picture was drawn in this frame and the last, and how much that changed */
+    uint32 Tiles = 0;
+    uint32 LastTiles = 0;
 
     /** The share of this frame in the new picture */
     float Share = 1.0f;
@@ -1305,9 +1554,10 @@ struct FGridConstants final
 // What the shader that draws the wind over the ground gets
 struct FWindViewConstants final
 {
-    /** Where FWindConstants and FPostProcessScene are */
+    /** Where FWindConstants and FPostProcessScene are, and FShaderShapes for the arrows */
     VkDeviceAddress Wind = 0;
     VkDeviceAddress Scene = 0;
+    VkDeviceAddress Shapes = 0;
 
     /** The part of the target the scene covers, in pixels */
     FVector2 ViewportPosition;
@@ -1316,10 +1566,11 @@ struct FWindViewConstants final
     /** What to draw: 1 for the arrows, 2 for the speed of the air, and 4 for what is pushed aside, added up */
     uint32 Shown = 0;
 
-    /** The colors of the arrows, of those that a wind source moves, of what is pushed aside, and of the speeds */
+    /** The colors of the arrows, of those that a wind source moves, of what is pushed aside and its arrows, and of the speeds */
     FColor WindColor;
     FColor SourceColor;
     FColor PushColor;
+    FColor PushArrowColor;
     FColor SpeedColors[5];
 };
 
@@ -1610,9 +1861,18 @@ struct FGpuSwayForce final
     FVector Air;
     float Gust = 0.0f;
 
-    /** The most that something pushes it aside, from 0 to 1, and how far any part of it moves, in centimeters */
+    /** The most that something pushes it aside, from 0 to 1 */
     float Push = 0.0f;
+};
+
+// How the GPU moves a placed mesh in one frame, written by whatever moves it
+struct FGpuMovement final
+{
+    /** How far any part of it is from where it rests, at the most, in centimeters */
     float Reach = 0.0f;
+
+    /** How far any part of it went since the frame before, at the most, in centimeters */
+    float Moved = 0.0f;
 };
 
 // A way that the wind moves placed meshes: the most that each value of their parts is, for what stands and what hangs

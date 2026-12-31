@@ -1,0 +1,22 @@
+[Object]
+Id = "530488f5-8501-58bc-b83e-3cb619ae68b7"
+Name = "River Crate"
+Format = 1
+Folder = "Floating"
+
+[Components.Transform]
+Local.Location = [-400.0, 1050.0, 470.0]
+Local.Rotation = [0.1380, 0.2438, 0.8948, 0.3475]
+Local.Scale = [1, 1, 1]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100, 100, 100]
+
+[Components.Floating]
+UnderWater = 0.4

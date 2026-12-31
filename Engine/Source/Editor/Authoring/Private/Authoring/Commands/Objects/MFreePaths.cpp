@@ -1,14 +1,14 @@
 #include "Authoring/Commands/Objects/MFreePaths.h"
 
+#include "Assets/Libraries/LAssetFileLibrary.h"
 #include "Authoring/Commands/Types/FNumberedName.h"
-#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 
 FString MFreePaths::Take(FStringView Directory, FStringView Base, FStringView Extension)
 {
     const auto IsTaken = [this](const FString& Path)
     {
-        return Given.Contains(Path.ToLower()) || LFileSystemLibrary::Exists(Path);
+        return Given.Contains(Path.ToLower()) || LAssetFileLibrary::Exists(Path);
     };
     FString Path = LPathLibrary::Combine(Directory, FString::Format("{}{}", Base, Extension));
     if (IsTaken(Path))

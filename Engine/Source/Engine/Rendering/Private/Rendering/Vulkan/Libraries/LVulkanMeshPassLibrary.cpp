@@ -11,6 +11,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanNightLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanSceneGroupsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSkyLibrary.h"
@@ -42,8 +43,9 @@ void LVulkanMeshPassLibrary::WriteConstants(FVulkanScenePass& Pass, const FVulka
     Constants.NormalBias = LMathLibrary::Clamp(View.Shadows.NormalBias, 0.0f, MostNormalBias);
     Constants.Shadows = Shadows.Pages;
     Constants.Orthographic = View.IsPerspective() ? 0u : 1u;
-    Constants.ViewMode = static_cast<uint32>(View.ViewMode);
+    Constants.ViewColor = static_cast<uint32>(View.Look.Color);
     Constants.Wind = Pass.Wind;
+    Constants.Values = Pass.Values;
     Constants.Time = View.Time;
 
     // The ground sends back its albedo's share of the sun's and the sky's light
@@ -52,7 +54,7 @@ void LVulkanMeshPassLibrary::WriteConstants(FVulkanScenePass& Pass, const FVulka
     Constants.AmbientGround = View.GroundAlbedo * (View.SunLight * SunOnGround + View.SkyLight);
 
     // The places past the ramp's end hold zeros
-    const TArrayView<const FColor> Ramp = View.Ramp;
+    const TArrayView<const FColor> Ramp = View.Look.Ramp;
     for (int32 Index = 0; Index < 8; ++Index)
     {
         const FColor Color = Index < Ramp.Num() ? Ramp[Index] : FColor::Transparent();
@@ -65,6 +67,7 @@ void LVulkanMeshPassLibrary::WriteConstants(FVulkanScenePass& Pass, const FVulka
     LVulkanCloudsLibrary::WriteConstants(Pass, Constants.Clouds);
     LVulkanAntiAliasingLibrary::WriteConstants(Pass, Constants);
     LVulkanSeeThroughLibrary::WriteConstants(Pass, Constants);
+    LVulkanSceneGroupsLibrary::WriteConstants(Pass, Constants);
     FVulkanBuffer& Buffer = *Pass.GetSlot().Constants;
     std::memcpy(Buffer.Mapped, &Constants, sizeof(Constants));
     Pass.Device->FlushBuffer(Buffer);
@@ -84,40 +87,19 @@ void LVulkanMeshPassLibrary::Record(FVulkanScenePass& Pass, const FCullConstants
     RecordSky(Pass);
 }
 
-EScenePipeline LVulkanMeshPassLibrary::GetPipeline(ESceneViewMode Mode)
+EScenePipeline LVulkanMeshPassLibrary::GetPipeline(EViewSurfaces Surfaces)
 {
-    switch (Mode)
+    switch (Surfaces)
     {
-    case ESceneViewMode::Lit:
-    case ESceneViewMode::ExposureFalseColor:
-    case ESceneViewMode::History:
-    case ESceneViewMode::ThinPixels:
+    case EViewSurfaces::Lit:
         return EScenePipeline::Mesh;
-    case ESceneViewMode::Wireframe:
-        return EScenePipeline::MeshWire;
-    case ESceneViewMode::Complexity:
-        return EScenePipeline::MeshComplexity;
-    case ESceneViewMode::Unlit:
-    case ESceneViewMode::Lighting:
-    case ESceneViewMode::Draws:
-    case ESceneViewMode::Instances:
-    case ESceneViewMode::MipLevels:
-    case ESceneViewMode::ShadowLevels:
-    case ESceneViewMode::ShadowUpdates:
-    case ESceneViewMode::ShadowPages:
-    case ESceneViewMode::Moved:
-    case ESceneViewMode::ClusterLevels:
-    case ESceneViewMode::Uploaded:
-    case ESceneViewMode::Occlusion:
-    case ESceneViewMode::LightCells:
-    case ESceneViewMode::Clusters:
-    case ESceneViewMode::ClusterCull:
-    case ESceneViewMode::DetailError:
-    case ESceneViewMode::ClusterBlocks:
-    case ESceneViewMode::Velocity:
-    case ESceneViewMode::Triangles:
+    case EViewSurfaces::Colors:
         return EScenePipeline::MeshDebug;
-    case ESceneViewMode::Overdraw:
+    case EViewSurfaces::Edges:
+        return EScenePipeline::MeshWire;
+    case EViewSurfaces::Layers:
+        return EScenePipeline::MeshComplexity;
+    case EViewSurfaces::Overdraw:
         return EScenePipeline::MeshOverdraw;
     }
     return EScenePipeline::Mesh;
@@ -170,7 +152,7 @@ void LVulkanMeshPassLibrary::RecordPass(FVulkanScenePass& Pass, const FCullConst
     const bool bDraws = !Pass.Batches.IsEmpty();
     const bool bShown = LVulkanVisibilityLibrary::IsUsed(Pass);
     FVulkanImage& Target = bShown ? *Images.Shown : *Images.Light;
-    FGpuAccess Accesses[14] = {
+    FGpuAccess Accesses[15] = {
         FGpuAccess(Target, EGpuUse::ColorTarget),
         FGpuAccess(*Images.Depth, EGpuUse::DepthTarget),
         FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),
@@ -196,7 +178,7 @@ void LVulkanMeshPassLibrary::RecordPass(FVulkanScenePass& Pass, const FCullConst
         Constants.Pass = MeshPass == 0 ? Cull.Pass : 2u;
         Pass.Pipelines->PushConstants(Commands, Constants);
     }
-    EScenePipeline Pipeline = bShown ? EScenePipeline::Visible : GetPipeline(Pass.Scene->View.ViewMode);
+    EScenePipeline Pipeline = bShown ? EScenePipeline::Visible : GetPipeline(Pass.Scene->View.Look.Surfaces);
     if (bMoving && Pipeline == EScenePipeline::Mesh)
     {
         Pipeline = EScenePipeline::MovingMesh;

@@ -13,7 +13,7 @@ public: // Functions
 
 private:
     /** Draws the buttons over the preview */
-    static void DrawBar(FEffectEditorData& Data, IEditorContext& Editor);
+    static void DrawBar(FEffectEditorData& Data);
 
     /** Draws the bar of each emitter, and the button that adds one */
     static void DrawTimeline(FEffectEditorData& Data, IEditorContext& Editor, FVector2 Size);

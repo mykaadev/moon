@@ -10,6 +10,9 @@ class LMaterialsLibrary final
 public: // Functions
     LMaterialsLibrary() = delete;
 
+    /** What holds for all materials of Kind */
+    [[nodiscard]] static FMaterialKindRules GetRules(EMaterialKind Kind);
+
     /** The material Id with all values, base materials first; fails on a read error or a circle */
     [[nodiscard]] static TResult<FMaterial> Load(const class MAssetRegistry& Registry, FAssetId Id);
 

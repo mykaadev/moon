@@ -2,7 +2,7 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
-#include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Core/Toml/Types/FTomlNode.h"
 #include "Editor/Objects/MEditor.h"
@@ -10,7 +10,6 @@
 #include "GameUI/Libraries/LWidgetFileLibrary.h"
 #include "GameUI/Libraries/LWidgetPathsLibrary.h"
 #include "GameUI/Libraries/LWidgetTreesLibrary.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
 
 // The picture sizes to look at: what most people have, and the ones that break a screen
@@ -25,7 +24,6 @@ static constexpr FWidgetResolution Resolutions[] = {
 enum class EWidgetAction : int32
 {
     Add,
-    AddClass,
     Duplicate,
     Up,
     Down,
@@ -33,80 +31,56 @@ enum class EWidgetAction : int32
     Delete,
 };
 
-// The size of a new widget, in units of the screen; a text fits its words
-static constexpr FVector2 NewSize = FVector2(200.0f, 100.0f);
-static constexpr FVector2 NewBarSize = FVector2(200.0f, 20.0f);
+// How many items a list shows in the picture until a person picks another number
+static constexpr int32 PreviewItems = 3;
 
 TArrayView<const FWidgetResolution> LWidgetEditorLibrary::GetResolutions()
 {
     return Resolutions;
 }
 
-void LWidgetEditorLibrary::Read(FWidgetEditorData& Data, MEditor& Editor)
+TResult<void> LWidgetEditorLibrary::Load(FWidgetEditorData& Data, MEditor& Editor)
 {
     const FWidgetNode* const Chosen = FindSelected(Data);
     const FString Name = Chosen != nullptr ? Chosen->Name : FString();
-    Data.bChanged = false;
-    Data.Drag = EWidgetDrag::None;
-    Data.Selected = IndexNone;
     Data.SeenChanges = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangeCount();
     TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Editor.GetApplication(), Data.Asset);
-    Data.Problem = Loaded.IsOk() ? FString() : Loaded.GetError().Message;
-    Data.Screen = Loaded.IsOk() ? Loaded.StealValue() : TUniquePtr<MWidgetScreen>();
-    if (!Data.Screen.IsValid())
-    {
-        return;
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
+    Data.Screen = Loaded.StealValue();
     Data.Selected = Data.Screen->GetTree().Nodes.IndexOfByPredicate([&Name](const FWidgetNode& Node)
     {
         return Node.Name == Name;
     });
     FindNames(Data, Editor);
+    return {};
 }
 
-void LWidgetEditorLibrary::Refresh(FWidgetEditorData& Data, MEditor& Editor)
+bool LWidgetEditorLibrary::IsOutdated(FWidgetEditorData& Data, MEditor& Editor)
 {
     // A change that is being made comes first
     if (Data.bChanged || Data.Drag != EWidgetDrag::None)
     {
-        return;
+        return false;
     }
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const bool bStyles = Registry.GetChangedAssets(Data.SeenChanges).ContainsByPredicate([&Registry, &Data](FAssetId Id)
+    const TArray<FAssetId> Changed = Registry.GetChangedAssets(Data.SeenChanges);
+    Data.SeenChanges = Registry.GetChangeCount();
+    return Changed.ContainsByPredicate([&Registry, &Data](FAssetId Id)
     {
         const FAssetEntry* const Entry = Registry.FindAsset(Id);
         return Id == Data.Asset || (Entry != nullptr && (Entry->Type == FGameUIAssetTypes::Style || Entry->Type == FGameUIAssetTypes::Font));
     });
-    Data.SeenChanges = Registry.GetChangeCount();
-    if (bStyles)
-    {
-        Read(Data, Editor);
-    }
 }
 
-TResult<FString> LWidgetEditorLibrary::Save(FWidgetEditorData& Data, MEditor& Editor)
+FString LWidgetEditorLibrary::Write(FWidgetEditorData& Data, const FString& Before)
 {
-    if (!Data.Screen.IsValid())
-    {
-        return MakeError("The asset is gone.");
-    }
-
     // Two widgets never share a name, so a child always finds its parent
     if (FWidgetNode* const Chosen = FindSelected(Data))
     {
         const FStringView Typed = FStringView(Chosen->Name).TrimStartAndEnd();
         Chosen->Name = LWidgetTreesLibrary::MakeName(Data.Screen->GetTree(), Typed.IsEmpty() ? FStringView("Widget") : Typed, Data.Selected);
     }
-    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(
-        Editor.GetTransactions(), Registry, "", Data.Asset, FGameUIAssetTypes::Widget, [&Data](const FString& Before)
-    {
-        return LWidgetFileLibrary::WriteTree(Data.Screen->GetTree(), FTomlNode::ReadComment(Before));
-    });
-
-    // What the file says counts, also after a change that failed
-    Read(Data, Editor);
-    return Saved;
+    return LWidgetFileLibrary::WriteTree(Data.Screen->GetTree(), FTomlNode::ReadComment(Before));
 }
 
 void LWidgetEditorLibrary::MarkChanged(FWidgetEditorData& Data, MEditor& Editor)
@@ -158,46 +132,41 @@ void LWidgetEditorLibrary::AddPreview(FWidgetBindings& Preview, const FWidgetBin
             Preview.Flags.Add(Binding.Name, true);
         }
         break;
+    case EWidgetBinding::List:
+        // The items have no values of their own, so each shows those of the whole screen
+        if (!Preview.Lists.Contains(Binding.Name))
+        {
+            Preview.Lists.FindOrAdd(Binding.Name).SetNum(PreviewItems);
+        }
+        break;
     case EWidgetBinding::Color:
+    case EWidgetBinding::Image:
     case EWidgetBinding::Point:
-        // A color stays the style's until one is picked, and a point is the middle of the picture
+        // A color and a picture stay those of the file, and a point is the middle of the picture
         break;
     }
 }
 
-FUIIcon LWidgetEditorLibrary::GetIcon(EWidgetType Type)
+const FWidgetPlace* LWidgetEditorLibrary::FindSelectedPlace(const FWidgetEditorData& Data)
 {
-    switch (Type)
-    {
-    case EWidgetType::Panel:  return EUIIcon::Square;
-    case EWidgetType::Text:   return EUIIcon::Type;
-    case EWidgetType::Bar:    return EUIIcon::LayoutPanelTop;
-    case EWidgetType::Image:  return EUIIcon::Image;
-    case EWidgetType::Button: return EUIIcon::MousePointer;
-    case EWidgetType::Custom: return EUIIcon::Code;
-    }
-    return EUIIcon::Square;
+    const MWidgetLayout& Layout = Data.Screen->GetLayout();
+    const int32 Place = Layout.FindPlace(Data.Selected);
+    return Place != IndexNone ? &Layout.GetPlaces()[Place] : nullptr;
 }
 
-TArray<FMenuItem> LWidgetEditorLibrary::BuildAddMenu(MEditor& Editor)
+TArray<FMenuItem> LWidgetEditorLibrary::BuildAddMenu()
 {
     TArray<FMenuItem> Items;
-    const FEnumInfo& Types = LReflectionLibrary::GetEnum<EWidgetType>();
-    for (int32 Index = 0; Index < Types.Names.Num(); ++Index)
+    FString Category;
+    for (const FKindChoice& Type : LKindChoicesLibrary::Gather(LReflectionLibrary::GetKind<FWidgetContent>()))
     {
-        if (static_cast<EWidgetType>(Types.Values[Index]) != EWidgetType::Custom)
+        const FStructInfo& Struct = Type.GetStruct();
+        if (Struct.Category != Category)
         {
-            Items.Add(LMenusLibrary::Action(Types.DisplayNames[Index], EWidgetAction::Add, false, true, Types.Names[Index]));
+            Category = Struct.Category;
+            Items.Add(LMenusLibrary::Section(Category));
         }
-    }
-    const TArray<FString> Classes = Editor.GetApplication().GetRegistries().GetRegistry<MWidgetTypeRegistry>().GetNames();
-    if (!Classes.IsEmpty())
-    {
-        Items.Add(LMenusLibrary::Section("From the game"));
-    }
-    for (const FString& Class : Classes)
-    {
-        Items.Add(LMenusLibrary::Action(Class, EWidgetAction::AddClass, false, true, Class, "A widget that a class of the game draws"));
+        Items.Add(LMenusLibrary::Action(Struct.DisplayName, EWidgetAction::Add, false, true, Type.GetName(), Struct.Tooltip));
     }
     return Items;
 }
@@ -233,12 +202,12 @@ TResult<FString> LWidgetEditorLibrary::RunMenuItem(FWidgetEditorData& Data, MEdi
         return FString();
     }
     const EWidgetAction Action = static_cast<EWidgetAction>(Item.Action);
-    if (Action == EWidgetAction::Add || Action == EWidgetAction::AddClass)
+    if (Action == EWidgetAction::Add)
     {
-        const FEnumInfo& Types = LReflectionLibrary::GetEnum<EWidgetType>();
-        const bool bClass = Action == EWidgetAction::AddClass;
-        Add(Data, Editor, bClass ? EWidgetType::Custom : static_cast<EWidgetType>(Types.Values[Types.FindName(Item.Value)]),
-            bClass ? FStringView(Item.Value) : FStringView());
+        if (const TOptional<FKindChoice> Type = LKindChoicesLibrary::Find(LReflectionLibrary::GetKind<FWidgetContent>(), Item.Value))
+        {
+            Add(Data, Editor, *Type);
+        }
         return FString();
     }
     const FWidgetNode* const Chosen = FindSelected(Data);
@@ -249,7 +218,6 @@ TResult<FString> LWidgetEditorLibrary::RunMenuItem(FWidgetEditorData& Data, MEdi
     switch (Action)
     {
     case EWidgetAction::Add:
-    case EWidgetAction::AddClass:
         break;
     case EWidgetAction::Duplicate:
         Duplicate(Data, Editor);
@@ -269,22 +237,18 @@ TResult<FString> LWidgetEditorLibrary::RunMenuItem(FWidgetEditorData& Data, MEdi
     return FString();
 }
 
-void LWidgetEditorLibrary::Add(FWidgetEditorData& Data, MEditor& Editor, EWidgetType Type, FStringView Class)
+void LWidgetEditorLibrary::Add(FWidgetEditorData& Data, MEditor& Editor, const FKindChoice& Type)
 {
     FWidgetTree& Tree = Data.Screen->EditTree();
     const FWidgetNode* const Chosen = FindSelected(Data);
-    const bool bInside = Chosen != nullptr && Chosen->Type == EWidgetType::Panel;
+    const bool bInside = Chosen != nullptr && Chosen->What.IsSet() && Chosen->What.Get()->HoldsWidgets();
     const int32 Parent = Chosen == nullptr ? -1 : (bInside ? Data.Selected : Chosen->ParentIndex);
     FWidgetNode Node;
-    Node.Type = Type;
-    Node.Class = FString(Class);
+    Node.Name = Type.GetStruct().DisplayName.Replace(" ", "");
+    Type.PutIn(Node.What);
+    Node.What.Get()->StartNew(Node.Name);
+    Node.Size = Node.What.Get()->GetNewSize();
     Node.Anchor = EWidgetAnchor::Center;
-    Node.Name = Class.IsEmpty() ? FString(LReflectionLibrary::GetEnum<EWidgetType>().Names[static_cast<int32>(Type)]) : FString(Class);
-    Node.Text = Type == EWidgetType::Text || Type == EWidgetType::Button ? Node.Name : FString();
-    Node.Size = Type == EWidgetType::Text ? FVector2() : (Type == EWidgetType::Bar || Type == EWidgetType::Button ? NewBarSize : NewSize);
-    Node.Align = Type == EWidgetType::Button ? EWidgetAlign::Center : EWidgetAlign::Left;
-    Node.Value = Type == EWidgetType::Bar ? FString("Value") : FString();
-    Node.Object = Class.IsEmpty() ? FWidgetObject() : Editor.GetApplication().GetRegistries().GetRegistry<MWidgetTypeRegistry>().Make(Class);
 
     // The first style is a better start than none
     Node.Style = Data.Screen->GetStyles().Styles.IsEmpty() ? FString() : Data.Screen->GetStyles().Styles[0].Name;
@@ -323,20 +287,16 @@ void LWidgetEditorLibrary::PutIn(FWidgetEditorData& Data, MEditor& Editor, int32
 
 void LWidgetEditorLibrary::SelectAt(FWidgetEditorData& Data, FVector2 Point)
 {
-    // The widget drawn last is in front
-    Data.Selected = IndexNone;
-    const TArray<FWidgetRect>& Rects = Data.Screen->GetRects();
-    for (int32 Index = 0; Index < Rects.Num(); ++Index)
-    {
-        Data.Selected = Rects[Index].bShown && Rects[Index].Contains(Point) ? Index : Data.Selected;
-    }
+    const MWidgetLayout& Layout = Data.Screen->GetLayout();
+    const int32 Place = Layout.FindAt(Point, [](const FWidgetPlace&) { return true; });
+    Data.Selected = Place != IndexNone ? Layout.GetPlaces()[Place].Node : IndexNone;
 }
 
 void LWidgetEditorLibrary::StartDrag(FWidgetEditorData& Data, EWidgetDrag Drag)
 {
     const FWidgetNode* const Chosen = FindSelected(Data);
-    const TArray<FWidgetRect>& Rects = Data.Screen->GetRects();
-    if (Chosen == nullptr || !Rects.IsValidIndex(Data.Selected))
+    const FWidgetPlace* const Place = FindSelectedPlace(Data);
+    if (Chosen == nullptr || Place == nullptr)
     {
         return;
     }
@@ -344,7 +304,7 @@ void LWidgetEditorLibrary::StartDrag(FWidgetEditorData& Data, EWidgetDrag Drag)
     Data.Dragged = FVector2::Zero();
     Data.OffsetBefore = Chosen->Offset;
     Data.SizeBefore = Chosen->Size;
-    Data.ShownBefore = Rects[Data.Selected].Size * (1.0f / Data.PictureScale);
+    Data.ShownBefore = Place->Rect.Size * (1.0f / Data.PictureScale);
 }
 
 int32 LWidgetEditorLibrary::GetSide(EWidgetAnchor Anchor, int32 Axis)

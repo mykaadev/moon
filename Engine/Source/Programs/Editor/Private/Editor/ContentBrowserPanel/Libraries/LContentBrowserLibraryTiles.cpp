@@ -1,7 +1,9 @@
 #include "Editor/ContentBrowserPanel/Libraries/LContentBrowserStepsLibrary.h"
 
 #include "Application/Objects/MApplication.h"
+#include "Assets/Libraries/LAssetTablesLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"
@@ -79,6 +81,11 @@ TArray<FContentFolderView> LContentBrowserStepsLibrary::GatherFolders(MEditor& E
     }
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
+        // A row is in its table, which is no folder here
+        if (LAssetTablesLibrary::IsRow(Entry.File))
+        {
+            continue;
+        }
         for (FString Path = GetFolderOf(Editor, Entry); !Path.IsEmpty(); Path = LPathLibrary::GetDirectory(Path))
         {
             if (const int32* const Index = Places.Find(Path))
@@ -169,7 +176,8 @@ TArray<FContentTileView> LContentBrowserStepsLibrary::GatherTiles(const FContent
             FContentTileView Tile;
             Tile.Id = Entry.Id;
             Tile.Name = MAssetRegistry::GetDisplayName(Entry);
-            Tile.Detail = bSearching ? Folder : Registry.GetLabel(Entry.Type);
+            Tile.Detail = bSearching ? LAssetTablesLibrary::GetShownPath(FString::Format("{}/", Folder)) : Registry.GetLabel(Entry.Type);
+            Tile.Table = Entry.Type == FAssetsAssetTypes::DataTable ? Registry.GetDisplayPath(Entry) : FString();
             Tile.bShowsPlace = bSearching;
             Tiles.Add(MoveTemp(Tile));
         }

@@ -1,0 +1,18 @@
+[Object]
+Id = "000f79ab-268c-5ebb-ab3f-7947969ef11c"
+Name = "Pillar 2"
+Format = 1
+Folder = "Walls"
+
+[Components.Transform]
+Local.Location = [380.0, 560.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [110.0, 110.0]
+DrawOrder = 1
+Tint = "#E0B090FF"
+
+[Components.Collider2D]
+Radius = 62.0

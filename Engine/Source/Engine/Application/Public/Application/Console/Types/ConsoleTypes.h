@@ -33,22 +33,3 @@ struct FConsoleLine final
     /** How it looks */
     EConsoleTone Tone = EConsoleTone::Normal;
 };
-
-// A command that the console runs, such as "stat fps" or "give ore 5"
-struct FConsoleCommandDesc final
-{
-    /** One or more words, such as "stat fps" */
-    FString Name;
-
-    /** What follows the name, for help, such as "<count>". Empty when the command takes nothing */
-    FString Arguments;
-
-    /** One line about what it does */
-    FString Description;
-
-    /** True for a cheat. Shipping builds refuse it */
-    bool bCheat = false;
-
-    /** Runs the command with the words after its name. Prints its result with Console.Print */
-    TFunction<void(class MConsole& Console, TArrayView<const FString> Arguments)> Run{};
-};

@@ -10,14 +10,11 @@ class LInputEditorLibrary final
 public: // Functions
     LInputEditorLibrary() = delete;
 
-    /** Opens the .input asset Asset and chooses its first action */
-    static void Open(FInputEditorData& Data, class MEditor& Editor, FAssetId Asset);
+    /** Takes in Text of an .input file, and keeps what is chosen while it is still there */
+    [[nodiscard]] static TResult<void> Read(FInputEditorData& Data, const FString& Text);
 
-    /** Reads the file again, and keeps what is chosen while it is still there */
-    static void Read(FInputEditorData& Data, class MEditor& Editor);
-
-    /** Writes the change Title, which may be empty, into the file for undo; the text to show, or why it was dropped */
-    [[nodiscard]] static TResult<FString> Save(FInputEditorData& Data, class MEditor& Editor, FStringView Title);
+    /** The text of the actions, or why a file cannot say them; Before is what the file says now, whose comment stays */
+    [[nodiscard]] static TResult<FString> Write(FInputEditorData& Data, const FString& Before);
 
     /** Reads the devices for a frame, and gives the waiting key the pressed input */
     [[nodiscard]] static TResult<FString> BeginFrame(FInputEditorData& Data, class MEditor& Editor);
@@ -65,16 +62,19 @@ public: // Functions
     [[nodiscard]] static TResult<void> CheckName(const FInputEditorData& Data, FStringView Text);
 
     /** Ends the naming; another name than it has renames the row, or makes it. The text to show */
-    [[nodiscard]] static TResult<FString> EndNaming(FInputEditorData& Data, class MEditor& Editor, FStringView Typed);
+    [[nodiscard]] static TResult<FString> EndNaming(FInputEditorData& Data, FStringView Typed);
 
     /** Has the key Index of the chosen action take the input pressed next */
     static void StartWaiting(FInputEditorData& Data, int32 Index);
 
     /** Gives the key Index of the chosen action the input Source */
-    [[nodiscard]] static TResult<FString> Bind(FInputEditorData& Data, class MEditor& Editor, int32 Index, FInputSource Source);
+    [[nodiscard]] static TResult<FString> Bind(FInputEditorData& Data, int32 Index, FInputSource Source);
 
     /** Deletes the chosen row of List; the text to show */
-    [[nodiscard]] static TResult<FString> Delete(FInputEditorData& Data, class MEditor& Editor, EInputList List);
+    static void Delete(FInputEditorData& Data, EInputList List);
+
+    /** Tells the window to save, as the change Title of the history */
+    static void MarkChanged(FInputEditorData& Data, FStringView Title);
 
     /** What the keys of an action of Type can drive, such as Right, Left, Up and Down */
     [[nodiscard]] static TArrayView<const FStringView> GetDirections(EInputValueType Type);
@@ -90,7 +90,7 @@ public: // Functions
 
     /** Runs Item, an item of one of the menus, on the chosen row of List; the text to show */
     [[nodiscard]] static TResult<FString> RunMenuItem(
-        FInputEditorData& Data, class MEditor& Editor, EInputList List, const FMenuItem& Item);
+        FInputEditorData& Data, EInputList List, const FMenuItem& Item);
 
 private:
     /** Gives every context's action of the chosen one's name its type */

@@ -22,6 +22,9 @@ public: // Functions
     /** Goes on until a step needs a player, or cannot be skipped for another reason. Comes to each node once */
     static void Skip(MFlowRun& Run, const FListener& Listener);
 
+    /** Goes to the node Id as if Run had come there by the shortest way. False when no way leads there */
+    static bool Jump(MFlowRun& Run, FStringView Id, const FListener& Listener);
+
     /** Ends each step that Run is at, once it is over */
     static void EndSteps(MFlowRun& Run);
 
@@ -58,6 +61,10 @@ private: // Types
     };
 
 private: // Functions
+    /** The links of the shortest way from the start to the node Id, and before a Wait for All also those of its other lines.
+     * In the order in which the flow comes to them; empty when no way leads there */
+    [[nodiscard]] static TArray<const FGraphLink*> FindWay(const MFlowRun& Run, FStringView Id);
+
     /** Goes each of Ways, and on from there while steps take no time */
     static void Go(MFlowRun& Run, TArray<FWay> Ways, const FListener& Listener);
 

@@ -13,7 +13,6 @@
 #include "Atmosphere/Types/FPlantSettings.h"
 #include "Atmosphere/Types/FWindSettings.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
-#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Components/CDirectionalLightComponent.h"
 #include "World/Components/CSkyLightComponent.h"
@@ -23,6 +22,7 @@
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
+#include "World/Types/FScenePlane.h"
 
 static constexpr FLogCategory LogAtmosphere = FLogCategory("Atmosphere");
 
@@ -56,7 +56,7 @@ void SAtmosphereSubsystem::RegisterSubsystem(MComponentRegistry& Types)
     Types.RegisterSubsystem<SAtmosphereSubsystem>(MoveTemp(Type));
 }
 
-void SAtmosphereSubsystem::AddToView(MWorld& World, FSceneView& View)
+void SAtmosphereSubsystem::AddToView(MWorld& World, FSceneView& View) const
 {
     AddSky(World, View);
     AddNight(World, View);
@@ -91,14 +91,13 @@ void SAtmosphereSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     {
         Air.Reset();
     }
-    bNewAirEye = true;
 }
 
 void SAtmosphereSubsystem::MoveAir(MWorld& World, const FRenderWind& Wind, float DeltaTime)
 {
-    const SPhysics3DSubsystem* const Physics = World.FindSubsystem<SPhysics3DSubsystem>();
+    const TArrayView<const FWorldView> Views = World.GetViews().GetAll();
     const bool bBlows = Wind.Speed > 0.0f || !Wind.Sources.IsEmpty();
-    if (Physics == nullptr || !bBlows || !AirEye.IsSet() || !LSceneLibrary::GetSettings<FWindSettings>(World).bFlowsAroundObstacles)
+    if (World.GetSolids().IsEmpty() || !bBlows || Views.IsEmpty() || !LSceneLibrary::GetSettings<FWindSettings>(World).bFlowsAroundObstacles)
     {
         Air.Reset();
         return;
@@ -107,7 +106,11 @@ void SAtmosphereSubsystem::MoveAir(MWorld& World, const FRenderWind& Wind, float
     {
         Air = MakeUnique<MAirFlow>(Jobs);
     }
-    Air->Update(*Physics, Wind, AirEye.GetValue(), DeltaTime);
+
+    // The camera of a 2D scene may be anywhere before it, and what the wind blows at is on the plane
+    const FScenePlane Plane = FScenePlane::Of(World);
+    const FVector& Eye = Views[0].Eye;
+    Air->Update(World.GetSolids(), Wind, Plane.bFlat ? Plane.FromPlane(Plane.ToPlane(Eye)) : Eye, DeltaTime);
 }
 
 void SAtmosphereSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
@@ -115,13 +118,9 @@ void SAtmosphereSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
     CloudDrift = CloudDrift - FVector2(Offset.X, Offset.Y);
     WindDrift = WindDrift - FVector2(Offset.X, Offset.Y);
     WindOrigin = WindOrigin - Offset;
-    if (AirEye.IsSet())
-    {
-        AirEye = AirEye.GetValue() - Offset;
-    }
 }
 
-void SAtmosphereSubsystem::AddSky(MWorld& World, FSceneView& View)
+void SAtmosphereSubsystem::AddSky(MWorld& World, FSceneView& View) const
 {
     const FFoundSky Found = FindSky(World);
     LogProblem(GetProblem(World, Found), SkyProblem);
@@ -151,7 +150,7 @@ void SAtmosphereSubsystem::AddSky(MWorld& World, FSceneView& View)
     View.bSunShadows = Sun.bCastShadows && Sun.Illuminance > 0.0f;
 }
 
-void SAtmosphereSubsystem::AddNight(MWorld& World, FSceneView& View)
+void SAtmosphereSubsystem::AddNight(MWorld& World, FSceneView& View) const
 {
     FRenderSky* const Sky = View.Sky.IsSet() ? &View.Sky.GetValue() : nullptr;
     int32 Stars = 0;
@@ -209,7 +208,7 @@ void SAtmosphereSubsystem::UseMoonlight(FSceneView& View, FRenderSky& Sky)
     View.bSunShadows = bShadows && Share > LeastShadowShare;
 }
 
-void SAtmosphereSubsystem::AddClouds(MWorld& World, FSceneView& View)
+void SAtmosphereSubsystem::AddClouds(MWorld& World, FSceneView& View) const
 {
     FRenderSky* const Sky = View.Sky.IsSet() ? &View.Sky.GetValue() : nullptr;
     int32 Count = 0;
@@ -241,7 +240,7 @@ void SAtmosphereSubsystem::AddClouds(MWorld& World, FSceneView& View)
     LogProblem(Problem, CloudProblem);
 }
 
-void SAtmosphereSubsystem::AddFog(MWorld& World, FSceneView& View)
+void SAtmosphereSubsystem::AddFog(MWorld& World, FSceneView& View) const
 {
     int32 Count = 0;
     World.Each<CFogComponent, CTransformComponent>([&Count, &View](FEntity Entity, const CFogComponent& Fog, const CTransformComponent& Place)
@@ -267,13 +266,8 @@ void SAtmosphereSubsystem::AddFog(MWorld& World, FSceneView& View)
         FogProblem);
 }
 
-void SAtmosphereSubsystem::AddWind(MWorld& World, FSceneView& View)
+void SAtmosphereSubsystem::AddWind(MWorld& World, FSceneView& View) const
 {
-    if (bNewAirEye)
-    {
-        AirEye = View.Eye;
-        bNewAirEye = false;
-    }
     View.Wind = FindWind(World);
     if (View.Wind.IsSet())
     {

@@ -2,6 +2,7 @@
 module Culling;
 
 import Common;
+import DetailRules;
 import Instance;
 import ShadowPages;
 
@@ -33,12 +34,12 @@ public struct FCullView
     // Only primitives whose flags, masked by FlagMask, equal FlagMatch count
     public uint FlagMask;
 
-    // Casters with a smaller bounding radius cover less than a texel and are skipped
-    public float MinRadius;
+    // The least size of what it shows, among all kinds, in pixels
+    public float LeastSize;
 
-    // How far a simpler cluster may stray, in centimeters
-    public float DetailBase;
-    public float DetailPerDistance;
+    // How many centimeters a pixel covers: at any distance, and on top for each centimeter from the eye
+    public float PixelBase;
+    public float PixelPerDistance;
 
     // How many of Planes it tests
     public uint PlaneCount;
@@ -49,11 +50,13 @@ public struct FCullView
     // 1 plus the level of shadow pages it draws; 0 for the camera
     public uint ShadowLevel;
 
-    // How many times farther a cluster may stray when the wind moves it
-    public float SwayDetail;
+    uint Unused;
 
     // With w 1 where it looks from, relative to the eye; with w 0 the direction it looks along
     public float4 Viewer;
+
+    // What each kind gets in it
+    public FDetailRule* Rules;
 };
 
 // What culling counts
@@ -69,7 +72,7 @@ public struct FCullCounts
     // The draws into shadow pages
     public uint ShadowDraws;
 
-    // The sections the first pass did not draw that the depth pyramid hides
+    // The sections the first pass did not draw that the depth pyramid hides, and all those of the groups that it hides
     public uint Occluded;
 
     // The clusters the camera draws, and those the levels of shadow pages draw
@@ -95,6 +98,10 @@ public struct FCullCounts
 
     // The tiles that casters were drawn into for them
     public uint ShadowTiles;
+
+    // The groups whose members were tested for the camera, and for the levels of shadow pages
+    public uint Groups;
+    public uint ShadowGroups;
 };
 
 // What the second pass of occlusion culling tests against
@@ -155,13 +162,14 @@ public struct FSingleCluster
 // The clusters that one run of draws of one view shows
 public struct FClusterBin
 {
-    // Its first draw, and how many it has room for
+    // Its first draw, which is its first place too, and for how many of each it has room
     public uint First;
     public uint Capacity;
 
-    // How many places its meshes asked for, and how many draws show its clusters
+    // How many places its meshes asked for, how many draws show its clusters, and how many places those draws use
     public uint Reserved;
     public uint Count;
+    public uint Placed;
 };
 
 // The most groups that one side of a compute dispatch can have on every GPU; more go into the next row
@@ -188,8 +196,15 @@ public struct FClusterDraw
     public uint FirstIndex;
     public int VertexOffset;
     public uint FirstInstance;
+};
 
-    // How far what it draws may lie from the full mesh, in centimeters of the world
+// What one copy of a cluster draw of the camera shows. A pixel knows its copy, but not its draw
+public struct FClusterPlace
+{
+    // Where its triangles start among the indices
+    public uint FirstIndex;
+
+    // How far they may lie from the full mesh, in centimeters of the world
     public float Stray;
 };
 
@@ -208,8 +223,9 @@ public struct FClusterWork
     public FClusterDispatch* SingleDispatch;
     public FClusterBin* Bins;
     public FClusterDraw* Draws;
+    public FClusterPlace* Places;
 
-    // By draw: which cluster it shows and why it was culled; null unless a debug view asks
+    // By place: which cluster it shows and why it was culled; null unless a debug view asks
     public uint* Shown;
 
     // By placed mesh a run of bits, one per cluster: those the camera saw last frame, and this frame
@@ -239,6 +255,10 @@ public struct FClusterWork
 
     // How many of the tasks shadows may take. The others are the camera's, so shadows never hide a mesh
     public uint ShadowTaskCapacity;
+
+    // The bin after those of the runs, which holds how many tasks were asked for when they did not fit: Reserved for the
+    // camera's and Count for those of shadows. The next frames make room for them
+    public uint LackBin;
 };
 
 // What the shaders that cull clusters and blocks of clusters get
@@ -274,8 +294,8 @@ public struct FClusterCullConstants
     // The pages of the sun's shadow map; null without shadows
     public FShadowPages* Shadows;
 
-    // By primitive: what the wind does to it; null when nothing sways
-    public FSwayForce* Forces;
+    // By primitive: how the GPU moves it; null when nothing does
+    public FMovement* Movements;
 };
 
 // Takes Count places in the list that Dispatch starts groups for, each of GroupSize places, and gives the first
@@ -289,6 +309,98 @@ public uint TakePlaces(FClusterDispatch* Dispatch, uint Count, uint GroupSize)
     return First;
 }
 
+// Writes the draw at Draw, whose copies take the places from Place on
+void WriteCameraDraw(FClusterWork* Work, uint Draw, uint Place, uint Copies, uint IndexCount, uint FirstIndex, int VertexOffset)
+{
+    FClusterDraw Command;
+    Command.IndexCount = IndexCount;
+    Command.InstanceCount = Copies;
+    Command.FirstIndex = FirstIndex;
+    Command.VertexOffset = VertexOffset;
+    Command.FirstInstance = Work.FirstVisible + Place;
+    Work.Draws[Draw] = Command;
+}
+
+// Writes that Place shows the triangles from FirstIndex on of section Section, which lie at most Stray from the full mesh
+void WritePlace(FClusterWork* Work, uint* Visible, uint Place, uint Section, uint FirstIndex, float Stray)
+{
+    FClusterPlace Shows;
+    Shows.FirstIndex = FirstIndex;
+    Shows.Stray = Stray;
+    Work.Places[Place] = Shows;
+    Visible[Work.FirstVisible + Place] = Section;
+}
+
+// Adds a draw of triangles of section Section, which lie at most Stray from the full mesh, to Bin; gives its place
+public uint AddCameraDraw(FClusterWork* Work, uint* Visible, uint Section, uint Bin, uint IndexCount, uint FirstIndex,
+                          int VertexOffset, float Stray)
+{
+    // One add for all threads of the wave when their draws go into the same bin, as they mostly do
+    uint Draw = 0;
+    uint Place = 0;
+    if (WaveActiveAllEqual(Bin))
+    {
+        const uint Starts = WaveActiveCountBits(true);
+        const uint Before = WavePrefixCountBits(true);
+        if (WaveIsFirstLane())
+        {
+            InterlockedAdd(Work.Bins[Bin].Count, Starts, Draw);
+            InterlockedAdd(Work.Bins[Bin].Placed, Starts, Place);
+        }
+        Draw = WaveReadLaneFirst(Draw) + Before;
+        Place = WaveReadLaneFirst(Place) + Before;
+    }
+    else
+    {
+        InterlockedAdd(Work.Bins[Bin].Count, 1u, Draw);
+        InterlockedAdd(Work.Bins[Bin].Placed, 1u, Place);
+    }
+    Draw += Work.Bins[Bin].First;
+    Place += Work.Bins[Bin].First;
+    WriteCameraDraw(Work, Draw, Place, 1, IndexCount, FirstIndex, VertexOffset);
+    WritePlace(Work, Visible, Place, Section, FirstIndex, Stray);
+    return Place;
+}
+
+// Like AddCameraDraw, with one draw for all threads of the wave that show the same triangles of the same vertices. Many far copies of
+// a mesh do, and one draw with many copies costs the GPU less than a draw for each. A mesh that bends has vertices of its own
+public void AddSharedDraw(FClusterWork* Work, uint* Visible, uint Section, uint Bin, uint IndexCount, uint FirstIndex,
+                          int VertexOffset, float Stray)
+{
+    const uint3 Shown = uint3(Bin, FirstIndex, uint(VertexOffset));
+    bool bAdded = false;
+    while (!bAdded)
+    {
+        // Each turn adds the draw of the first thread that is left, with all that show the same
+        if (all(WaveReadLaneFirst(Shown) == Shown))
+        {
+            const uint Copies = WaveActiveCountBits(true);
+            uint First = 0;
+            if (WaveIsFirstLane())
+            {
+                uint Draw;
+                InterlockedAdd(Work.Bins[Bin].Count, 1u, Draw);
+                InterlockedAdd(Work.Bins[Bin].Placed, Copies, First);
+                First += Work.Bins[Bin].First;
+                WriteCameraDraw(Work, Work.Bins[Bin].First + Draw, First, Copies, IndexCount, FirstIndex, VertexOffset);
+            }
+            WritePlace(Work, Visible, WaveReadLaneFirst(First) + WavePrefixCountBits(true), Section, FirstIndex, Stray);
+            bAdded = true;
+        }
+    }
+}
+
+// How far Cluster of Primitive, drawn by Batch, lies from the full mesh at most, in centimeters of the world
+public float GetStray(FPrimitive Primitive, FBatchDraw Batch, FCluster Cluster)
+{
+    if (Cluster.Group == NoGroup)
+    {
+        return 0.0;
+    }
+    const float3 Axes = AxisLengths(Primitive);
+    return Batch.Groups[Cluster.Group].Error * sqrt(max(Axes.x, max(Axes.y, Axes.z)));
+}
+
 // Why the camera does not draw a cluster, in the high bits of FClusterWork's Shown
 public static const uint ClusterDrawn = 0;
 public static const uint ClusterOutside = 1;
@@ -296,11 +408,23 @@ public static const uint ClusterFacingAway = 2;
 public static const uint ClusterHidden = 3;
 public static const uint ClusterReasonShift = 30;
 
+// How many centimeters a pixel of View covers Distance from the eye
+public float GetPixelSize(FCullView View, float Distance)
+{
+    precise const float Size = View.PixelBase + View.PixelPerDistance * Distance;
+    return Size;
+}
+
+// True when View draws Primitive, whose middle is at Center from the eye: it is not smaller than its kind may be
+public bool IsLargeEnough(FCullView View, FPrimitive Primitive, float3 Center)
+{
+    return Primitive.Sphere.w >= GetDetailRule(View.Rules, Primitive).LeastSize * GetPixelSize(View, length(Center));
+}
+
 // How far a surface of Primitive that is Distance from the eye may stray for View, in centimeters of the world
 float GetStrayAllowed(FCullView View, FPrimitive Primitive, float Distance)
 {
-    precise const float Allowed =
-        (View.DetailBase + View.DetailPerDistance * Distance) * (MaySway(Primitive) ? View.SwayDetail : 1.0);
+    precise const float Allowed = GetPixelSize(View, Distance) * GetDetailRule(View.Rules, Primitive).Error;
     return Allowed;
 }
 
@@ -448,7 +572,8 @@ public FShadowBlockRect GetBlockRect(FShadowPages* Shadows, FShadowRect Rect)
     return Blocks;
 }
 
-// Adds the draw of triangles of section Section into every one of Blocks of level Level that draws a page this frame
+// Adds the draw of triangles of section Section into every one of Blocks of level Level that draws a page this frame, with one draw for
+// all threads of the wave that show the same triangles of the same vertices
 public void AddShadowDraw(FClusterWork* Work, FShadowPages* Shadows, FCullCounts* Counts, uint Level,
                           FShadowBlockRect Blocks, uint Section, uint Bin, uint IndexCount, uint FirstIndex,
                           int VertexOffset)
@@ -467,39 +592,52 @@ public void AddShadowDraw(FClusterWork* Work, FShadowPages* Shadows, FCullCounts
         return;
     }
 
-    // One add for all threads of the wave
-    const uint Before = WavePrefixSum(Count);
-    const uint All = WaveActiveSum(Count);
+    const uint4 Shown = uint4(Bin, FirstIndex, IndexCount, uint(VertexOffset));
     uint First = 0;
-    if (WaveIsFirstLane())
+    bool bFits = false;
+    bool bStarts = false;
+    bool bAdded = false;
+    while (!bAdded)
     {
-        InterlockedAdd(Work.ShadowInstanceCount->Used, All, First);
-    }
-    First = WaveReadLaneFirst(First) + Before;
-    uint Place;
-    InterlockedAdd(Work.Bins[Bin].Count, 1u, Place);
+        // Each turn adds the draw of the first thread that is left, with all that show the same
+        if (all(WaveReadLaneFirst(Shown) == Shown))
+        {
+            const uint Copies = WaveActiveSum(Count);
+            uint Place = 0;
+            bStarts = WaveIsFirstLane();
+            if (bStarts)
+            {
+                InterlockedAdd(Work.ShadowInstanceCount->Used, Copies, First);
+                InterlockedAdd(Work.Bins[Bin].Count, 1u, Place);
+            }
+            First = WaveReadLaneFirst(First);
+            Place = WaveReadLaneFirst(Place);
 
-    // What does not fit is drawn next frame, with fewer pages at once
-    const bool bPlaced = Place < Work.Bins[Bin].Capacity;
-    const bool bFits = bPlaced && First + Count <= Work.ShadowCapacity;
+            // What does not fit is drawn next frame, with fewer pages at once
+            const bool bPlaced = Place < Work.Bins[Bin].Capacity;
+            bFits = bPlaced && First + Copies <= Work.ShadowCapacity;
+            if (bStarts && bPlaced)
+            {
+                FClusterDraw Draw;
+                Draw.IndexCount = IndexCount;
+                Draw.InstanceCount = bFits ? Copies : 0;
+                Draw.FirstIndex = FirstIndex;
+                Draw.VertexOffset = VertexOffset;
+                Draw.FirstInstance = bFits ? First : 0;
+                Work.Draws[Work.Bins[Bin].First + Place] = Draw;
+            }
+            First += WavePrefixSum(Count);
+            bAdded = true;
+        }
+    }
     if (!bFits)
     {
         Work.ShadowInstanceCount->Dropped = 1;
     }
-    if (bPlaced)
-    {
-        FClusterDraw Draw;
-        Draw.IndexCount = IndexCount;
-        Draw.InstanceCount = bFits ? Count : 0;
-        Draw.FirstIndex = FirstIndex;
-        Draw.VertexOffset = VertexOffset;
-        Draw.FirstInstance = bFits ? First : 0;
-        Work.Draws[Work.Bins[Bin].First + Place] = Draw;
-    }
     if (Counts != nullptr)
     {
         const uint Triangles = WaveActiveSum(bFits ? IndexCount / 3 * Count : 0u);
-        const uint Draws = WaveActiveCountBits(bFits);
+        const uint Draws = WaveActiveCountBits(bFits && bStarts);
         if (WaveIsFirstLane())
         {
             InterlockedAdd(Counts->ShadowTriangles, Triangles);

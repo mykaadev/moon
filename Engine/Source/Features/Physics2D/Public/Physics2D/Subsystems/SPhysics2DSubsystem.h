@@ -3,19 +3,22 @@
 #include "Core/CoreMinimal.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Components/COutlines2DComponent.h"
 #include "Physics2D/Types/Physics2DTypes.h"
+#include "World/Objects/MTouchingPairs.h"
 #include "World/Objects/MWorld.h"
 #include "World/Types/FScenePlane.h"
+#include "World/Types/TEntityMap.h"
 
-// The 2D physics of a world: each entity with a Body 2D or Collider 2D has a body
-class SPhysics2DSubsystem final : public SSubsystem
+// The 2D physics of a world: each entity with a Body 2D, a Collider 2D or outlines has a body
+class SPhysics2DSubsystem final : public SSubsystem, public ISolids
 {
 public: // Functions
     /** Registers the subsystem with Types, which worlds make with their first Body 2D or Collider 2D */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
     /** A physics subsystem whose world Initialize makes */
-    SPhysics2DSubsystem() = default;
+    SPhysics2DSubsystem();
 
     /** Makes the physics world, with no bodies yet; results do not depend on thread count */
     void Initialize(class MSession& Session) override;
@@ -47,8 +50,22 @@ public: // Functions
     /** The first collider that the line From to To meets, in centimeters on the 2D plane. No sensors, and none that From is inside */
     [[nodiscard]] TOptional<FHit2D> CastRay(FVector2 From, FVector2 To) const;
 
-    /** True when no collider comes close to the box from Min to Max. Quicker than any cast, to leave many of them out at once */
-    [[nodiscard]] bool IsClear(FVector2 Min, FVector2 Max) const;
+    //~ Begin ISolids
+    [[nodiscard]] TOptional<FSolidHit> FindSolid(const FVector& From, const FVector& To) const override;
+    [[nodiscard]] TOptional<FVector> FindLastStill(const FVector& From, const FVector& To) const override;
+    [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max) const override;
+    [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
+    void AddBodies(MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const override;
+    [[nodiscard]] TOptional<FCharacterBody> FindCharacterBody(FEntity Entity) const override;
+    [[nodiscard]] FCharacterMoved MoveCharacter(const FCharacterMove& Move, float DeltaTime) const override;
+    TOptional<float> Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse) override;
+    [[nodiscard]] TOptional<FLooseBody> FindLooseBody(FEntity Entity) const override;
+    void AddForceAt(FEntity Entity, const FVector& Force, const FVector& Point) override;
+    //~ End ISolids
+    [[nodiscard]] ISolids* GetSolids() override { return this; }
+
+    /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
+    [[nodiscard]] FEntity FindShapeEntity(uint64 ShapeId) const;
 
     /** Adds every body and what touches now to Out, for a tool */
     void AddDebugBodies(struct FDebugBodies& Out) const;
@@ -66,6 +83,13 @@ public: // Functions
     static constexpr int32 WorkToSplit = 4000;
 
 private: // Types
+    /** A piece of an outline, and the physics shapes of its sides, as stored ids */
+    struct FOutlinePiece
+    {
+        TSharedPtr<const FOutline2D> Piece;
+        TArray<uint64> Shapes;
+    };
+
     /** A body, and what the physics last took from its entity or wrote into it */
     struct FBody
     {
@@ -79,6 +103,11 @@ private: // Types
         TOptional<CBody2DComponent> Settings;
         TOptional<CCollider2DComponent> Collider;
 
+        /** The pieces of its outlines, and how those grip and bounce */
+        TArray<FOutlinePiece> Pieces;
+        float OutlineFriction = 0.0f;
+        float OutlineRestitution = 0.0f;
+
         /** The world transform, velocity and turning that the physics last took or wrote */
         FTransform Transform;
         FVector2 Velocity;
@@ -88,24 +117,10 @@ private: // Types
         bool bMoved = false;
     };
 
-    /** A touching pair, and how many of their shapes touch */
-    struct FTouch
-    {
-        /** True when the pair is A and B, in either order */
-        [[nodiscard]] bool IsPair(FEntity InA, FEntity InB) const
-        {
-            return (A == InA && B == InB) || (A == InB && B == InA);
-        }
-
-        /** The two entities, in the order they began to touch */
-        FEntity A;
-        FEntity B;
-
-        /** How many pairs of their shapes touch: two sensors inside each other touch once */
-        int32 ShapePairs = 0;
-    };
-
 private: // Functions
+    /** The body of Entity when physics moves it by itself, or null */
+    [[nodiscard]] const FBody* FindDynamic(FEntity Entity) const;
+
     /** Makes the Box2D world, which can split its step over Jobs when they have workers */
     void MakePhysicsWorld();
 
@@ -114,6 +129,10 @@ private: // Functions
 
     /** Makes, changes and removes the bodies of the entities that changed */
     void TakeFromEntities(MWorld& World);
+
+    /** Puts the entities that something else than the last step moved on the list Changes. True when one with a joint moved or got
+        another parent */
+    bool AddMoved(MWorld& World);
 
     /** Makes, remakes or removes Entity's body to follow its components, then passes on its state */
     void TakeEntity(FEntity Entity);
@@ -124,6 +143,12 @@ private: // Functions
     /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
     void MakeBody(FBody& Body, const FTransform& WorldTransform);
 
+    /** Gives the physics body of Body the pieces of its entity's outlines, and changes only those that are others than before */
+    void TakeOutlines(FBody& Body);
+
+    /** Takes the shapes of Piece, one of Body's, out of the physics world. What touched them is awake then */
+    void RemovePiece(const FBody& Body, FOutlinePiece& Piece);
+
     /** Destroys Body's physics body, and forgets what it touched */
     void DestroyBody(const FBody& Body);
 
@@ -133,17 +158,17 @@ private: // Functions
     /** Writes where each moving body ended up, and its velocity, into its entity */
     void WriteToEntities();
 
+    /** Writes Body's place and velocity when it moved, after those of the body above it */
+    void WriteBody(FBody& Body);
+
     /** Reads the contacts and sensor events of the step */
     void ReadEvents(MWorld& World);
-
-    /** Ends each forgotten pair whose shapes did not begin touching again */
-    void EndForgottenTouches();
 
     /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
     void DrawDebug(MWorld& World);
 
-    /** Counts one touching pair of shapes of A and B; true when A and B began or stopped touching */
-    bool SetTouching(FEntity A, FEntity B, bool bTouching);
+    /** Calls Found with Context for each shape near the box from Min to Max, until it says false; for none in a 3D scene */
+    void OverlapShapes(const FVector& Min, const FVector& Max, bool (*Found)(struct b2ShapeId Shape, void* Context), void* Context) const;
 
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
@@ -176,23 +201,26 @@ private: // Variables
     /** The bodies; the last takes the place of a removed one */
     TArray<FBody> Bodies;
 
-    /** The change list of the entities whose transform, body or collider changed */
+    /** The change list of the entities that moved, also those that the step moved */
+    int32 Moves = IndexNone;
+
+    /** The change list of the entities whose body, collider or other physics data changed, and not by the step itself */
     int32 Changes = IndexNone;
 
     /** How many entities with a body, or that had one, the last take took */
     int32 TakenCount = 0;
 
     /** Where each entity's body is in Bodies, by the entity's number */
-    TMap<uint32, int32> BodyIndices;
+    TEntityMap<int32> BodyIndices;
+
+    /** The joints that hold bodies together */
+    TUniquePtr<class MJoints2D> Joints;
 
     /** The contacts that began in the last step */
     TArray<FContact2D> Contacts;
 
-    /** The pairs that touch now, in the order they began to */
-    TArray<FTouch> Touching;
-
-    /** The pairs that stopped touching in the last step */
-    TArray<FTouch> Ended;
+    /** The pairs that touch now, and those that stopped touching in the last step */
+    MTouchingPairs Touches;
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector2 Gravity;

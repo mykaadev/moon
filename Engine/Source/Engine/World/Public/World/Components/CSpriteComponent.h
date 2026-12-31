@@ -36,6 +36,10 @@ struct CSpriteComponent final
     MPROPERTY(EditAnywhere)
     FColor Tint = FColor::White();
 
+    /** True when the lights of a 2D scene light it; false for what shines by itself, such as a lamp or a sign */
+    MPROPERTY(EditAnywhere, Tooltip("The lights of the scene light it. Off for what shines by itself, such as a lamp, a sign or a fire"))
+    bool bLit = true;
+
     /** Sprites with a higher draw order are drawn on top */
     MPROPERTY(EditAnywhere)
     int32 DrawOrder = 0;

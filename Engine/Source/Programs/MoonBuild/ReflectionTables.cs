@@ -23,15 +23,16 @@ static partial class ReflectionTables
             Found.Add((Type, Unit));
         }
 
-        /** The type that the base Name of Type means: one in the same file or unit first */
+        /** The type that the base Name of Type means: one in the same file or unit first, and one inside another type last */
         public HeaderType? Find(string Name, HeaderType From, Unit Unit)
         {
             if (!ByName.TryGetValue(Name, out List<(HeaderType Type, Unit Unit)>? Found))
             {
                 return null;
             }
+            Found = [.. Found.OrderBy(Each => Each.Type.bInner)];
             return Found.FirstOrDefault(Each => Each.Type.File == From.File).Type
-                ?? Found.FirstOrDefault(Each => Each.Unit == Unit).Type
+                ?? Found.FirstOrDefault(Each => Each.Unit == Unit && !Each.Type.bInner).Type
                 ?? Found.FirstOrDefault(Each => Each.Unit.Kind != UnitKind.Tests).Type;
         }
     }
@@ -82,6 +83,9 @@ static partial class ReflectionTables
 
     /** True when Type is BBehavior or derives from it */
     public static bool IsBehavior(HeaderType Type, Unit Unit) => DerivesFrom(Type, "BBehavior", Unit, 0);
+
+    /** True when Type derives from SSubsystem */
+    public static bool IsSubsystem(HeaderType Type, Unit Unit) => !Type.bTemplate && DerivesFrom(Type, "SSubsystem", Unit, 0);
 
     /** True when the build writes a table for Type: it has properties, an MSTRUCT, or is a behavior */
     public static bool HasTable(HeaderType Type, Unit Unit) => !Type.bTemplate && (GetMembers(Type, Unit).Count > 0 || Type.Specifiers != null || IsBehavior(Type, Unit));

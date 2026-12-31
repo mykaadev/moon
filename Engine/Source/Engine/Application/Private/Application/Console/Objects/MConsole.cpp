@@ -1,33 +1,18 @@
 #include "Application/Console/Objects/MConsole.h"
 
 #include "Core/Commands/Libraries/LCommandTablesLibrary.h"
-#include "Core/Commands/Registries/MCommandRegistry.h"
-#include "Core/Math/Libraries/LMathLibrary.h"
 
 static constexpr FLogCategory LogConsole = FLogCategory("Console");
 
-MConsole::MConsole(MSettingRegistry& InSettings)
-    : Settings(InSettings)
+MConsole::MConsole(MSettingRegistry& InSettings, MCommandRegistry& InCommands)
+    : Settings(InSettings), Commands(InCommands)
 {
     RegisterOwnCommands();
 }
 
-void MConsole::RegisterCommand(FConsoleCommandDesc Desc)
-{
-    const FString Key = Desc.Name.ToLower();
-    ENGINE_CHECKF(!Key.IsEmpty() && Commands.Find(Key) == nullptr, "A console command named '{}' is already registered, or the name is empty.", Desc.Name);
-    ENGINE_CHECKF(static_cast<bool>(Desc.Run), "The console command '{}' has nothing to run.", Desc.Name);
-    Commands.Add(Key, MoveTemp(Desc));
-}
-
-void MConsole::UnregisterCommand(FStringView Name)
-{
-    Commands.Remove(FString(Name).ToLower());
-}
-
 void MConsole::Execute(FStringView Line)
 {
-    const FString Text = FString(FStringView(Line).TrimStartAndEnd());
+    const FString Text = FString(Line.TrimStartAndEnd());
     if (Text.IsEmpty())
     {
         return;
@@ -38,122 +23,10 @@ void MConsole::Execute(FStringView Line)
     {
         History.RemoveAt(History.Num() - 1);
     }
-    RunText(Text);
-}
-
-TResult<FCommandResult> MConsole::Run(FStringView Line)
-{
-    const FString Text = FString(Line.TrimStartAndEnd());
-    if (Text.IsEmpty())
-    {
-        return MakeError("There is no line to run.");
-    }
-    const uint64 Before = PrintCount;
-    const int32 Others = Followed.Num();
-    RunText(Text);
-
-    // The line itself is printed too, and a line may have removed the output
-    TArray<FString> Said;
-    bool bFailed = false;
-    const int32 Printed = static_cast<int32>(LMathLibrary::Min(PrintCount - Before, static_cast<uint64>(Lines.Num())));
-    for (int32 Index = Lines.Num() - Printed; Index < Lines.Num(); ++Index)
-    {
-        if (Lines[Index].Tone != EConsoleTone::Input)
-        {
-            Said.Add(Lines[Index].Text);
-            bFailed = bFailed || Lines[Index].Tone == EConsoleTone::Error;
-        }
-    }
-    if (bFailed)
-    {
-        return MakeError("{}", FString::Join(Said, "\n"));
-    }
-    FCommandResult Result(FString::Join(Said, "\n"));
-    if (Followed.Num() == Others)
-    {
-        return Result;
-    }
-
-    // Who asked follows what goes on, in place of the console
-    TArray<TFunction<TOptional<TResult<FCommandResult>>()>> Mine;
-    while (Followed.Num() > Others)
-    {
-        Mine.Add(MoveTemp(Followed[Others]));
-        Followed.RemoveAt(Others);
-    }
-    Result.Later = [Mine = MoveTemp(Mine), Said = MoveTemp(Said), Next = 0]() mutable -> TOptional<TResult<FCommandResult>>
-    {
-        while (Next < Mine.Num())
-        {
-            const TOptional<TResult<FCommandResult>> Ended = Mine[Next]();
-            if (!Ended.IsSet() || (*Ended).IsError())
-            {
-                return Ended;
-            }
-            ++Next;
-            if (const FString Answer = LCommandTablesLibrary::GetText(*(*Ended)); !Answer.IsEmpty())
-            {
-                Said.Add(Answer);
-            }
-        }
-        return TResult<FCommandResult>(FCommandResult(FString::Join(Said, "\n")));
-    };
-    return Result;
-}
-
-void MConsole::RunText(const FString& Text)
-{
     Print(FString::Format("\xE2\x80\xBA {}", Text), EConsoleTone::Input);
-    const TArray<FString> Words = Text.Split(" ", true);
 
-    // A setting: its name shows it, its name and a value changes it for the session
-    if (const TOptional<FSettingInfo> Setting = Settings.FindSetting(Words[0]))
-    {
-        if (Words.Num() == 1)
-        {
-            PrintSetting(Setting.GetValue());
-            return;
-        }
-        const FString Value = FString(FStringView(Text).RightChop(Words[0].Len()).TrimStartAndEnd());
-        if (const TResult<void> Set = Settings.SetValue(Setting->Name, Value, ESettingLayer::Console); Set.IsError())
-        {
-            // A setting read at start is a rule, not a mistake, so the answer is a warning
-            Print(Set.GetError().Message, Setting->bReadOnly ? EConsoleTone::Warning : EConsoleTone::Error);
-            return;
-        }
-        Print(FString::Format("{} = {}", Setting->Name, Settings.FindSetting(Setting->Name)->Value), EConsoleTone::Success);
-        return;
-    }
-
-    int32 NameWordCount = 0;
-    const FConsoleCommandDesc* const Command = FindCommand(Words, NameWordCount);
-    if (Command == nullptr && Shared != nullptr && Shared->FindCommand(Words[0]) != nullptr)
-    {
-        RunShared(Text);
-        return;
-    }
-    if (Command == nullptr)
-    {
-        Print(FString::Format("Unknown command: {}. Type help.", Words[0]), EConsoleTone::Error);
-        return;
-    }
-#if ENGINE_BUILD_SHIPPING
-    if (Command->bCheat)
-    {
-        Print(FString::Format("{} is a cheat, and Shipping builds have no cheats.", Command->Name), EConsoleTone::Error);
-        return;
-    }
-#endif
-
-    // The command may unregister itself, so it runs from a copy
-    const TFunction<void(MConsole&, TArrayView<const FString>)> Run = Command->Run;
-    Run(*this, TArrayView<const FString>(Words.GetData() + NameWordCount, Words.Num() - NameWordCount));
-}
-
-void MConsole::RunShared(const FString& Text)
-{
     // A failed command prints as an error, which also fails its line in a command file
-    const TResult<FCommandResult> Result = Shared->RunLine(Text, EChangeSource::Console);
+    const TResult<FCommandResult> Result = Run(Text);
     if (Result.IsError())
     {
         Print(Result.GetError().Message, EConsoleTone::Error);
@@ -164,6 +37,37 @@ void MConsole::RunShared(const FString& Text)
     {
         Print(Answer);
     }
+}
+
+TResult<FCommandResult> MConsole::Run(FStringView Line)
+{
+    const FString Text = FString(Line.TrimStartAndEnd());
+    if (Text.IsEmpty())
+    {
+        return MakeError("There is no line to run.");
+    }
+
+    // A setting: its name shows it, its name and a value changes it for the session
+    const FString Name = Text.Split(" ", true)[0];
+    if (const TOptional<FSettingInfo> Setting = Settings.FindSetting(Name))
+    {
+        return RunSetting(*Setting, Text.View().RightChop(Name.Len()).TrimStartAndEnd());
+    }
+    return Commands.RunLine(Text, EChangeSource::Console);
+}
+
+TResult<FCommandResult> MConsole::RunSetting(const FSettingInfo& Info, FStringView Value)
+{
+    if (!Value.IsEmpty())
+    {
+        ENGINE_RETURN_IF_ERROR(Settings.SetValue(Info.Name, Value, ESettingLayer::Console));
+        return FCommandResult(FString::Format("{} = {}", Info.Name, Settings.FindSetting(Info.Name)->Value));
+    }
+    FString Notes = FString::Format("default {}, from the {} layer", Info.DefaultValue, MSettingRegistry::GetLayerName(Info.Source));
+    Notes += Info.bReadOnly ? FStringView(", read at start") : FStringView();
+    Notes += Info.bCheat ? FStringView(", cheat") : FStringView();
+    const FString Line = FString::Format("{} = {}   ({})", Info.Name, Info.Value, Notes);
+    return FCommandResult(Info.Description.IsEmpty() ? Line : FString::Format("{}\n{}", Line, Info.Description));
 }
 
 void MConsole::Follow(const FCommandResult& Result)
@@ -214,155 +118,80 @@ void MConsole::Clear()
     Lines.Clear();
 }
 
-TArray<const FConsoleCommandDesc*> MConsole::GetCommands() const
-{
-    TArray<const FConsoleCommandDesc*> Sorted;
-    for (const auto& [Key, Command] : Commands)
-    {
-        Sorted.Add(&Command);
-    }
-    Sorted.Sort([](const FConsoleCommandDesc* Left, const FConsoleCommandDesc* Right)
-    {
-        return Left->Name.ToLower() < Right->Name.ToLower();
-    });
-    return Sorted;
-}
-
 void MConsole::RegisterOwnCommands()
 {
-    FConsoleCommandDesc HelpCommand;
-    HelpCommand.Name = "help";
-    HelpCommand.Description = "List the commands";
-    HelpCommand.Run = &ListCommands;
-    RegisterCommand(MoveTemp(HelpCommand));
+    FCommandDesc Help("help", "List Commands");
+    Help.Category = "Console";
+    Help.Description = "Lists the names of the commands.";
+    Help.bReadsOnly = true;
+    Help.Run = [this](const FCommandArguments&) { return ListCommands(); };
+    Commands.Register(MoveTemp(Help));
 
-    FConsoleCommandDesc SettingsCommand;
-    SettingsCommand.Name = "cvars";
-    SettingsCommand.Arguments = "<prefix>";
-    SettingsCommand.Description = "List the settings, or those whose names start with the prefix";
-    SettingsCommand.Run = &ListSettings;
-    RegisterCommand(MoveTemp(SettingsCommand));
+    FCommandDesc List("cvars", "List Settings");
+    List.Category = "Console";
+    List.Description = "Lists the settings with their values.";
+    List.Inputs = {FCommandInput::MakeOptional("prefix", "text", "Only the settings whose names start with this, such as r.")};
+    List.bReadsOnly = true;
+    List.Run = [this](const FCommandArguments& Arguments) { return ListSettings(Arguments.GetArgumentOr("prefix", "")); };
+    Commands.Register(MoveTemp(List));
 
-    FConsoleCommandDesc ResetCommand;
-    ResetCommand.Name = "reset";
-    ResetCommand.Arguments = "<setting>";
-    ResetCommand.Description = "Undo the console's change to a setting";
-    ResetCommand.Run = &ResetSetting;
-    RegisterCommand(MoveTemp(ResetCommand));
+    FCommandDesc Reset("reset", "Reset Setting");
+    Reset.Category = "Console";
+    Reset.Description = "Undoes the console's change to a setting.";
+    Reset.Inputs = {FCommandInput::MakeRequired("setting", "text", "The name of the setting, such as r.VSync")};
+    Reset.Run = [this](const FCommandArguments& Arguments) { return ResetSetting(Arguments.GetArgument("setting")); };
+    Commands.Register(MoveTemp(Reset));
 
-    FConsoleCommandDesc ClearCommand;
-    ClearCommand.Name = "clear";
-    ClearCommand.Description = "Remove the console's output";
-    ClearCommand.Run = &ClearOutput;
-    RegisterCommand(MoveTemp(ClearCommand));
+    FCommandDesc ClearLines("clear", "Clear Console");
+    ClearLines.Category = "Console";
+    ClearLines.Description = "Removes the console's output.";
+    ClearLines.Run = [this](const FCommandArguments&)
+    {
+        Clear();
+        return FCommandResult();
+    };
+    Commands.Register(MoveTemp(ClearLines));
 }
 
-void MConsole::ListCommands(MConsole& Console, TArrayView<const FString>)
+TResult<FCommandResult> MConsole::ListCommands() const
 {
     TArray<FString> Names;
-    for (const FConsoleCommandDesc* const Command : Console.GetCommands())
+    for (const FCommandDesc& Command : Commands.GetCommands())
     {
-        Names.Add(Command->Name);
+        Names.Add(Command.Id);
     }
-    if (Console.Shared != nullptr)
-    {
-        for (const FCommandDesc& Command : Console.Shared->GetCommands())
-        {
-            Names.Add(Command.Id);
-        }
-        Names.Sort();
-    }
-    Console.Print(FString::Format("Commands: {}.", FString::Join(Names, ", ")));
-    Console.Print("Variables: type a name to read it, or a name and a value to set it. Try cvars r.", EConsoleTone::Muted);
+    Names.Sort();
+    return FCommandResult(FString::Format("Commands: {}.\nSettings: type a name to read one, or a name and a value to set it. Try cvars r.", FString::Join(Names, ", ")));
 }
 
-void MConsole::ListSettings(MConsole& Console, TArrayView<const FString> Arguments)
+TResult<FCommandResult> MConsole::ListSettings(FStringView Prefix) const
 {
-    const FString Prefix = Arguments.IsEmpty() ? FString() : Arguments[0];
-    int32 Count = 0;
-    for (const FSettingInfo& Setting : Console.Settings.GetSettings())
+    FCommandTable Table;
+    Table.Columns = {"Setting", "Value", "What it does"};
+    for (const FSettingInfo& Setting : Settings.GetSettings())
     {
         if (Setting.Name.StartsWith(Prefix, ECaseSensitivity::Insensitive))
         {
-            Console.Print(FString::Format("{:<24} {:<12} {}", Setting.Name, Setting.Value, Setting.Description), EConsoleTone::Muted);
-            ++Count;
+            Table.Rows.Add({Setting.Name, Setting.Value, Setting.Description});
         }
     }
-    if (Count == 0)
+    if (Table.Rows.IsEmpty())
     {
-        Console.Print(FString::Format("No setting starts with '{}'.", Prefix), EConsoleTone::Warning);
+        return MakeError("No setting starts with '{}'.", Prefix);
     }
+    Table.Total = Table.Rows.Num();
+    FCommandResult Result;
+    Result.Table = MoveTemp(Table);
+    return Result;
 }
 
-void MConsole::ResetSetting(MConsole& Console, TArrayView<const FString> Arguments)
+TResult<FCommandResult> MConsole::ResetSetting(FStringView Name)
 {
-    const TOptional<FSettingInfo> Setting = Arguments.IsEmpty() ? TOptional<FSettingInfo>() : Console.Settings.FindSetting(Arguments[0]);
-    if (!Setting.IsSet())
+    if (!Settings.FindSetting(Name).IsSet())
     {
-        Console.Print("reset needs the name of a setting, such as reset r.VSync.", EConsoleTone::Error);
-        return;
+        return MakeError("There is no setting '{}'.", Name);
     }
-    Console.Settings.ResetValue(Setting->Name, ESettingLayer::Console);
-    const FSettingInfo After = Console.Settings.FindSetting(Setting->Name).GetValue();
-    Console.Print(FString::Format("{} = {}, from the {} layer", After.Name, After.Value, MSettingRegistry::GetLayerName(After.Source)), EConsoleTone::Success);
-}
-
-void MConsole::ClearOutput(MConsole& Console, TArrayView<const FString>)
-{
-    Console.Clear();
-}
-
-const FConsoleCommandDesc* MConsole::FindCommand(TArrayView<const FString> Words, int32& NameWordCount) const
-{
-    const FConsoleCommandDesc* Best = nullptr;
-    NameWordCount = 0;
-    for (const auto& [Key, Command] : Commands)
-    {
-        const TArray<FString> NameWords = Command.Name.Split(" ", true);
-        if (NameWords.Num() > Words.Num() || NameWords.Num() <= NameWordCount)
-        {
-            continue;
-        }
-        bool bMatches = true;
-        for (int32 Index = 0; Index < NameWords.Num() && bMatches; ++Index)
-        {
-            bMatches = NameWords[Index].Equals(Words[Index], ECaseSensitivity::Insensitive);
-        }
-        if (bMatches)
-        {
-            Best = &Command;
-            NameWordCount = NameWords.Num();
-        }
-    }
-    return Best;
-}
-
-void MConsole::PrintSetting(const FSettingInfo& Info)
-{
-    FString Notes = FString::Format("default {}, from the {} layer", Info.DefaultValue, MSettingRegistry::GetLayerName(Info.Source));
-    if (Info.bReadOnly)
-    {
-        Notes += ", read at start";
-    }
-    if (Info.bCheat)
-    {
-        Notes += ", cheat";
-    }
-    Print(FString::Format("{} = {}   ({})", Info.Name, Info.Value, Notes));
-    if (!Info.Description.IsEmpty())
-    {
-        Print(Info.Description, EConsoleTone::Muted);
-    }
-}
-
-FStringView MConsole::GetTypeName(ESettingType Type)
-{
-    switch (Type)
-    {
-    case ESettingType::Bool:  return "bool";
-    case ESettingType::Int:   return "int";
-    case ESettingType::Float: return "float";
-    case ESettingType::Text:  return "text";
-    }
-    return "text";
+    Settings.ResetValue(Name, ESettingLayer::Console);
+    const FSettingInfo After = *Settings.FindSetting(Name);
+    return FCommandResult(FString::Format("{} = {}, from the {} layer", After.Name, After.Value, MSettingRegistry::GetLayerName(After.Source)));
 }

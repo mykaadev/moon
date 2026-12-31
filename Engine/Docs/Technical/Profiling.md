@@ -75,7 +75,7 @@ void BEnemySpawnerBehavior::OnFixedUpdate(float FixedDeltaTime)
 }
 ```
 
-The zone ends at the end of the block. Its name must be text in quotes, not a variable. Zones also work in [jobs](Jobs.md).
+The zone ends at the end of the block. Its name must be text in quotes. For a name in a variable, such as the name of a level, use `ENGINE_TRACE_SCOPE_TEXT(Name)`. Zones also work in [jobs](Jobs.md).
 
 ### Count something
 
@@ -161,6 +161,7 @@ A step with many awake bodies and contacts is split over the worker threads: fro
 | `Physics2D.AwakeContacts`, `Physics3D.AwakeContacts` | Pairs of shapes near each other, of bodies that are not asleep |
 | `Render.VisibleInstances` | Meshes that the GPU draws |
 | `Render.Occluded` | Meshes that are hidden, so the GPU skips them |
+| `Render.Groups.Tested`, `.TestedForShadows` | Groups of meshes that could show, so the GPU tested their meshes one by one |
 | `Render.Clusters` and the counters below it | What [Selene](Selene.md#counters) draws and skips |
 | `Render.Triangles`, `Render.ShadowTriangles` | Triangles in the picture and in the shadows |
 | `Render.ShadowPages.Drawn` and the counters beside it | What the [shadows](Shadows.md#reference) keep and draw |

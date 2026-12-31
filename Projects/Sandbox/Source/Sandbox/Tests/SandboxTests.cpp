@@ -9,7 +9,6 @@
 #include "Core/Modules/Types/FTestRegistries.h"
 #include "GameUI/Libraries/LWidgetFileLibrary.h"
 #include "GameUI/Libraries/LWidgetTreesLibrary.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
 #include "Localization/Libraries/LLanguageFileLibrary.h"
 #include "Localization/Types/FLocalizationAssetTypes.h"
@@ -50,12 +49,12 @@ TEST_CASE("The Sandbox has a name for its own language, and the words of the sta
     REQUIRE(French.IsOk());
     const TResult<FString> Text = (*Assets)->LoadText(Screen->Id, Screen->Type);
     REQUIRE(Text.IsOk());
-    const TResult<FWidgetTree> Tree = LWidgetFileLibrary::ParseTree(*Text, "Status", FTestRegistries::GetLinked().GetRegistry<MWidgetTypeRegistry>());
+    const TResult<FWidgetTree> Tree = LWidgetFileLibrary::ParseTree(*Text, "Status");
     REQUIRE(Tree.IsOk());
     const FString Id = FText::MakeId(LWidgetTreesLibrary::GetCategory(*Tree, Screen->File), "Field of view {Camera.FieldOfView}");
     CHECK(Tree->Nodes.ContainsByPredicate([](const FWidgetNode& Node)
     {
-        return Node.Text == "Field of view {Camera.FieldOfView}";
+        return Node.FindText() != nullptr && *Node.FindText() == "Field of view {Camera.FieldOfView}";
     }));
     CHECK(French->Texts.ContainsByPredicate([&Id](const FLanguageText& Entry)
     {

@@ -8,7 +8,7 @@ class LDebugTogglesLibrary final
 public: // Functions
     LDebugTogglesLibrary() = delete;
 
-    /** The groups that the modules' categories are in, each once */
+    /** The groups that the modules' categories are in, each once and in order of their names */
     [[nodiscard]] static TArray<FString> GetGroups(const class SDebugDrawSubsystem& Debug);
 
     /** Switches the category Name on or off, and remembers it for the next run */

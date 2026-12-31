@@ -309,9 +309,9 @@ TResult<FCommandResult> MScriptsTool::RunWait(const FCommandArguments& Arguments
         Waits.Add(FString::FormatCount(Editor.GetTool<MTasksTool>().GetTasks().Num(), "background task", "background tasks"));
     }
 
-    // The frames first, then the clock, then the tasks
+    // The frames first, then the seconds of the game, which runs faster than a real clock here. Tasks go by the real one
     FCommandResult Result;
-    Result.Later = [this, Frames, Seconds, bTasks, Start = uint64(0), Done = FString::Format("Waited for {}.", FString::Join(Waits, " and "))]() mutable
+    Result.Later = [this, Frames, Seconds, bTasks, Start = uint64(0), From = 0.0, Done = FString::Format("Waited for {}.", FString::Join(Waits, " and "))]() mutable
         -> TOptional<TResult<FCommandResult>>
     {
         if (Frames > 0)
@@ -319,14 +319,18 @@ TResult<FCommandResult> MScriptsTool::RunWait(const FCommandArguments& Arguments
             --Frames;
             return {};
         }
-        Start = Start == 0 ? LSystemLibrary::GetMonotonicNanoseconds() : Start;
-        const double Waited = LSystemLibrary::GetSecondsSince(Start);
+        const double Now = Editor.GetApplication().GetUI().GetTime();
+        if (Start == 0)
+        {
+            Start = LSystemLibrary::GetMonotonicNanoseconds();
+            From = Now;
+        }
         const bool bTasksLeft = bTasks && !Editor.GetTool<MTasksTool>().GetTasks().IsEmpty();
-        if (bTasksLeft && Waited >= Seconds + MaxTaskSeconds)
+        if (bTasksLeft && LSystemLibrary::GetSecondsSince(Start) >= Seconds + MaxTaskSeconds)
         {
             return TResult<FCommandResult>(MakeError("Background tasks still run after {} s.", MaxTaskSeconds));
         }
-        if (bTasksLeft || Waited < Seconds)
+        if (bTasksLeft || Now - From < Seconds)
         {
             return {};
         }
@@ -634,8 +638,7 @@ TResult<TArray<FMenuItem>> MScriptsTool::BuildMenu(FStringView Name)
     }
     if (Name.Equals("OutlinerFilter", ECaseSensitivity::Insensitive))
     {
-        const FOutlinerData Outliner;
-        return LOutlinerLibrary::BuildFilterMenu(Outliner, Editor, LOutlinerLibrary::GatherList(Outliner, Editor, false));
+        return LOutlinerLibrary::BuildFilterMenu(FOutlinerData(), Editor);
     }
     if (Name.Equals("Outliner", ECaseSensitivity::Insensitive) || Name.Equals("Viewport", ECaseSensitivity::Insensitive))
     {
@@ -674,10 +677,12 @@ TResult<FCommandResult> MScriptsTool::RunExpect(const FCommandArguments& Argumen
         return MakeError("--within takes a number of seconds from 0 to {}, not '{}'.", MaxExpectSeconds, *Within);
     }
     FCommandResult Result;
-    Result.Later = [this, Arguments, Seconds, Start = LSystemLibrary::GetMonotonicNanoseconds()]() -> TOptional<TResult<FCommandResult>>
+    const double From = Editor.GetApplication().GetUI().GetTime();
+    Result.Later = [this, Arguments, Seconds, From, Start = LSystemLibrary::GetMonotonicNanoseconds()]() -> TOptional<TResult<FCommandResult>>
     {
+        // The game and a real clock, such as that of the disk, each get the time
         TResult<FCommandResult> Again = Expect(Arguments);
-        const double Waited = LSystemLibrary::GetSecondsSince(Start);
+        const double Waited = LMathLibrary::Min(Editor.GetApplication().GetUI().GetTime() - From, LSystemLibrary::GetSecondsSince(Start));
         if (Again.IsOk())
         {
             Again->Message += FString::Format(" It took {:.1f} s.", Waited);
@@ -857,7 +862,7 @@ TResult<FCommandResult> MScriptsTool::Expect(const FCommandArguments& Arguments)
         What = FString::Format("text '{}' in {}", *Holds, MAssetRegistry::GetDisplayName(*Entry));
 
         // The asset file holds its head and its data
-        const TResult<FString> Text = LFileSystemLibrary::ReadTextFile(Entry->File);
+        const TResult<FString> Text = LAssetFileLibrary::LoadWhole(Entry->File);
         bFound = Text.IsOk() && Text->Contains(*Holds);
     }
     else if (const FString* const Known = Arguments.FindArgument("asset"))

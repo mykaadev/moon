@@ -6,6 +6,7 @@
 #include "Editor/Thumbnails/Types/FAssetThumbnailData.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Thumbnails/Types/ThumbnailsTypes.h"
+#include "EditorFramework/Views/Objects/MWorldPainter.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "World/Objects/MWorld.h"
 
@@ -34,6 +35,18 @@ public: // Functions
 
     /** The sound of the asset Id, loaded once; null when it cannot be read */
     [[nodiscard]] TSharedPtr<class ASoundAsset> FindSound(FAssetId Id);
+
+    /** The waveform of the sound Entry, made once by a worker; empty until then */
+    [[nodiscard]] TArray<float> FindWaveform(const struct FAssetEntry& Entry);
+
+    /** Shows the flipbook Entry's frame of now in View: its sheet, and the frame's part of it */
+    void ShowFlipbook(const struct FAssetEntry& Entry, FAssetThumbnailView& View);
+
+    /** Shows the prefab Entry in View: its sprites side by side, else a drawing of its meshes */
+    void ShowPrefab(const struct FAssetEntry& Entry, FAssetThumbnailView& View);
+
+    /** Shows the texture Texture in View, times Tint, once a worker read it */
+    void ShowTexture(FAssetId Texture, FColor Tint, FAssetThumbnailView& View);
 
     /** True while a worker still makes a waveform */
     [[nodiscard]] bool IsLoading() const;
@@ -74,14 +87,8 @@ private: // Functions
     /** The texture of the asset Id once a worker read it, which this asks for; null until then, and when it cannot load */
     [[nodiscard]] TSharedPtr<class ATextureAsset> RequestPicture(FAssetId Id);
 
-    /** The waveform of the sound Entry, made once by a worker; empty until then */
-    [[nodiscard]] TArray<float> FindWaveform(const struct FAssetEntry& Entry);
-
-    /** Shows the flipbook Entry's frame of now in View: its sheet, and the frame's part of it */
-    void ShowFlipbook(const struct FAssetEntry& Entry, FAssetThumbnailView& View);
-
     /** Shows the prefab Entry's sprites in View, as the prefab places them, fitted into a square, once all are read; false when it has none to show */
-    [[nodiscard]] bool ShowPrefab(const struct FAssetEntry& Entry, FAssetThumbnailView& View);
+    [[nodiscard]] bool ShowSprites(const struct FAssetEntry& Entry, FAssetThumbnailView& View);
 
     /** Shows the picture of the mesh or prefab Entry drawn in View, asking for it until drawn */
     void ShowDrawn(const struct FAssetEntry& Entry, bool bPrefab, FAssetThumbnailView& View);
@@ -126,8 +133,8 @@ private: // Variables
     /** The ids waiting to be drawn, the oldest first */
     TArray<FAssetId> Queue;
 
-    /** Draws the meshes into the pictures */
-    TUniquePtr<class MWorldRenderer> WorldRenderer;
+    /** Draws the pictures */
+    MWorldPainter Painter;
 
     /** The reload count of the render assets and the prefab forget count the pictures were drawn at */
     uint32 AssetReloads = 0;

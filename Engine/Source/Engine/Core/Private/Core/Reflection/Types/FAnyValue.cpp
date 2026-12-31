@@ -59,6 +59,17 @@ bool FAnyValue::operator==(const FAnyValue& Other) const
     return true;
 }
 
+const FAnyValue& FAnyValue::GetShown() const
+{
+    if (Object == nullptr || Type->Struct->Shows.IsEmpty())
+    {
+        return *this;
+    }
+    const FPropertyInfo& Shown = *LReflectionLibrary::FindProperty(*Type->Struct, Type->Struct->Shows);
+    const FAnyValue& Value = *static_cast<const FAnyValue*>(Shown.GetAddress(Object));
+    return Value.IsSet() ? Value : *this;
+}
+
 void FAnyValue::Reset()
 {
     DestroyObject();

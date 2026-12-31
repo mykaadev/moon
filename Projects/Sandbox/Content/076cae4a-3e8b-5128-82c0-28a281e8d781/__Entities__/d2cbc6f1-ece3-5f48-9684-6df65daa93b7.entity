@@ -1,0 +1,29 @@
+[Object]
+Id = "d2cbc6f1-ece3-5f48-9684-6df65daa93b7"
+Name = "Wall"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.TileLayer]
+TileSet = "6043d61e-f6f5-510a-89e4-cb8487dbce07"
+TileSize = [50.0, 50.0]
+DrawOrder = -10
+bCollides = false
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Y = -1
+Tiles = "920*0 13 14 15 16 13 14 15 16 24*0 9 10 11 12 9 10 11 12 24*0 5 6 7 8 5 6 7 8 24*0 1 2 3 4 1 2 3 4"
+
+[[Components.TileLayer.Chunks]]
+Y = -1
+Tiles = "896*0 13 14 15 16 13 14 15 16 24*0 9 10 11 12 9 10 11 12 24*0 5 6 7 8 5 6 7 8 24*0 1 2 3 4 1 2 3 4"
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Tiles = "24*0 13 14 15 16 13 14 15 16 24*0 9 10 11 12 9 10 11 12 24*0 5 6 7 8 5 6 7 8 24*0 1 2 3 4 1 2 3 4"
+
+[[Components.TileLayer.Chunks]]
+Tiles = "13 14 15 16 13 14 15 16 24*0 9 10 11 12 9 10 11 12 24*0 5 6 7 8 5 6 7 8 24*0 1 2 3 4 1 2 3 4"

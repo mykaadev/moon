@@ -2,6 +2,7 @@
 
 #include "Assets/Libraries/LAssetFileLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
@@ -65,20 +66,20 @@ TResult<void> LFileEditsLibrary::Write(const TArray<FFileEdit>& Edits, bool bBac
     return **Failed;
 }
 
-TResult<FString> LFileEditsLibrary::ChangeAsset(MTransactions& Transactions, MAssetRegistry& Assets, FStringView Title, FAssetId Asset, FName Type,
+TResult<FString> LFileEditsLibrary::ChangeAsset(MHistory& History, MAssetRegistry& Assets, FStringView Title, FAssetId Asset, FName Type,
     const TFunction<TResult<FString>(const FString& Before)>& MakeText)
 {
-    return ChangePart(Transactions, Assets, Title, Asset, false, [&Assets, Asset, Type, &MakeText](const FString& Before) -> TResult<FString>
+    return ChangePart(History, Assets, Title, Asset, false, [&Assets, Asset, Type, &MakeText](const FString& Before) -> TResult<FString>
     {
         ENGINE_RETURN_IF_ERROR(Assets.FindFile(Asset, Type));
         return MakeText(Before);
     });
 }
 
-TResult<FString> LFileEditsLibrary::ChangeAssetHead(MTransactions& Transactions, MAssetRegistry& Assets, FStringView Title, FAssetId Asset,
+TResult<FString> LFileEditsLibrary::ChangeAssetHead(MHistory& History, MAssetRegistry& Assets, FStringView Title, FAssetId Asset,
     const TFunction<void(FAssetMeta& Meta)>& Edit)
 {
-    return ChangePart(Transactions, Assets, Title, Asset, true, [&Assets, Asset, &Edit](const FString& Before) -> TResult<FString>
+    return ChangePart(History, Assets, Title, Asset, true, [&Assets, Asset, &Edit](const FString& Before) -> TResult<FString>
     {
         TResult<FAssetMeta> Meta = LAssetFileLibrary::ParseMeta(Before, Assets.FindAsset(Asset)->File);
         ENGINE_RETURN_IF_ERROR(Meta);
@@ -87,7 +88,7 @@ TResult<FString> LFileEditsLibrary::ChangeAssetHead(MTransactions& Transactions,
     });
 }
 
-TResult<FString> LFileEditsLibrary::ChangePart(MTransactions& Transactions, MAssetRegistry& Assets, FStringView Title, FAssetId Asset, bool bHead,
+TResult<FString> LFileEditsLibrary::ChangePart(MHistory& History, MAssetRegistry& Assets, FStringView Title, FAssetId Asset, bool bHead,
     const TFunction<TResult<FString>(const FString& Before)>& MakeText)
 {
     const FAssetEntry* const Entry = Assets.FindAsset(Asset);
@@ -102,13 +103,13 @@ TResult<FString> LFileEditsLibrary::ChangePart(MTransactions& Transactions, MAss
     ENGINE_RETURN_IF_ERROR(After);
     ENGINE_RETURN_IF_ERROR(WritePart(Entry->File, bHead, *After));
     const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    Record(Transactions, Title.IsEmpty() ? FString::Format("Change {}", Name) : FString(Title), EChangeSource::Editor,
+    Record(History, Title.IsEmpty() ? FString::Format("Change {}", Name) : FString(Title), EChangeSource::Editor,
         {FFileEdit(Entry->File, *Before, *After, bHead, Asset)}, &Assets);
     Assets.PollSoon();
     return FString::Format("Saved {}.", Name);
 }
 
-void LFileEditsLibrary::Record(MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits,
+void LFileEditsLibrary::Record(MHistory& History, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits,
     const MAssetRegistry* Assets, MJobSystem* Jobs)
 {
     TArray<FFileEdit> Changed;
@@ -136,7 +137,7 @@ void LFileEditsLibrary::Record(MTransactions& Transactions, FStringView Title, E
         ENGINE_RETURN_IF_ERROR(Check(*Kept, bBack));
         return Write(*Kept, bBack, Jobs);
     };
-    const MScopedTransaction Transaction(Transactions, Title, Source);
+    const MScopedTransaction Transaction(History, Title, Source);
     FTransactionStep Step;
     Step.Undo = [WriteChecked]()
     {
@@ -146,7 +147,7 @@ void LFileEditsLibrary::Record(MTransactions& Transactions, FStringView Title, E
     {
         return WriteChecked(false);
     };
-    Transactions.AddStep(MoveTemp(Step));
+    History.AddStep(MoveTemp(Step));
 }
 
 TResult<FString> LFileEditsLibrary::ReadPart(FStringView Path, bool bHead)

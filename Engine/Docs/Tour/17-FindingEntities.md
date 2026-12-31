@@ -28,9 +28,9 @@ A world can hold many thousands of entities, and most code wants only a few of t
 
 ## A component goes into its storage
 
-<!-- stop {"id": "find-storage", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "ComponentType& FEntity::AddComponent(ArgumentTypes&&", "to": null, "mark": ["Registry.emplace"], "checked": "2133b468be5d"} -->
+<!-- stop {"id": "find-storage", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "ComponentType& FEntity::AddComponent(ArgumentTypes&&", "to": null, "mark": ["Registry.emplace"], "checked": "fcfe8bcb9730"} -->
 
-The world has one storage for each type of component, from the EnTT library. All transforms are side by side in one, and all colliders in another. AddComponent, which the loading of a scene and your code call, makes the new component inside the storage of its type.
+The world has one storage for each type of component, from the EnTT library. All transforms are side by side in one, and all colliders in another. AddComponent, which the loading of a scene and your code call, makes the new component inside the storage of its type. KeepStorage notes where that storage is, so that a later look at a component goes there directly.
 
 An FEntity is only a pointer to the world and a number. The number has a generation in it, so the handle of an entity that is gone stays invalid when a new entity takes its place. Keep the handle, not a reference to a component: another component can move into its place when one is removed.
 
@@ -54,7 +54,7 @@ An FEntity is only a pointer to the world and a number. The number has a generat
 
 ## MWorld::Each
 
-<!-- stop {"id": "find-each", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "void MWorld::Each(", "to": null, "mark": ["Registry.view", "const ComponentTypes&", "ApplyPendingDestroys"], "checked": "4adca8879edc"} -->
+<!-- stop {"id": "find-each", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "void MWorld::Each(", "to": null, "mark": ["Registry.view", "const ComponentTypes&", "ApplyPendingDestroys"], "checked": "23887e30251a"} -->
 
 Each calls your function for every entity that has all the components you name. It walks only the smallest of their storages, and tests each entity there for the others. If one of the components is rare, the walk is thus short, however many entities the world has. An entity that is switched off is found too.
 
@@ -64,7 +64,7 @@ Your function gets the components as const, so that it cannot change one without
 
 ## Changing a component
 
-<!-- stop {"id": "find-edit", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "ComponentType& FEntity::EditComponent() const", "to": 16, "mark": ["Registry.patch", "== Value"], "checked": "77b176f7dfbd"} -->
+<!-- stop {"id": "find-edit", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "ComponentType& FEntity::EditComponent() const", "to": 16, "mark": ["->patch(", "== Value"], "checked": "e692a36e673a"} -->
 
 To write, you ask for the component with EditComponent. It gives you the same component, but it first tells everyone who listens to the storage that this entity changes. SetIfChanged compares before it writes, so an equal value tells nobody.
 
@@ -72,7 +72,7 @@ To write, you ask for the component with EditComponent. It gives you the same co
 
 ## Watching for changes
 
-<!-- stop {"id": "find-watch", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "int32 MWorld::WatchChanges()", "to": null, "mark": ["Watch<ComponentTypes>()", "AddExisting"], "checked": "14ca810d262b"} -->
+<!-- stop {"id": "find-watch", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "int32 MWorld::WatchChanges()", "to": null, "mark": ["Watch<ComponentTypes>(Number)", "AddExisting"], "checked": "1a75e6145b0d"} -->
 
 Physics and the renderer keep copies of what the entities hold. To look at every entity for a difference would cost time also when nothing moves. So each of them asks one time for a change list of the component types that it uses.
 
@@ -108,7 +108,7 @@ Such a list is only right if every write goes through the world. A debug build t
 
 <!-- stop {"id": "find-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Round/Subsystems/SRoundSubsystem.cpp", "from": "void SRoundSubsystem::RegisterSubsystem(", "to": 11, "mark": ["ETickGroup::PostPhysics", "RegisterSubsystem<SRoundSubsystem>", "Time +="], "checked": "5a5466e927de"} -->
 
-Code that is about many entities, or about none, belongs in a subsystem. This one of the Playground counts the time and the coins of a round. To write one, derive a class from SSubsystem and override OnFixedUpdate or OnUpdate. It needs a constructor without arguments. Then register it as here, and call this function from Register in your module.
+Code that is about many entities, or about none, belongs in a subsystem. This one of the Playground counts the time and the coins of a round. To write one, derive a class from SSubsystem and override OnFixedUpdate or OnUpdate. It needs a constructor without arguments. Then register it as here. The build finds this function, so nothing calls it by hand.
 
 Each world that plays now makes one, and runs it in the group that you chose. Any behavior finds it with `GetWorld().FindSubsystem<SRoundSubsystem>()`. [World](../Technical/World.md#share-data-between-many-entities) shows each step.
 

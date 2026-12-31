@@ -1,9 +1,13 @@
 #pragma once
 
+#include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FLinearColor.h"
 #include "Core/Math/Types/FMatrix44.h"
+#include "Rendering/Types/FDetailValues.h"
+#include "Rendering/Types/FDrawSceneValue.h"
 #include "Rendering/Types/FLightGrid.h"
+#include "Rendering/Types/FRenderSettings.h"
 #include "Rendering/Types/RenderingTypes.h"
 
 // A corner of a triangle as the GPU reads it
@@ -19,8 +23,12 @@ struct FDrawVertex final
     FColor Color;
 
     /** The texture's place among all textures; 0 is plain white */
-    uint32 Texture = 0;
+    uint16 Texture = 0;
+
+    /** The place of the texture that holds its bumps; 0 for a flat one */
+    uint16 NormalMap = 0;
 };
+static_assert(sizeof(FDrawVertex) == 24, "The sprites' shader reads 24 bytes per corner");
 
 // Triangles drawn into one part of the target
 struct FDrawBatch final
@@ -38,8 +46,170 @@ struct FDrawBatch final
     /** True to add each triangle's color by its alpha, so overlapping layers add up */
     bool bLayers = false;
 
+    /** True to show the way each surface faces in place of its color */
+    bool bNormals = false;
+
     /** True to add the light of each triangle to what is there, by its alpha */
     bool bAdds = false;
+
+    /** True when something of it has bumps that light shades */
+    bool bBumps = false;
+
+    /** True when the lights of its FlatView light it */
+    bool bLit = false;
+
+    /** How thick the fog over it is; 0 for none */
+    float Fog = 0.0f;
+
+    /** Which of the pass's FlatViews has its light and fog; IndexNone for what shows as it is */
+    int32 FlatView = IndexNone;
+
+    /** Which of the list's Tiles it draws in place of triangles; IndexNone for triangles */
+    int32 Tiles = IndexNone;
+
+    /** Which of the list's Waters its triangles show; IndexNone for a texture */
+    int32 Water = IndexNone;
+};
+
+// A square of tiles in view, as the shader of tiles reads it
+struct FDrawTileChunk final
+{
+    /** Where its bottom left is, in cells to the right and up */
+    int32 X = 0;
+    int32 Y = 0;
+
+    /** Where its cells start among those of all chunks in the list */
+    uint32 FirstCell = 0;
+    uint32 Unused = 0;
+};
+static_assert(sizeof(FDrawTileChunk) == 16, "The shader of tiles reads 16 bytes per chunk");
+
+// A grid of tiles as one view sees it
+struct FDrawTiles final
+{
+    /** The bottom left of the cell 0, 0 in clip space without depth, and how one cell to the right and one up move a point there */
+    FVector Origin;
+    FVector Right;
+    FVector Up;
+
+    /** The size of a picture, the way from one to the next, and where the first starts, as shares of the texture */
+    FVector2 PictureSize;
+    FVector2 Step;
+    FVector2 First;
+
+    /** The size of a pixel of the texture, as a share of it */
+    FVector2 Pixel;
+
+    /** The texture's place among all textures, and that of the one that holds its bumps; 0 for a flat one */
+    uint32 Texture = 0;
+    uint32 NormalMap = 0;
+
+    /** How many pictures a row of the texture has, and how many there are */
+    uint32 Columns = 1;
+    uint32 Count = 0;
+
+    /** Multiplies the texture */
+    FColor Tint;
+
+    /** Its run in the list's TileChunks */
+    int32 FirstChunk = 0;
+    int32 ChunkCount = 0;
+};
+
+// The water that a batch of triangles shows. Of each corner, TextureCoordinate is then its place along the water, the red of Color how steep it
+// falls, and Texture with NormalMap the bits of its depth
+struct FDrawWater final
+{
+    /** The color that deep water has, and what the water looks like */
+    FLinearColor Color;
+    FWaterLook Look;
+
+    /** The time that waves go by, in seconds */
+    float Time = 0.0f;
+
+    /** True for water cut through, whose waves are its edge; false for a surface seen from above */
+    bool bCut = false;
+};
+
+// Post processes that run over all that a pass drew so far, in one part of its target. Without any, that picture is only kept, for the water
+// drawn next, which shows it bent
+struct FDrawOver final
+{
+    /** How many of the pass's batches they run over; those after it are drawn on top */
+    int32 BatchCount = 0;
+
+    /** The part of the target that they change, in pixels */
+    FVector2 ViewportPosition;
+    FVector2 ViewportSize;
+
+    /** The post processes, in order */
+    TArray<FPostProcessRun> Runs;
+
+    /** Without any: the box of that part that is kept, in its pixels */
+    FVector2 Min;
+    FVector2 Max;
+};
+
+// A light on the plane of a 2D scene, as its shader reads it
+struct FDrawFlatLight final
+{
+    /** Stands in FirstCloseness for a light without shadows */
+    static constexpr uint32 NoShadows = 0xFFFFFFFF;
+
+    /** Where it is on the picture, in clip space without depth */
+    FVector Clip;
+
+    /** How far it reaches, in centimeters; 0 for the sun, which reaches everything */
+    float Range = 0.0f;
+
+    /** Its brightness in candela, or in lux for the sun, times its color and the exposure */
+    FVector Intensity;
+
+    /** How far in front of the plane it hangs, in centimeters. For the fog, over how much height it thins to about a third */
+    float Height = 50.0f;
+
+    /** The way it shines: right and up on the plane, then off it. For the sun the way to it: right and down on the picture */
+    FVector Direction;
+
+    /** How far off the plane its cone starts */
+    float Depth = 0.0f;
+
+    /** The cosines of the angles from its axis inside which it shines fully, and where its light ends */
+    float CosInner = -1.0f;
+    float CosOuter = -2.0f;
+
+    /** How wide it is, in centimeters */
+    float Size = 0.0f;
+
+    /** Where in the FlatCloseness of the list its own start */
+    uint32 FirstCloseness = NoShadows;
+};
+static_assert(sizeof(FDrawFlatLight) == 64, "The shader of 2D lights reads 64 bytes per light");
+
+// The light on the plane of a 2D scene as one view sees it
+struct FDrawFlatView final
+{
+    /** The size of the view, in pixels */
+    FVector2 Size;
+
+    /** The light that falls everywhere from all sides, and that of the sun, both times the exposure */
+    FLinearColor Even;
+    FLinearColor Sun;
+
+    /** How one centimeter to the right and one up on the plane move a point in clip space without depth */
+    FVector Right;
+    FVector Up;
+
+    /** Its run in the list's FlatLights. Two more follow it: the sun, for a view with bumps, and the heights of the fog */
+    int32 FirstLight = 0;
+    int32 LightCount = 0;
+
+    /** The color of its fog. When it glows, the light at each place still multiplies it */
+    FVector FogColor;
+    bool bFogGlows = false;
+
+    /** True when the fog gets thinner toward the top of the picture */
+    bool bFogThins = false;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it
@@ -48,10 +218,10 @@ struct FDrawShape final
     /** Where it is, relative to the eye */
     FVector From;
 
-    /** A line's width or a point's side in pixels, or a billboard's side in centimeters */
+    /** The width of a line or an arrow, or a point's side, in pixels, or a billboard's side in centimeters */
     float Size = 1.0f;
 
-    /** A line's end, relative to the eye */
+    /** The end of a line or an arrow, relative to the eye */
     FVector To;
 
     /** Its color, eight bits per channel, red lowest */
@@ -65,9 +235,14 @@ struct FDrawShape final
 
     /** 1 to draw it over the scene's surfaces */
     uint32 OnTop = 0;
-    uint32 Unused = 0;
+
+    /** An arrow's head: how long and wide it is and how round its corners are, as many times the width of its line */
+    float HeadLength = 0.0f;
+    float HeadWidth = 0.0f;
+    float HeadRound = 0.0f;
+    uint32 Unused[2] = {};
 };
-static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per shape");
+static_assert(sizeof(FDrawShape) == 64, "The shapes shader reads 64 bytes per shape");
 
 // How the particles of one emitter look, as their shader reads it
 struct FDrawParticleGroup final
@@ -137,32 +312,20 @@ struct FDrawScene final
     /** Seconds since the last frame, for automatic exposure and the shadow cache */
     float DeltaTime = 0.0f;
 
-    /** True when the pages of the sun's shadow map are kept over frames */
-    bool bShadowCache = true;
+    /** The settings, as they were when the scene was drawn */
+    FRenderSettings Settings;
 
-    /** True to draw the clouds with fewer steps */
-    bool bFastClouds = false;
+    /** Which start of the views this is; a view that keeps something of another one forgets it */
+    uint32 ViewStart = 0;
 
-    /** True when the camera skips meshes hidden behind what it saw last frame */
-    bool bOcclusionCulling = true;
-
-    /** True when each pixel's light is worked out once, after all meshes are drawn */
-    bool bVisibilityBuffer = true;
-
-    /** True when edges are smoothed over frames */
-    bool bAntiAliasing = true;
-
-    /** Which start of the smoothing this is; a view with the history of another one starts anew */
-    uint32 SmoothingStart = 0;
-
-    /** The most clusters that the view has room for, its shadows included */
-    int32 MostClusters = 1048576;
-
-    /** The most pixels that what is drawn may stray from the full mesh */
-    float DetailError = 1.0f;
+    /** What each of the detail rules gives in this view, by their number */
+    TArray<FDetailValues> Detail;
 
     /** The meshes, kept from frame to frame */
     class MInstanceScene* Instances = nullptr;
+
+    /** The values that its materials read, by the places of MSceneValuePlaces; made once submitted */
+    TArray<FDrawSceneValue> Values;
 
     /** The point and spot lights; once submitted, only those reaching the view, nearest first */
     TArray<FDrawLight> Lights;
@@ -207,8 +370,14 @@ struct FDrawPass final
     /** The 3D scene drawn first, if any */
     TOptional<FDrawScene> Scene;
 
+    /** The lights of 2D scenes that Batches name */
+    TArray<FDrawFlatView> FlatViews;
+
     /** The triangles, in order */
     TArray<FDrawBatch> Batches;
+
+    /** The post processes over them, in order */
+    TArray<FDrawOver> Overs;
 };
 
 // Everything drawn in a frame, before the GPU sees it
@@ -219,6 +388,18 @@ struct FDrawList final
 
     /** Three per triangle, each naming a vertex */
     TArray<uint32> Indices;
+
+    /** The lights of the 2D scenes in view, and how close what stops those with shadows is in each way */
+    TArray<FDrawFlatLight> FlatLights;
+    TArray<float> FlatCloseness;
+
+    /** The grids of tiles, their chunks in view, and the cells of those */
+    TArray<FDrawTiles> Tiles;
+    TArray<FDrawTileChunk> TileChunks;
+    TArray<TSharedPtr<const TArray<uint32>>> TileCells;
+
+    /** What the triangles of water look like */
+    TArray<FDrawWater> Waters;
 
     /** The passes, in order */
     TArray<FDrawPass> Passes;

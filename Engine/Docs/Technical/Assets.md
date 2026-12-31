@@ -87,6 +87,7 @@ if (Crate.IsError())
 | `AnimationSet` | `.asset` | All that a character can play. See [Animation](Animation.md) |
 | `TerrainSculpt` | made in the editor | What the brushes changed on a [terrain](Terrain.md) |
 | `Data` | `.toml` | Your own data |
+| `DataTable` | made in the editor | Many data assets in one file, a row for each. See [Data Files](../Toolkit/DataFiles.md) |
 
 Each type belongs to the module that loads it. The module registers the type in `MAssetTypeRegistry` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/Types/FAudioAssetTypes.h`.
 
@@ -124,10 +125,43 @@ LDataAssetTypesLibrary::Register<FQuest>(Registries.GetRegistry<MAssetTypeRegist
 
 The type is called `Quest`, after its struct. Your game reads a file with `SDataLibrarySubsystem::Find<FQuest>`, as for a [data type](#make-your-own-data-type).
 
-Any open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditorRegistry`:
+Any open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own. If the asset is one text file, make the class from `MFileAssetEditor`, and write only what is special about your type:
 
 ```cpp
-#include "EditorFramework/AssetEditors/Objects/MAssetEditor.h"
+#include "EditorFramework/AssetEditors/Objects/MFileAssetEditor.h"
+#include "EditorFramework/AssetEditors/Types/FOpenAssetFile.h"
+
+// Asset, Problem, bChanged and Title come from FOpenAssetFile
+struct FQuestEditorData final : FOpenAssetFile
+{
+    FQuest Quest;
+};
+
+class MQuestEditor final : public MFileAssetEditor
+{
+public: // Functions
+    MQuestEditor(IEditorContext& Editor, FAssetId Asset)
+        : MFileAssetEditor(Editor, Data, Asset, FQuestAssetTypes::Quest)
+    {
+        Read();
+    }
+
+private: // Functions
+    TResult<void> ReadText(const FString& Text) override;
+    TResult<FString> WriteText(const FString& Before) override;
+    void DrawFile(FVector2 Size) override;
+    void DrawFileFields(WAssetFieldsWidget& Fields) override;
+
+private: // Variables
+    FQuestEditorData Data;
+};
+```
+
+`ReadText` takes in what the file says, and `WriteText` gives the text with the changes. `DrawFile` draws the asset, and `DrawFileFields` draws the fields beside it. When something changes, set `Data.bChanged`. The class then saves the file for undo in this tab, shows what is wrong with a file that it cannot read, and offers a copy of an asset that comes with the engine.
+
+Register the class in `MAssetEditorRegistry`:
+
+```cpp
 #include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
 
 FAssetEditorDesc Desc;
@@ -139,7 +173,30 @@ Desc.Create = [](IEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEdi
 Registries.GetRegistry<MAssetEditorRegistry>().Register(MoveTemp(Desc));
 ```
 
-`DrawView` draws the asset, and `DrawFields` draws the fields beside it. The tab saves a change when the field is let go. Your class must also have `Read`, which reads the asset again, `HasChange`, which tells if there is a change to save, and `Save`, which writes it to the file.
+The tab saves a change when the field is let go. For an asset that is not one text file, make the class from `MAssetEditor` in place of `MFileAssetEditor`, and write all of its functions: `Read`, `HasChange`, `Save`, `DrawView` and `DrawFields`.
+
+Any asset editor can have more:
+
+| Function | Use |
+| --- | --- |
+| `AddFacts` | Sections in the column on the right, such as the length of a sound or the triangles of a model |
+| `DrawBar` | Buttons in the bar over the view, after the name of the asset |
+| `HasShowMenu`, `DrawShowMenu` | A **Show** menu in the bar, to choose what the view draws |
+| `Play` | What the command `asset.play` does while the tab is in front |
+| `Update` | Runs in each frame while the tab shows |
+| `Render` | Draws the 3D pictures that the view shows |
+
+To show a model, put an `MPreviewScene` in your class. Call its `ShowMesh`, its `Draw` from `DrawView`, and its `Render` from `Render`. It moves with the mouse and fits the model.
+
+The other functions of `FAssetEditorDesc` say how the editor treats the type elsewhere. Set only those that you need:
+
+| Function | Use |
+| --- | --- |
+| `GetPlaced` | What an asset puts into a scene when you drag it there: the components, their values and the children |
+| `Describe` | Changes the picture of an asset in lists. Set `PictureOf` to show the picture of a texture or a mesh |
+| `GetSummary` | One line about an asset, such as its size, for when it is selected in the **Content Browser** |
+
+The asset types of the engine use the same functions. See `LBuiltInAssetsLibrary` for examples.
 
 To let people change many assets of the type at once in **Shared Properties**, tell the editor how to read and write their values. Register this in `MAssetValuesRegistry`:
 
@@ -169,15 +226,33 @@ A new file in `Content` becomes a `.asset` file in the programs that link the pr
 
 ### Make your own data type
 
-Use this for the values of your game, such as items and enemies. Each file holds one of them.
+Use this for the values of your game, such as items and enemies. Each file holds one of them, or a table holds them all.
 
 1. Write a struct with [properties](Reflection.md), such as `FItem`, and register it in `Register` of your module: `Types.RegisterStruct<FItem>();`
 2. Build the project and open the editor.
-3. Make a new **Data** asset, open it, and select **Item**.
+3. Make a new **Data Table**, open it, and select **Item**. For a single file, make a **Data** asset.
 
 When each item needs values of its own kind, such as effects, give the struct a list of `TAnyOf`. Refer to [Properties](Reflection.md#hold-a-value-of-any-type-of-a-kind).
 
-The tab shows the values of the file beside a table of all your items. You can change both. **New Item** makes the next one.
+The tab shows a table of all your items, and the values of the chosen one beside it. You can change both. [Data Files](../Toolkit/DataFiles.md) shows all that the table can do.
+
+A row of a table is an asset like any other. It has its own id, so your code reads it in the same way as a file, and it can move out of the table and back while everything that uses it keeps working. In the table's file, each row starts with a line `#~ asset` and its name, then comes the text that a file of its own would have:
+
+```toml
+[Asset]
+Id = "0d2f8a52-5a0c-4a7e-9d9c-3a1f7a1b6c11"
+Type = "DataTable"
+#~ data
+#~ asset Iron
+[Asset]
+Id = "7eaca766-22ad-420e-8109-690bde84d0af"
+Type = "Data"
+#~ data
+[Item]
+Title = "Iron"
+```
+
+When your module has a type of its own whose files hold one struct, set `bInTables` in its `FAssetTypeDesc`, and tables take it too. `LDataAssetTypesLibrary` does this for you.
 
 Your game reads a file through `SDataLibrarySubsystem`:
 
@@ -293,7 +368,7 @@ Assets.RequestTexture(Id);
 const TSharedPtr<ATextureAsset> Texture = Assets.FindTexture(Id);
 ```
 
-`FindTexture` returns null until the texture is ready. Meshes have the same functions, `RequestMesh` and `FindMesh`.
+`FindTexture` returns null until the texture is ready. Meshes have the same functions, `RequestMesh` and `FindMesh`. Ask in each frame in which you need the asset, or keep the pointer that `FindTexture` or `FindMesh` gives. When another scene opens, the engine frees what nobody asked for since then and nobody keeps.
 
 ### Make an image in code
 
@@ -344,6 +419,23 @@ The editor cooks each mesh the first time that it reads it: it stores the mesh i
 
 Type `asset.cook` in the command bar to cook every mesh of the project at once. Your game also runs without cooked data, but it loads slower, because it cuts each mesh again.
 
+### Keep what you made from an asset
+
+When your system makes something from an asset, such as a route from a file, keep it in a `TAssetStore`. The store forgets by itself what came from a file that changed, so your system makes it again:
+
+```cpp
+#include "Assets/Types/TAssetStore.h"
+
+// A member of the system: TAssetStore<FRoute> Routes;
+const FRoute& SRoutesSubsystem::GetRoute(const MAssetRegistry& Assets, FAssetId Id)
+{
+    const FRoute* const Kept = Routes.Find(Assets, Id);
+    return Kept != nullptr ? *Kept : Routes.Add(Id, ReadRoute(Assets, Id));
+}
+```
+
+Keep a file that cannot be read too, such as with a `TOptional`. Then your system does not read it again in each frame.
+
 ### Give a whole game its assets
 
 A game needs some assets that belong to no entity, such as its first menu. Put these ids in a struct in the settings of the project. [Settings and Console](SettingsAndConsole.md) tells you how.
@@ -353,6 +445,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 1. At startup, each module registers its types of asset. Then `MAssetRegistry` reads the head of each `.asset` file in `Content`, many at the same time. Later it reads only the files that are new or changed.
 2. It keeps a list of ids with the path of each file.
 3. When something uses an id, the engine finds the path, loads the file and keeps the result in memory.
+   When `LoadScene` opens another scene, the meshes, materials and textures that only the scene before used are freed, a short time after the new scene has loaded.
 4. When a file changes on disk, the engine loads it again. The system tells the engine about each change, so this costs almost no time. A drive that cannot do this, such as some network drives, is compared once a second. Shipping builds do not reload.
 
 ## Limits
@@ -370,6 +463,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | `MAssetRegistry` | Finds the file of an id |
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<ASoundAsset>` |
 | `SRenderAssetsSubsystem` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
+| `TAssetStore` | Keeps what a system made from assets, until their files change |
 | `SDataLibrarySubsystem` | Reads data files into your structs, and reads them again when they change |
 | `MAssetLoader` | Reads the CPU data of meshes and height maps, and keeps meshes, height maps and images made in code. Find it with `Application.GetSubsystem<MAssetLoader>()` |
 | `LCookLibrary` | Cooks models |

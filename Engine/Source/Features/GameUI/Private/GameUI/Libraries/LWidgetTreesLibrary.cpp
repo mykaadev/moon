@@ -1,7 +1,6 @@
 #include "GameUI/Libraries/LWidgetTreesLibrary.h"
 
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
-#include "Core/Reflection/Libraries/LReflectionLibrary.h"
 
 FString LWidgetTreesLibrary::GetCategory(const FWidgetTree& Tree, FStringView Path)
 {
@@ -28,6 +27,21 @@ bool LWidgetTreesLibrary::IsInside(const FWidgetTree& Tree, int32 Index, int32 P
         }
     }
     return false;
+}
+
+int32 LWidgetTreesLibrary::GetEnd(const FWidgetTree& Tree, int32 Index)
+{
+    int32 End = Index + 1;
+    while (End < Tree.Nodes.Num() && Tree.Nodes[End].ParentIndex >= Index)
+    {
+        ++End;
+    }
+    return End;
+}
+
+void LWidgetTreesLibrary::Sort(FWidgetTree& Tree)
+{
+    (void)Order(Tree, GetChildren(Tree), IndexNone);
 }
 
 FString LWidgetTreesLibrary::MakeName(const FWidgetTree& Tree, FStringView Base, int32 Except)
@@ -102,16 +116,6 @@ int32 LWidgetTreesLibrary::CopyInto(FWidgetTree& Tree, const TArray<TArray<int32
     FWidgetNode Copy = Tree.Nodes[Index];
     Copy.Name = MakeName(Tree, Copy.Name);
     Copy.ParentIndex = Parent;
-    if (Copy.Object.Make != nullptr)
-    {
-        // An object of its own, so a change of the copy leaves the first as it is
-        const FWidgetObject Source = Copy.Object;
-        Copy.Object = Source.Make();
-        for (const FPropertyInfo& Property : Source.Struct->Properties)
-        {
-            LReflectionLibrary::Copy(Property, Copy.Object.Object, Source.Object);
-        }
-    }
     const int32 Place = Tree.Nodes.Add(MoveTemp(Copy));
     for (const int32 Child : Children[Index])
     {

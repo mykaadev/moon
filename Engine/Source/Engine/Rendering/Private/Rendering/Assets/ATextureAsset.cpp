@@ -23,6 +23,7 @@ void ATextureAsset::SwapImage(ATextureAsset& Other)
 {
     Swap(Image, Other.Image);
     Swap(Size, Other.Size);
+    Swap(NormalMap, Other.NormalMap);
 }
 
 bool ATextureAsset::HasSharpPixels() const

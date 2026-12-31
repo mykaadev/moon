@@ -8,10 +8,10 @@ Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
 Local.Location = [8000.0, 5000.0, 0.0]
 
 [Components.TerrainModifier]
-Area = { Type = "Circle", Radius = 800.0 }
+Area = { Type = "TerrainCircleArea", Radius = 800.0 }
 Actions = [
-    { Type = "Raise", Height = 4500.0 },
-    { Type = "Noise", Height = 900.0, Noise = { Scale = 4000.0, Octaves = 6, Fractal = "Ridged" } },
+    { Type = "TerrainRaiseAction", Height = 4500.0 },
+    { Type = "TerrainNoiseAction", Height = 900.0, Noise = { Scale = 4000.0, Octaves = 6, Fractal = "Ridged" } },
 ]
 Falloff = 5500.0
 Order = 1

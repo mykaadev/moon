@@ -1,0 +1,14 @@
+[Object]
+Id = "d53cf16b-36a5-5bda-80ae-34b5739eb613"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.SceneSettings]
+Plane = "TopDown"
+bFlat = true
+Notes = "A 2D character seen from above. Move with W, A, S and D, and run with Left Shift. It slides along the walls and the round pillars, and pushes the crates."

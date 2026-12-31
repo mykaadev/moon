@@ -252,6 +252,8 @@ A value of a kind is safer: a save writes the text back as it was. This also hel
 | `MeshPartOf("Mesh")` | `FString` | Offers the parts of the mesh that the property `Mesh` selects |
 | `Options("EntityProperties")` | `FString` | Offers a list to pick from. Refer to [Editor](Editor.md#offer-a-list-to-pick-from) for the lists of the engine and your own |
 | `Suggestions("InputActions")` | `FString` | Offers a list to pick from, and also takes a text that is not in the list. The lists are the ones of `Options` |
+| `MultiLine` | `FString` | The field shows several lines, for a text such as code |
+| `Outline` | `TArray<FVector2>` | The corners around an area on the 2D plane of the scene. The viewport has [handles](../Toolkit/Outlines.md) to change them |
 | `Localized("Items.Names")` | `FString`, `TArray<FString>` | Players read the text, so languages can translate it. The name is its category in the language files |
 | `Setting` | Settings structs | The property is a setting. Refer to [Settings and Console](SettingsAndConsole.md) |
 | `ReadAtStart` | Settings | The setting is read one time, at the start |
@@ -266,7 +268,7 @@ const FString Title = Localization.GetText(FText::FromSource(Item.Title, "Items.
 
 `Localization` is the `SLocalizationSubsystem` of the session. Refer to [Localization](Localization.md) for texts in code, and for how to translate them.
 
-`MSTRUCT` takes only `DisplayName`, and `Category` and `Tooltip` for a type of a kind.
+`MSTRUCT` takes only `DisplayName`, and for a type of a kind also `Category`, `Tooltip` and `Shows`. `Shows("What")` is for a type that only holds a value of another kind, in its property `What`: people then pick the types of that kind directly, in the same list.
 
 ### Types
 

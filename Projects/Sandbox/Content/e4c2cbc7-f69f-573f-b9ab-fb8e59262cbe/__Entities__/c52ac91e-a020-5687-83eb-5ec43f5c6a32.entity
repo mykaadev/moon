@@ -1,0 +1,12 @@
+[Object]
+Id = "c52ac91e-a020-5687-83eb-5ec43f5c6a32"
+Name = "Green Pane Far"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-60.0, 310.0, 70.0]
+Local.Scale = [0.06, 1.6, 1.6]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "39b7d003-7be7-59dd-93b5-91175635a32c"

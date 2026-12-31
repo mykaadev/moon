@@ -8,9 +8,9 @@ Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
 Local.Location = [0.0, 0.0, 0.0]
 
 [Components.TerrainModifier]
-Area = { Type = "Everywhere" }
+Area = { Type = "TerrainWholeArea" }
 Actions = [
-    { Type = "Noise", Height = 700.0, Noise = { Scale = 7000.0, Octaves = 5 } },
+    { Type = "TerrainNoiseAction", Height = 700.0, Noise = { Scale = 7000.0, Octaves = 5 } },
 ]
 Falloff = 0.0
 Order = 0

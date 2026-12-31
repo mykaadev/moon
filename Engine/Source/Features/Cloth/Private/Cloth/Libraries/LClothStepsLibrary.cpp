@@ -5,9 +5,6 @@
 // In how many parts a step is solved
 static constexpr int32 PartsPerStep = 8;
 
-// How fast things fall, in centimeters per second squared
-static constexpr float Gravity = 981.0f;
-
 // Half of what a cubic meter of air weighs, in kilograms, times how much a flat sheet catches
 static constexpr float AirPressure = 0.75f;
 
@@ -22,6 +19,8 @@ static constexpr float Grip = 0.3f;
 
 void LClothStepsLibrary::Reset(FClothState& Cloth)
 {
+    // A sheet that is perfectly flat never begins to fold, so each point starts with a little push of its own, in centimeters per second
+    static constexpr float Nudge = 3.0f;
     const int32 Count = Cloth.Shape.Rest.Num();
     Cloth.Points.SetNum(Count);
     Cloth.Before.SetNum(Count);
@@ -30,7 +29,8 @@ void LClothStepsLibrary::Reset(FClothState& Cloth)
     {
         Cloth.Points[Index] = Cloth.Place.TransformPosition(Cloth.Shape.Rest[Index]);
         Cloth.Before[Index] = Cloth.Points[Index];
-        Cloth.Speeds[Index] = FVector::Zero();
+        const float Own = static_cast<float>(Index);
+        Cloth.Speeds[Index] = FVector(LMathLibrary::Sin(Own * 1.3f), LMathLibrary::Sin(Own * 2.1f), LMathLibrary::Sin(Own * 3.7f)) * Nudge;
     }
 }
 
@@ -92,7 +92,7 @@ void LClothStepsLibrary::Step(FClothState& Cloth, float DeltaTime)
         Pull(Shape.Folds, Cloth.Settings.Stiffness * Cloth.Settings.Stiffness, Points);
         HoldBack(Shape, Points);
         Pull(Shape.Edges, 1.0f, Points);
-        for (const FClothBody& Body : Cloth.Bodies)
+        for (const FSolidBody& Body : Cloth.Bodies)
         {
             PushOut(Cloth, Body, Share, Work);
         }
@@ -123,11 +123,13 @@ void LClothStepsLibrary::AddAir(const FClothState& Cloth, FWork& Work)
         return;
     }
 
-    // Eddies about a meter long travel with the wind, and blow to its sides and up and down
+    // Eddies about a meter long travel with the wind, and blow to its sides and up and down, or off and along a picture
     static constexpr float Turn = 1.0f / (2.0f * LMathLibrary::Pi);
     const FVector Way = Cloth.Air / Speed;
     const FFloat4 Along = LFoursLibrary::From(Way);
-    const FFloat4 Aside = LFoursLibrary::Make(-Way.Y, Way.X, 0.0f, 0.0f) * Speed;
+    const bool bPicture = !(Cloth.Depth == FVector::Zero());
+    const FFloat4 Aside = LFoursLibrary::From(bPicture ? Cloth.Depth : FVector(-Way.Y, Way.X, 0.0f)) * Speed;
+    const FFloat4 Up = LFoursLibrary::From(bPicture ? FVector::CrossProduct(Way, Cloth.Depth) : FVector::Up());
     const FFloat4 Center = LFoursLibrary::From(Cloth.Place.Location);
     const float Gone = 0.7f * Speed * Cloth.Time;
     for (int32 Index = 0; Index < Cloth.Points.Num(); ++Index)
@@ -135,9 +137,9 @@ void LClothStepsLibrary::AddAir(const FClothState& Cloth, FWork& Work)
         const FFloat4 Away = Work.Points[Index] - Center;
         const float Far = LFoursLibrary::Dot(Away, Along) - Gone;
         const FFloat4 Waves = LFoursLibrary::SinTurns(
-            Far * LFoursLibrary::Make(0.037f * Turn, 0.081f * Turn, 0.053f * Turn, 0.0f) + Away.z * LFoursLibrary::Make(0.011f * Turn, -0.023f * Turn, 0.031f * Turn, 0.0f)
+            Far * LFoursLibrary::Make(0.037f * Turn, 0.081f * Turn, 0.053f * Turn, 0.0f) + LFoursLibrary::Dot(Away, Up) * LFoursLibrary::Make(0.011f * Turn, -0.023f * Turn, 0.031f * Turn, 0.0f)
             + LFoursLibrary::Make(0.0f, 1.7f * Turn, 4.1f * Turn, 0.0f));
-        Work.Air[Index] = Air + Aside * (0.3f * Waves.x + 0.18f * Waves.y) + LFoursLibrary::Make(0.0f, 0.0f, Speed * 0.12f, 0.0f) * Waves.z;
+        Work.Air[Index] = Air + Aside * (0.3f * Waves.x + 0.18f * Waves.y) + Up * (Speed * 0.12f * Waves.z);
     }
 }
 
@@ -153,10 +155,10 @@ void LClothStepsLibrary::Push(const FClothState& Cloth, float DeltaTime, FWork& 
     FFloat4* const Speeds = Work.Speeds.GetData();
     FFloat4* const Meets = Work.Meets.GetData();
     FFloat4* const Gained = Work.Gained.GetData();
-    const FFloat4 Fall = LFoursLibrary::Make(0.0f, 0.0f, Gravity * DeltaTime, 0.0f);
+    const FFloat4 Fall = LFoursLibrary::Make(Cloth.Gravity.X * DeltaTime, Cloth.Gravity.Y * DeltaTime, Cloth.Gravity.Z * DeltaTime, 0.0f);
     for (int32 Index = 0; Index < Count; ++Index)
     {
-        Speeds[Index] -= Fall * Free[Index];
+        Speeds[Index] += Fall * Free[Index];
         Meets[Index] = (Air[Index] - Speeds[Index]) * (1.0f / 3.0f);
         Gained[Index] = FFloat4(0.0f);
     }
@@ -245,7 +247,7 @@ void LClothStepsLibrary::HoldBack(const FClothShape& Shape, FFloat4* Points)
     }
 }
 
-void LClothStepsLibrary::PushOut(const FClothState& Cloth, const FClothBody& Body, float Share, FWork& Work)
+void LClothStepsLibrary::PushOut(const FClothState& Cloth, const FSolidBody& Body, float Share, FWork& Work)
 {
     const FTransform Place = FTransform::Blend(Body.Before, Body.Now, Share);
     const FQuat Back = Place.Rotation.Inverse();

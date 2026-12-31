@@ -17,6 +17,16 @@ public Sampler2DShadow DepthMaps[];
 [[vk::binding(3, 0)]]
 public Texture2D<uint4> NumberImages[];
 
+// A value that a scene has once for all its materials
+public struct FSceneValue
+{
+    // A color or a vector; a number is there three times
+    public float3 Value;
+
+    // 0 when the scene does not have it, and each material shows its own instead
+    public uint bGiven;
+};
+
 // A view's exposure, kept in GPU memory from frame to frame
 public struct FExposure
 {

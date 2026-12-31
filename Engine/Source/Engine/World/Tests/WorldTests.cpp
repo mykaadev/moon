@@ -53,6 +53,27 @@ TEST_CASE("Behaviors sit on entities, start once, and run in each tick group in 
     Log.SetNum(0);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log == TArray<FString>{"pre", "pre2", "post", "late"});
+
+    // An entity stops with a parent that is made inactive, two above it too, and goes on once it has another
+    const FEntity House = World->CreateEntity("House");
+    const FEntity Room = World->CreateEntity("Room");
+    REQUIRE(Room.SetParent(House));
+    REQUIRE(Door.SetParent(Room));
+    const auto Step = [&World, &Log]()
+    {
+        Log.SetNum(0);
+        World->FixedUpdate(1.0f / 60.0f);
+        return Log.Num();
+    };
+    CHECK(Step() == 4);
+    House.SetActive(false);
+    CHECK(Step() == 1);
+    REQUIRE(Door.SetParent(FEntity()));
+    CHECK(Step() == 4);
+    REQUIRE(Door.SetParent(Room));
+    CHECK(Step() == 1);
+    House.SetActive(true);
+    CHECK(Step() == 4);
 }
 
 TEST_CASE("A behavior goes with its entity or when removed, running OnDestroy, and a step finishes before it is let go")

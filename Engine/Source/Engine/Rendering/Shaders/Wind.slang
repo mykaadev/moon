@@ -323,7 +323,6 @@ public FSwayForce GetForce(FPrimitive Primitive, FWindState Wind)
         Force.Air += Change - float3(Wind.Direction * Along, 0.0);
     }
     Force.Push = 1.0;
-    Force.Reach = 0.0;
     return Force;
 }
 

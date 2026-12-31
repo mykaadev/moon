@@ -31,6 +31,9 @@ struct FTransactionStep final
 
     /** Makes the part again, or fails as Undo does */
     TFunction<TResult<void>()> Redo{};
+
+    /** True when the part can never be taken back, or made again without bBack, as with a file that is gone. Null: it always may be */
+    TFunction<bool(bool bBack)> IsLost{};
 };
 
 // One change that can be undone, as History lists it
@@ -47,4 +50,7 @@ struct FTransactionInfo final
 
     /** The commands it ran, as they would be typed, in order */
     TArray<FString> Commands;
+
+    /** An asset that it is about, for a tool to show, or invalid */
+    FAssetId Asset;
 };

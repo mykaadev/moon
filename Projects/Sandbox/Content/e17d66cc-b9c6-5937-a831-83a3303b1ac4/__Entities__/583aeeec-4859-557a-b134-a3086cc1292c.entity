@@ -1,0 +1,13 @@
+[Object]
+Id = "583aeeec-4859-557a-b134-a3086cc1292c"
+Name = "Hut Lamp"
+Format = 1
+Folder = "Hut"
+
+[Components.Transform]
+Local.Location = [560.0, 1150.0, 220.0]
+
+[Components.PointLight]
+Intensity = 160.0
+Color = "#FFB45AFF"
+Range = 700.0

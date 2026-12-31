@@ -12,7 +12,7 @@ static constexpr float NameWidth = 170.0f;
 static constexpr float SwitchWidth = 36.0f;
 
 FPropertyTableEvent WPropertyTableWidget::Draw(FStringView Id, TArrayView<const FPropertyTableRow> Rows, const FPropertyGridContext& Context,
-    float Height, const TFunction<void(int32 Row, const FPropertyEdit& Edit)>& OnBeforeEdit)
+    float Height, const TFunction<void(int32 Row, const FPropertyEdit& Edit)>& OnBeforeEdit, FUITableSort* Sort)
 {
     FPropertyTableEvent Event;
     TArray<FPropertyColumnView> Properties = LPropertiesLibrary::BuildColumns(Rows);
@@ -27,7 +27,7 @@ FPropertyTableEvent WPropertyTableWidget::Draw(FStringView Id, TArrayView<const 
     {
         Columns.Add(FUIColumn::Fixed(Column.Label, Column.Width));
     }
-    if (!LUILibrary::BeginTable(Id, Columns, Height))
+    if (!LUILibrary::BeginTable(Id, Columns, Height, true, Sort))
     {
         return Event;
     }
@@ -57,7 +57,17 @@ FPropertyTableEvent WPropertyTableWidget::Draw(FStringView Id, TArrayView<const 
         }
         LUILibrary::Icon(Row.Icon, Row.Color);
         LUILibrary::SameLine();
-        LUILibrary::TextClipped(Row.Name, LUILibrary::GetAvailableSize().X, bOn ? EUITone::Normal : EUITone::Faint);
+        if (Row.NewName != nullptr)
+        {
+            FUIValueField Options;
+            Options.bFocus = Row.bFocusName;
+            LUILibrary::SetNextWidth(LUILibrary::GetAvailableSize().X);
+            Event.Named = LUILibrary::ValueField("Name", *Row.NewName, Options) != EUIFieldEvent::None ? Index : Event.Named;
+        }
+        else
+        {
+            LUILibrary::TextClipped(Row.Name, LUILibrary::GetAvailableSize().X, bOn ? EUITone::Normal : EUITone::Faint);
+        }
 
         // The properties of the row's own type, in their columns; the others stay empty
         const TArray<FPropertyRowView> Values = LPropertiesLibrary::BuildRows(RowId, *Row.Struct, Row.Object, Context);

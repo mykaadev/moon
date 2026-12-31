@@ -1,0 +1,53 @@
+# The corners of a polygon are dragged, added and deleted in the viewport. Each is one step to undo, and Esc takes a drag back
+scene.open --scene=Platforms
+script.wait --frames=20
+select Hill
+view.focus
+script.wait --frames=40
+script.mouse --panel=Scene.Viewport --at=784,258 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=784,258 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=784,198 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=784,198 --do=up
+script.wait --frames=3
+script.expect --entity=Hill --path=Collider2D.Points[2].Y --above=190
+capture.screenshot --file=EditOutline/Dragged.png --panel=window
+edit.undo
+script.wait --frames=3
+script.expect --entity=Hill --path=Collider2D.Points[2].Y --value=125.0
+# Esc takes back what the mouse still holds
+script.mouse --panel=Scene.Viewport --at=784,258 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=784,198 --do=move
+script.wait --frames=3
+script.expect --entity=Hill --path=Collider2D.Points[2].Y --above=190
+script.key Escape
+script.wait --frames=3
+script.expect --entity=Hill --path=Collider2D.Points[2].Y --value=125.0
+script.mouse --panel=Scene.Viewport --at=784,198 --do=up
+script.wait --frames=3
+script.expect --selected=Hill
+# With Ctrl, a press on the ground of the hill makes a corner, and Delete takes it away again
+script.mouse --panel=Scene.Viewport --at=600,360 --do=move
+script.key Ctrl --down
+script.wait --frames=3
+capture.screenshot --file=EditOutline/Side.png
+script.mouse --panel=Scene.Viewport --at=600,360 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=600,420 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=600,420 --do=up
+script.key Ctrl --up
+script.wait --frames=3
+script.expect --entity=Hill --path=Collider2D.Points[6].Y --below=-60
+script.key Delete
+script.wait --frames=3
+script.expect --entity=Hill --path=Collider2D.Points[5].Y --value=0.0
+script.expect --selected=Hill
+capture.screenshot --file=EditOutline/Deleted.png
+edit.undo
+edit.undo
+script.wait --frames=3
+script.expect --entity=Hill --path=Collider2D.Points[5].X --value=-300.0

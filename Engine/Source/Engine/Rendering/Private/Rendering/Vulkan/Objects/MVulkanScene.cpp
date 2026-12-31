@@ -6,6 +6,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanCloudsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanCullingLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanDetailRulesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanFogLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanGridLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.h"
@@ -60,16 +61,16 @@ MVulkanScene::~MVulkanScene()
 void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey,
     uint64 TargetSerial, uint64 Frame)
 {
-    FVulkanViewState& State = FindView(ViewKey, TargetSerial);
-    State.LastFrame = Frame;
+    FVulkanViewState& State = FindView(Commands, ViewKey, TargetSerial, Frame);
     FVulkanScenePass Pass = MakePass(Commands, Frames, Scene, State, FindImages(GetSize(Scene), Frame));
 
     // The placed meshes' changes, sent once a frame however many views draw them
     MInstanceScene& Instances = *Scene.Instances;
-    Pass.Gpu = &FindGpuScene(Commands, Frames, Instances, Scene.View, Frame);
+    Pass.Gpu = &FindGpuScene(Commands, Frames, Instances, Scene, Frame);
 
     // A scene with nothing to light only clears its depth for its grid and shapes
     Pass.GetSlot().ProbePixel.Reset();
+    Pass.GetSlot().bShaderShapes = false;
     if (IsEmpty(Scene))
     {
         State.ShadowKey.Reset();
@@ -97,10 +98,11 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
     if (!IsEmpty(Scene))
     {
         LVulkanPostProcessLibrary::DrawTonemap(Pass);
-        LVulkanWindViewLibrary::Draw(Pass);
+        LVulkanWindViewLibrary::DrawColors(Pass);
     }
     LVulkanGridLibrary::Draw(Pass);
     LVulkanShapesLibrary::Draw(Pass, 0, Pass.GetSlot().TestedShapes);
+    LVulkanShapesLibrary::DrawShaderShapes(Pass);
 
     // The outline goes over the grid and the shapes that test depth
     if (!IsEmpty(Scene))
@@ -171,12 +173,22 @@ TResult<void> MVulkanScene::AddPostProcess(const FPostProcessDesc& Desc)
     return Pipelines->AddPostProcess(Desc);
 }
 
-TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
+void MVulkanScene::ReloadShader(FStringView Name, TArray<uint32> Spirv)
 {
-    ENGINE_RETURN_IF_ERROR(Pipelines->Reload(Name, Spirv));
+    Pipelines->Reload(Name, MoveTemp(Spirv));
+}
+
+void MVulkanScene::UseReloaded()
+{
+    const TOptional<FString> Reloaded = Pipelines->TakeReloaded();
+    if (!Reloaded.IsSet())
+    {
+        return;
+    }
+    const FStringView Name = Reloaded.GetValue();
 
     // A new shadow or culling shader may draw other casters, so every shadow page is drawn again
-    if (Name == "Shadow" || Name == "ShadowUpdate" || Name == "ShadowMark" || Name == "Cull" || Name == "BlockCull" || Name == "ClusterCull")
+    if (Name == "Shadow" || Name == "ShadowUpdate" || Name == "ShadowMark" || Name == "GroupCull" || Name == "Cull" || Name == "BlockCull" || Name == "ClusterCull")
     {
         for (auto& [Key, State] : Views)
         {
@@ -202,7 +214,6 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
             State.CloudShadowKey.Reset();
         }
     }
-    return {};
 }
 
 TOptional<FVulkanScenePass> MVulkanScene::FindPass(
@@ -258,18 +269,30 @@ void MVulkanScene::RecordEmpty(FVulkanScenePass& Pass)
 void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 {
     const FDrawScene& Scene = *Pass.Scene;
+    Pass.State->bStartsOver = false;
+    ++Pass.State->Turn;
+    if (Pass.State->Start != Scene.ViewStart)
+    {
+        Pass.State->StartOver();
+        Pass.State->Start = Scene.ViewStart;
+    }
     LVulkanAntiAliasingLibrary::Plan(Pass, Instances);
     LVulkanVisibilityLibrary::Reserve(Pass);
-    Pass.SectionCount = Instances.GetSections().Num();
+    Pass.GroupCount = Instances.GetGroups().GetGroups().Num();
     Pass.PrimitiveCount = Instances.GetPrimitives().Num();
     LVulkanWindLibrary::Plan(Pass, Instances);
+    LVulkanDetailRulesLibrary::Plan(Pass);
+    if (!Scene.Values.IsEmpty())
+    {
+        Pass.Values = Pass.Device->WriteBuffer<FDrawSceneValue>(Pass.GetSlot().Values, Scene.Values, "Scene values");
+    }
     const FVulkanShadowFrame Shadows = LVulkanShadowsLibrary::Plan(Pass, Instances);
     Pass.ShadowLevels = Shadows.LevelCount;
     LVulkanSeeThroughLibrary::Plan(Pass, Instances);
     LVulkanMeshPassLibrary::WriteConstants(Pass, Shadows);
 
     // The draws: a set for the camera and one for the shadow pages, with the second pass's set last
-    const bool bOcclusion = Scene.bOcclusionCulling && Scene.View.IsPerspective();
+    const bool bOcclusion = Scene.Settings.bOcclusionCulling && Scene.View.IsPerspective();
     Pass.SecondView = Shadows.bDrawn ? 2 : 1;
     const TArray<MInstanceScene::FBatch> Batches =
         LVulkanSceneDrawsLibrary::WriteDraws(Pass, Instances, Pass.SecondView + (bOcclusion ? 1 : 0), bOcclusion);
@@ -317,20 +340,23 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
         FGpuAccess(*Pass.State->Exposure, EGpuUse::ShaderRead),
     };
     LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Composited);
+    LVulkanWindViewLibrary::AddArrows(Pass);
+    LVulkanShapesLibrary::CloseShaderShapes(Pass);
 
     // The post processes read the tonemapped light and may read the depth, so they come once both are ready
     LVulkanPostProcessLibrary::RecordPostProcesses(Pass);
 }
 
 FVulkanGpuScene& MVulkanScene::FindGpuScene(
-    VkCommandBuffer Commands, MVulkanFrames& Frames, MInstanceScene& Instances, const FSceneView& View, uint64 Frame)
+    VkCommandBuffer Commands, MVulkanFrames& Frames, MInstanceScene& Instances, const FDrawScene& Scene, uint64 Frame)
 {
     FVulkanGpuScene& Gpu = GpuScenes.FindOrAdd(Instances.GetSerial());
     Gpu.LastFrame = Frame;
     if (Gpu.UploadFrame != Frame)
     {
         Gpu.UploadFrame = Frame;
-        Instances.MarkMovingHoles(View.Time, View.Eye);
+        Instances.MarkMovingHoles(Scene.View.Time, Scene.View.Eye);
+        Instances.MarkValuedHoles(Scene.Values);
         LVulkanPosingLibrary::Record(Commands, Frames, Device, Meshes, *Pipelines, Instances, Gpu, Frame);
         UploadGpuScene(Commands, Instances, Gpu, Frame);
     }
@@ -343,10 +369,14 @@ void MVulkanScene::UploadGpuScene(
     ENGINE_TRACE_SCOPE("Render.Upload");
     using FPrimitive = MInstanceScene::FPrimitive;
     using FSection = MInstanceScene::FSection;
+    using FGroup = MSceneGroups::FGroup;
 
     // A copy that is new or too small is made twice the size needed, and sent whole
     const TArrayView<const FPrimitive> Primitives = Instances.GetPrimitives();
     const TArrayView<const FSection> Sections = Instances.GetSections();
+    MSceneGroups& SceneGroups = Instances.GetGroups();
+    SceneGroups.Update();
+    const TArrayView<const FGroup> Groups = SceneGroups.GetGroups();
     static constexpr VkBufferUsageFlags CopyUsage =
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     const bool bNewPrimitives = Device.ReserveBuffer(Gpu.Primitives,
@@ -355,21 +385,27 @@ void MVulkanScene::UploadGpuScene(
     Device.ReserveBuffer(Gpu.LastPrimitives, Gpu.Primitives->Size, CopyUsage, false, "Last primitives");
     const bool bNewSections = Device.ReserveBuffer(
         Gpu.Sections, static_cast<uint64>(Sections.Num()) * sizeof(FSection), CopyUsage, false, "Sections", 2.0f);
-    const bool bWhole = bNewPrimitives || bNewSections;
+    const bool bNewGroups = Device.ReserveBuffer(
+        Gpu.Groups, static_cast<uint64>(Groups.Num()) * sizeof(FGroup), CopyUsage, false, "Scene groups", 2.0f);
+    const bool bWhole = bNewPrimitives || bNewSections || bNewGroups;
 
     // The changed records in order, so neighbors go in one copy
     TArray<int32> ChangedPrimitives;
     TArray<int32> ChangedSections;
+    TArray<int32> ChangedGroups;
     if (!bWhole)
     {
         ChangedPrimitives = GetSorted(Instances.GetChangedPrimitives());
         ChangedSections = GetSorted(Instances.GetChangedSections());
+        ChangedGroups = GetSorted(SceneGroups.GetChangedGroups());
     }
     Instances.FinishChanges();
     const int32 PrimitiveCount = bWhole ? Primitives.Num() : ChangedPrimitives.Num();
     const int32 SectionCount = bWhole ? Sections.Num() : ChangedSections.Num();
+    const int32 GroupCount = bWhole ? Groups.Num() : ChangedGroups.Num();
     const uint64 PrimitiveBytes = static_cast<uint64>(PrimitiveCount) * sizeof(FPrimitive);
-    const uint64 Bytes = PrimitiveBytes + static_cast<uint64>(SectionCount) * sizeof(FSection);
+    const uint64 GroupStart = PrimitiveBytes + static_cast<uint64>(SectionCount) * sizeof(FSection);
+    const uint64 Bytes = GroupStart + static_cast<uint64>(GroupCount) * sizeof(FGroup);
     if (Bytes == 0)
     {
         return;
@@ -381,6 +417,7 @@ void MVulkanScene::UploadGpuScene(
     FVulkanBuffer& Staging = *Gpu.Staging[Slot];
     const TArray<VkBufferCopy> PrimitiveCopies = Stage(Primitives, ChangedPrimitives, bWhole, Staging, 0);
     const TArray<VkBufferCopy> SectionCopies = Stage(Sections, ChangedSections, bWhole, Staging, PrimitiveBytes);
+    const TArray<VkBufferCopy> GroupCopies = Stage(Groups, ChangedGroups, bWhole, Staging, GroupStart);
     FPrimitive* const StagedPrimitives = static_cast<FPrimitive*>(Staging.Mapped);
     for (int32 Staged = 0; Staged < PrimitiveCount; ++Staged)
     {
@@ -388,8 +425,8 @@ void MVulkanScene::UploadGpuScene(
     }
     Device.FlushBuffer(Staging);
     CopyLastPrimitives(Commands, Gpu, Staging, PrimitiveCopies, bWhole, Frame);
-    const FGpuAccess Written[] = {
-        FGpuAccess(*Gpu.Primitives, EGpuUse::TransferWrite), FGpuAccess(*Gpu.Sections, EGpuUse::TransferWrite)};
+    const FGpuAccess Written[] = {FGpuAccess(*Gpu.Primitives, EGpuUse::TransferWrite),
+        FGpuAccess(*Gpu.Sections, EGpuUse::TransferWrite), FGpuAccess(*Gpu.Groups, EGpuUse::TransferWrite)};
     LVulkanBarriersLibrary::Use(Commands, Frame, Written);
     if (!PrimitiveCopies.IsEmpty())
     {
@@ -400,6 +437,11 @@ void MVulkanScene::UploadGpuScene(
     {
         vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Sections->Buffer, static_cast<uint32>(SectionCopies.Num()),
             SectionCopies.GetData());
+    }
+    if (!GroupCopies.IsEmpty())
+    {
+        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Groups->Buffer, static_cast<uint32>(GroupCopies.Num()),
+            GroupCopies.GetData());
     }
 }
 
@@ -476,10 +518,11 @@ TArray<int32> MVulkanScene::GetSorted(TArrayView<const int32> Indices)
     return Sorted;
 }
 
-FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
+FVulkanViewState& MVulkanScene::FindView(VkCommandBuffer Commands, uint64 Key, uint64 TargetSerial, uint64 Frame)
 {
     FVulkanViewState& State = Views.FindOrAdd(Key);
     State.TargetSerial = TargetSerial;
+    State.LastFrame = Frame;
     if (State.Exposure.IsValid())
     {
         return State;
@@ -493,9 +536,9 @@ FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
     Initial.Ev100 = SunnyEv100;
     Initial.Exposure = FExposureState::FromEv100(SunnyEv100);
     Initial.Scale = 1.0f;
-    const TResult<void> Uploaded = Device.Upload(
-        *State.Exposure, TArrayView<const uint8>(reinterpret_cast<const uint8*>(&Initial), sizeof(Initial)));
-    ENGINE_CHECKF(Uploaded.IsOk(), "{}", Uploaded.GetError().Message);
+    LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(*State.Exposure, EGpuUse::TransferWrite));
+    vkCmdUpdateBuffer(Commands, State.Exposure->Buffer, 0, sizeof(Initial), &Initial);
+    LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(*State.Exposure, EGpuUse::ShaderRead));
     for (FVulkanViewSlot& InFlight : State.Slots)
     {
         InFlight.Constants = Made(

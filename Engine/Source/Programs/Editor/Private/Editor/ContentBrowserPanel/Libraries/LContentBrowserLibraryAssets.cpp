@@ -109,6 +109,15 @@ TArray<FMenuItem> LContentBrowserLibrary::BuildAssetMenu(const FContentBrowserDa
         Add("Replace File\xE2\x80\xA6", EContentAction::Replace, bChanges,
             Explain("Picks a new version of its file; its settings and everything that uses it stay"));
     }
+    if (Entry != nullptr && Entry->Type == FAssetsAssetTypes::DataTable && bOne)
+    {
+        Add("Turn into Files", EContentAction::SplitTable, bChanges, Explain("Makes each row a file of its own, in a folder with the name of the table; every reference keeps working."));
+    }
+    else if (LContentBrowserStepsLibrary::CanMakeTable(Data, Editor))
+    {
+        Add("Put into One Table", EContentAction::MakeTable, bChanges,
+            Explain(bFolder ? "Makes one file of the data assets in the folder, with a row for each; every reference keeps working." : "Makes one file with a row for each of them; every reference keeps working."));
+    }
     Items.Add(LMenusLibrary::Separator());
     Add("Copy Path", EContentAction::CopyPath, true, "Puts the path on the clipboard, such as Content/Meshes/Crate");
     Add("Show in File Manager", EContentAction::ShowInFileManager, true);
@@ -147,7 +156,7 @@ void LContentBrowserLibrary::AddOpenItems(
     {
         Items.Add(LMenusLibrary::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "Places an instance of this prefab in the scene."));
     }
-    else if (Entry.Type == FAssetsAssetTypes::Mesh || Entry.Type == FAssetsAssetTypes::Texture || Entry.Type == FWorldAssetTypes::Flipbook)
+    else if (LAssetPlacementLibrary::CanPlace(Editor, Entry))
     {
         Items.Add(LMenusLibrary::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {},
             "Places it in the middle of the view"));
@@ -257,6 +266,10 @@ TResult<FString> LContentBrowserLibrary::Run(FContentBrowserData& Data, MEditor&
         return FString();
     case EContentAction::Delete:
         return LContentBrowserStepsLibrary::Delete(Data, Editor);
+    case EContentAction::MakeTable:
+        return LContentBrowserStepsLibrary::MakeTable(Data, Editor);
+    case EContentAction::SplitTable:
+        return LContentBrowserStepsLibrary::SplitTable(Data, Editor);
     case EContentAction::NewFolder:
         return LContentBrowserStepsLibrary::MakeFolder(Data, Editor);
     case EContentAction::Import:

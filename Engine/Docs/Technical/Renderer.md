@@ -57,10 +57,10 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Light | `GPU.Meshes.Resolve` | The light of each pixel, and how far the meshes that moved did so |
 | Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
 | Shadow marks | `GPU.Shadows.Mark` | The shadow pages that the picture needs, for the next frame |
-| Water | `GPU.CopyBehind`, `GPU.Water` | A copy of the picture and its depth, then the water over it. Only when the scene has water or glass |
+| Water | `GPU.CopyBehind`, `GPU.GlassBehindWater`, `GPU.Water` | A copy of the picture and its depth, with the glass that lies behind the water, then the water over it. Only when the view sees water or glass |
 | Clouds | `GPU.Clouds` | The clouds, in an image of half the size. See [Clouds](Clouds.md) |
 | Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
-| Glass | `GPU.Glass` | The glass, over the picture |
+| Glass | `GPU.Glass` | The glass that the view sees, over the picture, from far to near |
 | Smooth edges | `GPU.AntiAliasing` | The frame, blended into the ones before. See [Smooth Edges](AntiAliasing.md) |
 | Particles | `GPU.Particles` | The particles of effects, over the smoothed frame. See [Effects](Effects.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
@@ -85,16 +85,28 @@ Because all meshes share the same buffers, the GPU can draw many of them with on
 
 ## How culling works
 
-The CPU does not decide which meshes to draw. The `Cull` compute shader does it for each section:
+The CPU does not decide which meshes to draw. The GPU does it, and starts with whole groups.
+
+`MSceneGroups` keeps the sections in **groups** of up to 64 that stand close together and have about the same size. A group knows the sphere around all of its sections. The `GroupCull` compute shader tests these spheres first. When no part of a group can show, the GPU does not look at its sections at all, so a large world costs little where the camera does not look.
+
+- The CPU updates a group only when something in it is added, changed or removed.
+- A mesh that moved goes to a group with other meshes that move. So it does not make a group of still meshes larger.
+- A group has room for the farthest that the wind can move its plants, so a gust changes no group.
+
+`show groups` gives each group a color of its own. See [View Modes](Views.md#scene-groups).
+
+The `Cull` compute shader then tests each section of the groups that are left:
 
 1. It compares the bounding sphere with the view of the camera, and with the shadow pages that are drawn in this frame.
 2. It finds the clusters of the section that the view may need, or writes a draw command when it has only one.
+
+Many copies often show the same triangles, such as far plants. The threads of the shader that find this share one draw command with many copies. The shadow pages do the same.
 
 Occlusion culling then skips the meshes that are behind other meshes. It works in perspective views:
 
 1. The GPU draws the meshes that were visible in the last frame.
 2. It makes a depth pyramid: a chain of smaller depth images, which each keep the farthest depth.
-3. It tests all other meshes against the pyramid, and draws the ones that are visible.
+3. It tests the groups against the pyramid, then all other meshes of the groups that are left, and draws the ones that are visible.
 
 [Selene](Selene.md) culls each mesh in small parts, its clusters, with the same tests. Two more compute shaders do this after `Cull`: `BlockCull` tests blocks of 64 clusters, and `ClusterCull` the clusters of the blocks that are left. It draws the simplest clusters that stray less than `r.DetailError` pixels from the full mesh.
 
@@ -172,6 +184,7 @@ Some files have no entry point, because other shaders import them:
 |---|---|
 | `Common.slang` | Helper functions |
 | `Instance.slang` | The layout of primitives, sections, and materials |
+| `DetailRules.slang` | The [detail rule](DetailRules.md) of a primitive |
 | `Lighting.slang` | Light and shadows |
 | `LightGrid.slang` | The point and spot lights that reach a point |
 | `Atmosphere.slang` | The air of the sky |
@@ -182,9 +195,11 @@ Some files have no entry point, because other shaders import them:
 | `GraphVersion.slang` | The shaders of an empty graph, whose code tells this version of those shaders from others |
 | `PostProcess.slang` | What a module's post process reads: `FPostProcessInput`, `FPostProcessConstants`, `ReadPicture` and `ReadPixel`, and the functions that [read the scene's depth](#read-the-scenes-depth). It imports `Common` for you |
 
+The graphics driver turns shaders into pipelines when a program starts, which takes seconds. The engine keeps the result in a file for each program, so the next start only reads it. The files are in the folder `PipelineCache` of the engine's user folder, on Windows `%APPDATA%/Engine`. You can delete them at any time: the next start makes them again.
+
 A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.
 
-A struct that C++ sends to a shader exists in both languages. A `static_assert` with `LShaderLayoutLibrary::Matches` stops the build if the two differ. If you change such a struct, build again.
+A struct that C++ sends to a shader exists in both languages. A `static_assert` with `LShaderLayoutLibrary::Matches` stops the build if the two differ. If you change such a struct, build again. A program that runs does not take a shader whose structs changed after it was built. The log names the struct, and the old shader stays.
 
 ## Add a pass
 
@@ -317,6 +332,7 @@ The renderer makes the pipelines of every registered pass when it starts. A shad
 - Your struct may have up to 96 bytes. `FPostProcessParameters::Set` checks it when you build.
 - `Order` sets which pass runs first: lower first. Passes with the same order run in the order their modules registered them.
 - Post processes run in the lit view of the game, also when the editor plays it. They do not run in a view mode, because a view mode shows the scene's own values, and they do not run in the editor's edit view, which has no game camera.
+- In a [2D scene](Rendering.md#make-the-scene-a-2d-scene) they change the background, the sprites and the particles, with the light on them. Debug shapes and the interface stay as they are. A 2D scene has no depth, so `HasScene` is false there, also for a pass that asks for it.
 
 ### Read the scene's depth
 
@@ -330,7 +346,7 @@ A pass that does not set it costs nothing extra, and the functions below tell it
 
 | Function in `PostProcess.slang` | Result |
 |---|---|
-| `HasScene(Input)` | True when the pass registered with `bReadsDepth` |
+| `HasScene(Input)` | True when the pass registered with `bReadsDepth` and the scene is not a 2D scene |
 | `ShowsNothing(Input, Coordinate)` | True where the scene has nothing: only the sky or the background |
 | `ReadDistance(Input, Coordinate)` | How far in front of the camera it is, straight ahead, in centimeters. A wall that faces the camera has the same distance all over |
 | `ReadPositionFromEye(Input, Coordinate)` | Where it is, seen from the camera, along the world's axes. Its `length` is the real distance to the camera |
@@ -374,24 +390,37 @@ What a post process cannot do:
 
 ## Add a view mode
 
-A mode that draws with an output the shaders already have is one registration in a module's `Register`:
+A mode that draws with a debug color the shaders already have is one registration in a module's `Register`:
 
 ```cpp
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Types/FRenderViewDesc.h"
 
-FRenderViewDesc Terrain("terrain.detail", "Terrain Detail", ESceneViewMode::ClusterLevels);
-Terrain.Ramp = DetailColors;
+FRenderViewDesc Terrain("terrain.detail", "Terrain Detail", EViewColor::ClusterLevels);
+Terrain.Look.bClusters = true;
+Terrain.Look.Ramp = DetailColors;
 LRenderViewsLibrary::AddMode(Registries, MoveTemp(Terrain));
 ```
 
-`AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViewRegistry` when `LRenderFramesLibrary::Build` makes it. A new shader output needs more:
+`AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViewRegistry` when `LRenderFramesLibrary::Build` makes it.
 
-1. Add a value to `ESceneViewMode`.
+The `FViewLook` of a mode says how it draws, and the passes of the renderer read only that:
+
+| Field | What it chooses |
+|---|---|
+| `Surfaces` | `Lit` draws the materials in the scene's light, `Colors` one debug color for each pixel, `Edges` the lines of the triangles. `Layers` and `Overdraw` add a color for each surface |
+| `Color` | The debug color of each pixel |
+| `Tonemap` | How the light becomes the picture: `Lit` with exposure, `FalseColor` by stops, `Raw` linear colors as they are, `Display` colors that are ready |
+| `Smoothing` | A view of the smoothing of edges in place of the picture |
+| `bClusters`, `bCulledClusters` | That the color needs the cluster of each pixel, or that the culled clusters are drawn too |
+| `Ramp` | Up to 8 colors for the shader |
+
+A look made from an `EViewColor` has the `Surfaces` and the `Tonemap` for it. A new debug color needs more:
+
+1. Add a value to `EViewColor`.
 2. Add a constant with the same number and the color to `DebugViews.slang`.
-3. Choose its pipeline in `LVulkanMeshPassLibrary::GetPipeline`.
-4. Choose its tonemapping in `LVulkanPostProcessLibrary::GetTonemapMode`.
-5. Register a mode that draws with it.
+3. If it shows something that no other color does, find it out in `MakeDebugPixel` of `MeshSurface.slang`.
+4. Register a mode that draws with it.
 
 The mode then appears in the **Show** menu and in the `show` command. [View Modes](Views.md) lists them all.
 
@@ -409,12 +438,16 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MWorldRenderer` | Turns a frame into draws |
 | `MMeshTracker` | Finds the meshes that changed |
 | `MInstanceScene` | Keeps the primitives and sections |
+| `MSceneGroups` | Keeps what stands close together in groups. It knows only numbers and spheres, so it can group anything that is placed |
+| `MDetailRulesRegistry`, `LDetailRulesLibrary` | How much detail each [kind of thing](DetailRules.md) needs |
 | `MRenderer` | The public class for drawing |
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
-| `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
+| `LVulkanSceneGroupsLibrary`, `LVulkanDetailRulesLibrary`, `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
+| `MVulkanPipelineBatch` | Pipelines that threads of their own make while the frames go on |
 | `MPostProcessRegistry`, `FPostProcessDesc` | The post processes that modules register |
+| `MVulkanPipelineCache` | The pipelines that the driver built before, in a file |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |
 | `LLightCullingLibrary`, `LLightGridsLibrary` | The point and spot lights of a view, and the cells that they reach |
 | `LVulkanBarriersLibrary` | The barriers |

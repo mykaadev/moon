@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Assets/Types/FAssetId.h"
-#include "Conditions/Types/FNamedEntity.h"
 #include "Core/CoreMinimal.h"
+#include "World/Types/FNamedEntity.h"
 
 // How a flow is started
 struct FFlowPlay final

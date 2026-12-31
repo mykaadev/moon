@@ -141,7 +141,7 @@ FUIPanelState MUIPanelRegistry::SaveState() const
             continue;
         }
         (Panel.bOpen ? Open : Closed).Add(FString(Panel.Desc.Id.GetText()));
-        (Panel.bOpen ? Closed : Open).Remove(FString(Panel.Desc.Id.GetText()));
+        (Panel.bOpen ? Closed : Open).Remove(Panel.Desc.Id.GetText());
     }
 
     FUIPanelState State;

@@ -3,9 +3,10 @@
 #include "Assets/Types/FAssetId.h"
 #include "Blockout/Components/CBlockoutMeshComponent.h"
 #include "Core/CoreMinimal.h"
-#include "MeshPartition/Partition/Objects/MMeshPartition.h"
+#include "MeshPartition/Partition/Objects/MPieceChildren.h"
 #include "World/Objects/MWorld.h"
 #include "World/Subsystems/SSubsystem.h"
+#include "World/Types/TEntityFollower.h"
 
 // Shows the blockout meshes of a world as generated meshes, one for each material, and gives them collision
 class SBlockoutSubsystem final : public SSubsystem
@@ -26,16 +27,6 @@ public: // Functions
     [[nodiscard]] bool IsLoading() const override;
 
 private: // Types
-    /** The pieces of a blockout mesh, one for each material */
-    struct FPieces final
-    {
-        /** Their materials */
-        TArray<FAssetId> Materials;
-
-        /** Their meshes, or null */
-        TUniquePtr<MMeshPartition> Meshes;
-    };
-
     /** One blockout mesh */
     struct FMade final
     {
@@ -45,34 +36,25 @@ private: // Types
         /** What it is made from */
         CBlockoutMeshComponent Values;
 
-        /** What it shows */
-        FPieces Shown;
-
-        /** With other materials, what it shows together once every mesh is built */
-        FPieces Next;
+        /** Its meshes, one for each material; other materials are another layout */
+        TUniquePtr<MPieceChildren> Pieces;
     };
 
 private: // Functions
-    /** Makes the meshes that changed again */
-    void Refresh(MWorld& World);
+    /** Makes the meshes that changed again; true when any did */
+    bool Refresh(MWorld& World);
 
-    /** Gives Made the pieces of what it is made from */
+    /** Gives Made the pieces of what its entity says now */
     void SetPieces(FMade& Made) const;
 
     /** Shows the meshes that are finished, and waits for those of a new floor; bWait waits for all */
     void ShowFinished(bool bWait = false);
 
-    /** Shows the next pieces of Made instead of the last ones */
-    static void ShowNext(FMade& Made);
-
-    /** Shows every piece of Made */
-    static void ShowAll(const FMade& Made);
-
     /** True when bodies meet Made */
     [[nodiscard]] static bool Collides(const FMade& Made);
 
-    /** Shows the mesh of piece Piece of Made */
-    static void ShowPiece(const FMade& Made, int32 Piece);
+    /** Gives Child, which shows a piece of Made, its shadows and what bodies meet */
+    static void ShowPiece(const FMade& Made, FEntity Child);
 
 private: // Variables
     /** Runs the builds, or null; the application owns it */
@@ -82,8 +64,5 @@ private: // Variables
     class MAssetLoader* Loader = nullptr;
 
     /** Each blockout mesh */
-    TArray<FMade> Meshes;
-
-    /** The entities whose blockout mesh changed */
-    int32 Changes = -1;
+    TEntityFollower<FMade, CBlockoutMeshComponent> Meshes;
 };

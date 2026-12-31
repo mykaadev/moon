@@ -73,9 +73,6 @@ public: // Functions
     /** What a value of any type holds, in a few words, such as "Heal (Amount 25)" */
     [[nodiscard]] static FString DescribeAny(const class FAnyValue& Value, const FPropertyGridContext& Context);
 
-    /** The types of Kind, in the order a menu offers them: by category, then by name */
-    [[nodiscard]] static TArray<const struct FKindEntry*> GetTypeChoices(const class FKindInfo& Kind);
-
     /** Adds the types of Kind to a picker's menu */
     static void AddTypes(FPropertyPickerView& View, const class FKindInfo& Kind);
 

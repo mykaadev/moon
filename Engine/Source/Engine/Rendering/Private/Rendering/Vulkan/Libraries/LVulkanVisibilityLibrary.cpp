@@ -18,10 +18,9 @@
 bool LVulkanVisibilityLibrary::IsUsed(const FVulkanScenePass& Pass)
 {
     // These views show the drawing of the triangles itself
-    const ESceneViewMode Mode = Pass.Scene->View.ViewMode;
-    const bool bDrawing = Mode == ESceneViewMode::Wireframe || Mode == ESceneViewMode::Complexity
-        || Mode == ESceneViewMode::Overdraw;
-    return Pass.Scene->bVisibilityBuffer && !bDrawing;
+    const FViewLook& Look = Pass.Scene->View.Look;
+    const bool bDrawing = Look.Surfaces == EViewSurfaces::Edges || Look.HasLayers();
+    return Pass.Scene->Settings.bVisibilityBuffer && !bDrawing;
 }
 
 void LVulkanVisibilityLibrary::Reserve(FVulkanScenePass& Pass)
@@ -90,7 +89,7 @@ void LVulkanVisibilityLibrary::Resolve(FVulkanScenePass& Pass, const FCullConsta
     LVulkanShadowsLibrary::AddReadAccesses(Pass, Accesses, Count);
     LVulkanAntiAliasingLibrary::AddAccesses(Pass, Accesses, Count);
     LVulkanBarriersLibrary::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, Count));
-    const bool bLit = LVulkanMeshPassLibrary::GetPipeline(Pass.Scene->View.ViewMode) == EScenePipeline::Mesh;
+    const bool bLit = Pass.Scene->View.Look.Surfaces == EViewSurfaces::Lit;
     const bool bGraphs = bDraws && LVulkanGraphsLibrary::IsUsed(Pass);
     FMeshConstants Constants = bDraws ? LVulkanMeshPassLibrary::MakeConstants(Pass, Cull) : FMeshConstants();
     if (bGraphs)

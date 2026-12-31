@@ -27,6 +27,7 @@
 #include "Platform/Types/FWindowSettings.h"
 #include "Rendering/Objects/MRenderer.h"
 #include "Rendering/Objects/MWorldRenderer.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "UI/Objects/MUIContext.h"
@@ -98,7 +99,8 @@ TResult<void> MApplication::StartPlatform()
         }
     }
 
-    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, Settings, Desc.bValidation);
+    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(
+        *Window, Settings, Registries.GetRegistry<MDetailRulesRegistry>(), Desc.bValidation);
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
     ENGINE_RETURN_IF_ERROR(Renderer->AddPostProcesses(Registries.GetRegistry<MPostProcessRegistry>()));
@@ -186,7 +188,6 @@ void MApplication::StartSession()
     {
         Session.Seed(Registries.GetRegistry<MUIPanelRegistry>());
         Session.Seed(Registries.GetRegistry<MCommandRegistry>());
-        Console.SetCommands(&Registries.GetRegistry<MCommandRegistry>());
     }
     Session.Start(GetComponentTypes());
 }
@@ -288,8 +289,9 @@ TResult<void> MApplication::ResetSetting(FStringView Name, ESettingLayer Layer)
 
 TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
-    // The mesh data of the scene before is freed, unless something still holds it
+    // What only the scene before showed is freed
     AssetLoader->ReleaseUnused();
+    Session.GetSubsystem<SRenderAssetsSubsystem>().ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindFile(Scene, FWorldAssetTypes::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
     const FString Entities = LSceneLibrary::GetEntitiesDirectory(*AssetRegistry, *AssetRegistry->FindAsset(Scene));

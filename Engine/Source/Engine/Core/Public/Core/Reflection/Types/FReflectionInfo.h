@@ -104,6 +104,12 @@ public: // Variables
     /** True for a string that people also type, where Options only helps: Suggestions */
     bool bSuggests = false;
 
+    /** True for a string whose field shows several lines: MultiLine */
+    bool bMultiLine = false;
+
+    /** True for a list of 2D points around an area, which has handles in the viewport: Outline */
+    bool bOutline = false;
+
     /** True when the editor keeps it behind a More button until it is changed: Advanced */
     bool bAdvanced = false;
 
@@ -133,6 +139,9 @@ public: // Variables
 
     /** Copies a value of the property's type from From to To */
     void (*CopyValue)(void* To, const void* From) = nullptr;
+
+    /** The bytes of a value that a copy of its memory copies whole, such as a number; 0 for a value that is more, such as text */
+    int32 PlainSize = 0;
 
     /** The value as text, for a type whose type says how, such as an asset id; null otherwise */
     FString (*ToText)(const void* Value) = nullptr;
@@ -208,6 +217,19 @@ struct FEnumInfo final
     }
 };
 
+// A step of a copy of all properties of a type
+struct FCopyStep final
+{
+    /** Where its first value starts in an instance of the type, in bytes */
+    int32 Offset = 0;
+
+    /** The bytes of the plain values that lie there side by side; 0 for one value that CopyValue copies */
+    int32 Size = 0;
+
+    /** Copies a value that is not plain */
+    void (*CopyValue)(void* To, const void* From) = nullptr;
+};
+
 // A reflected type: its name and its properties, in the order they are declared
 struct FStructInfo final
 {
@@ -223,8 +245,17 @@ struct FStructInfo final
     /** What the type is for, shown when the mouse rests on it, or empty */
     FString Tooltip;
 
+    /** The name of the property whose value tools show in place of the type; empty for a type that shows itself */
+    FString Shows;
+
     /** The properties, in declaration order */
     TArray<FPropertyInfo> Properties;
+
+    /** What copies all properties but the transient ones at once, those of the structs in it too */
+    TArray<FCopyStep> CopySteps;
+
+    /** True when a property, also one deeper in it, can refer to an entity */
+    bool bHoldsReferences = false;
 
     /** An instance made by the type's default constructor, whose values are the defaults */
     const void* Defaults = nullptr;

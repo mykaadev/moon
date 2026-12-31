@@ -1,0 +1,14 @@
+[Object]
+Id = "8254361b-ab21-545a-8e5f-a1a6da1a82d6"
+Name = "Chain Hook"
+Format = 1
+Folder = "Chain"
+
+[Components.Transform]
+Local.Location = [0.0, -620.0, 368.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [70.0, 16.0]
+DrawOrder = 2
+Tint = "#8A7A66FF"

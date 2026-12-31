@@ -13,48 +13,20 @@
 #include "Assets/Objects/MAssetLoader.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
-#include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
 #include "Core/Commands/Types/FCommandArguments.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/Menus/Libraries/LMenusLibrary.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "World/Components/CSpriteComponent.h"
-#include "World/DataFiles/Libraries/LDataFilesLibrary.h"
 #include "World/Types/FWorldAssetTypes.h"
-
-// The type of the files, as the module Animation registers it
-static constexpr FName SetType = FName("AnimationSet");
 
 // How long a step of the arrow keys is for a clip, which has no frames of its own, in seconds
 static constexpr float ClipStep = 1.0f / 30.0f;
 
 // The speeds of the buttons
 static constexpr float Speeds[] = {0.25f, 1.0f, 2.0f};
-
-void LSetEditorLibrary::Read(FSetEditorData& Data, IEditorContext& Editor)
-{
-    const TResult<FString> Text = Editor.GetApplication().GetSubsystem<MAssetRegistry>().LoadText(Data.Asset, SetType);
-    FAnimationSet Set;
-    const TResult<void> Read = Text.IsOk() ? LDataFilesLibrary::Read(LReflectionLibrary::GetStruct<FAnimationSet>(), &Set, *Text, "The file") : TResult<void>(Text.GetError());
-    Data.Problem = Read.IsOk() ? FString() : Read.GetError().Message;
-    Data.Set = MoveTemp(Set);
-    Data.bChanged = false;
-    Data.bStale = true;
-}
-
-TResult<FString> LSetEditorLibrary::Save(FSetEditorData& Data, IEditorContext& Editor)
-{
-    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(Editor.GetTransactions(), Registry, "", Data.Asset, SetType, [&Data](const FString& Before) -> TResult<FString>
-    {
-        return LDataFilesLibrary::Write(LReflectionLibrary::GetStruct<FAnimationSet>(), &Data.Set, Before);
-    });
-
-    // What the file says counts, also after a change that failed
-    Read(Data, Editor);
-    return Saved;
-}
 
 void LSetEditorLibrary::Update(FSetEditorData& Data, IEditorContext& Editor)
 {
@@ -431,14 +403,14 @@ void LSetEditorLibrary::SetFlipbook(FSetEditorData& Data, FStringView Layer, int
 
 void LSetEditorLibrary::AddNotify(FSetEditorData& Data, IEditorContext& Editor, FStringView Type, const FTimelineSpot& Spot)
 {
-    const FKindEntry* const Entry = LReflectionLibrary::GetKind<FAnimationNotify>().Find(Type);
-    FAnimationSequence* const Own = Entry != nullptr ? MakeOwn(Data, true) : nullptr;
+    const TOptional<FKindChoice> Picked = LKindChoicesLibrary::Find(LReflectionLibrary::GetKind<FAnimationNotify>(), Type);
+    FAnimationSequence* const Own = Picked.IsSet() ? MakeOwn(Data, true) : nullptr;
     if (Own == nullptr)
     {
         return;
     }
     FSequenceNotify Notify;
-    Notify.Value.SetType(*Entry->Type);
+    Picked->PutIn(Notify.Value);
     Notify.Track = Spot.Track;
     Notify.Start = Spot.Time;
     if (Notify.Value.Find<FBoxNotify>() != nullptr)
@@ -630,15 +602,15 @@ TArray<FMenuItem> LSetEditorLibrary::BuildNotifyMenu(const FSetEditorData& Data)
         Items.Add(MoveTemp(Delete));
     }
     Items.Add(LMenusLibrary::Section(FString::Format("Add at {:.2f} s", Data.MenuSpot.Time)));
-    for (const FKindEntry& Entry : LReflectionLibrary::GetKind<FAnimationNotify>().GetEntries())
+    for (const FKindChoice& Choice : LKindChoicesLibrary::Gather(LReflectionLibrary::GetKind<FAnimationNotify>()))
     {
         TAnyOf<FAnimationNotify> Sample;
-        Sample.SetType(*Entry.Type);
+        Choice.PutIn(Sample);
         if (IsModel(Data) && Sample.Get()->GetArt() == EAnimationArt::Pictures)
         {
             continue;
         }
-        Items.Add(LMenusLibrary::Action(Entry.Type->Struct->DisplayName, ESetAction::AddNotify, false, true, Entry.Name, Entry.Type->Struct->Tooltip));
+        Items.Add(LMenusLibrary::Action(Choice.GetStruct().DisplayName, ESetAction::AddNotify, false, true, Choice.GetName(), Choice.GetStruct().Tooltip));
     }
     return Items;
 }

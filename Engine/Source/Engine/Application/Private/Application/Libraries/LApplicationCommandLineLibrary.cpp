@@ -5,6 +5,7 @@
 #include "Application/Types/FApplicationDesc.h"
 #include "Application/Types/FLogSettings.h"
 #include "Assets/Registries/MAssetRegistry.h"
+#include "Audio/Subsystems/SAudioSubsystem.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Rendering/Libraries/LGoldenImagesLibrary.h"
 #include "Rendering/Types/FRenderSettings.h"
@@ -60,6 +61,10 @@ TResult<void> LApplicationCommandLineLibrary::Apply(FApplicationDesc& Desc, cons
     ENGINE_RETURN_IF_ERROR(ApplyBenchmark(Desc, CommandLine));
     Desc.bOffscreen = CommandLine.HasFlag("Offscreen");
     Desc.bValidation = Desc.bValidation || CommandLine.HasFlag("Validation");
+    if (CommandLine.HasFlag("NoSound"))
+    {
+        SAudioSubsystem::PlayUnheard();
+    }
     if (CommandLine.HasFlag("Verbose"))
     {
         Desc.CommandLine.AddArguments(FString::Format("-{}=Verbose", FLogSettings::LevelName));

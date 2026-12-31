@@ -3,15 +3,19 @@
 #include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
 #include "Assets/Meshes/Types/FMeshData.h"
 #include "Assets/Meshes/Types/FMeshPose.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/Libraries/LDetailRulesLibrary.h"
 #include "Rendering/Libraries/LPosedDetailLibrary.h"
 #include "Rendering/Libraries/LStaticMeshesLibrary.h"
 #include "Rendering/Objects/MInstanceScene.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
+#include "World/Debug/Types/DebugTypes.h"
 
 static constexpr FLogCategory LogRenderer = FLogCategory("Rendering");
 
@@ -25,14 +29,9 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Scene.ViewportPosition = Area.Position;
     Scene.ViewportSize = Size;
     Scene.DeltaTime = FrameSeconds;
-    Scene.bShadowCache = bShadowCache;
-    Scene.bFastClouds = bFastClouds;
-    Scene.bOcclusionCulling = bOcclusionCulling;
-    Scene.bVisibilityBuffer = bVisibilityBuffer;
-    Scene.bAntiAliasing = bAntiAliasing;
-    Scene.SmoothingStart = SmoothingStart;
-    Scene.MostClusters = MostClusters;
-    Scene.DetailError = DetailError;
+    Scene.Settings = Settings->GetSettings<FRenderSettings>();
+    Scene.ViewStart = ViewStart;
+    Scene.Detail = LDetailRulesLibrary::GetValues(*DetailRules, View);
     Scene.Instances = &GetInstanceScene(InstanceScene);
     for (const FRenderParticles& Particles : View.Particles)
     {
@@ -75,15 +74,53 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const AStaticMeshAsset
         Instances.Remove(Instance.Slot);
         return;
     }
-    if (!Instance.Pose.IsValid() && Instances.Move(Instance.Slot, *Mesh, Material.Get(), Part, MInstanceScene::MakePrimitive(*Mesh, Part, Instance)))
+    const uint32 Asked = GetAskedRules(Instance.RulesKey);
+    if (!Instance.Pose.IsValid())
     {
-        return;
+        MInstanceScene::FPrimitive Moved = MInstanceScene::MakePrimitive(*Mesh, Part, Instance);
+        Moved.Flags |= Asked;
+        if (Instances.Move(Instance.Slot, *Mesh, Material.Get(), Part, Moved))
+        {
+            return;
+        }
     }
     const TSharedPtr<const AStaticMeshAsset> Posed = Part == IndexNone ? FindPosedMesh(Instances, Mesh, Instance) : nullptr;
     const TSharedPtr<const AStaticMeshAsset> Drawn = Posed.IsValid() ? Posed : Mesh;
     const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Drawn, Part, Material.Get());
-    Instances.Set(Instance.Slot, Drawn, Material, Sections, Part, MInstanceScene::MakePrimitive(*Drawn, Part, Instance),
-        Posed.IsValid() ? Instance.Pose : nullptr);
+    MInstanceScene::FPrimitive Primitive = MInstanceScene::MakePrimitive(*Drawn, Part, Instance);
+    Primitive.Flags |= Asked;
+    if (Asked == 0)
+    {
+        FDetailSubject Subject;
+        Subject.Mesh = Mesh.Get();
+        Subject.Material = Material.Get();
+        Subject.bPosed = Posed.IsValid();
+        for (const MInstanceScene::FMeshSection& Section : Sections)
+        {
+            Subject.bSways = Subject.bSways || Section.Wind.Sways();
+        }
+        Primitive.Flags |= static_cast<uint32>(DetailRules->Pick(Subject)) << MInstanceScene::RulesShift;
+    }
+    Instances.Set(Instance.Slot, Drawn, Material, Sections, Part, Primitive, Posed.IsValid() ? Instance.Pose : nullptr);
+}
+
+uint32 MRenderer::GetAskedRules(uint64 Key)
+{
+    if (Key == 0)
+    {
+        return 0;
+    }
+    const int32 Number = DetailRules->FindIndex(Key);
+    if (Number == IndexNone)
+    {
+        if (!bToldNoRules)
+        {
+            bToldNoRules = true;
+            LLogLibrary::Warning(LogRenderer, "An entity names detail rules that no module registers, so it gets those that fit it.");
+        }
+        return 0;
+    }
+    return MInstanceScene::FlagAskedRules | static_cast<uint32>(Number) << MInstanceScene::RulesShift;
 }
 
 TSharedPtr<const AStaticMeshAsset> MRenderer::FindPosedMesh(
@@ -144,7 +181,8 @@ void MRenderer::FitPoses(MInstanceScene& Instances)
         for (const FPosedView& View : Views)
         {
             const bool bWhole = View.Outlined.Contains(Primitive.Id);
-            Needed = LMathLibrary::Min(Needed, bWhole ? 0.0f : LPosedDetailLibrary::GetNeededError(View, Center, Radius, bCastsShadow));
+            const FDetailValues& Values = View.Values[static_cast<int32>(MInstanceScene::GetRules(Primitive.Flags))];
+            Needed = LMathLibrary::Min(Needed, bWhole ? 0.0f : LPosedDetailLibrary::GetNeededError(View, Values, Center, Radius, bCastsShadow));
         }
         const bool bSeen = Needed < LMathLibrary::MaxFloat;
         Instances.SetSeen(Slot, bSeen);
@@ -265,6 +303,17 @@ void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color,
     AddShape(EShapeType::Line, 0, From, To, Color, Thickness, DepthTest);
 }
 
+void MRenderer::DrawArrow3D(const FVector& From, const FVector& To, FColor Color, float Thickness, const FDebugArrowHead& Head,
+    EDepthTest DepthTest)
+{
+    if (FDrawShape* const Shape = AddShape(EShapeType::Arrow, 0, From, To, Color, Thickness, DepthTest))
+    {
+        Shape->HeadLength = Head.Length;
+        Shape->HeadWidth = Head.Width;
+        Shape->HeadRound = Head.Round;
+    }
+}
+
 void MRenderer::DrawPoint3D(const FVector& At, FColor Color, float Size, EDepthTest DepthTest)
 {
     AddShape(EShapeType::Point, 0, At, At, Color, Size, DepthTest);
@@ -294,13 +343,13 @@ const FDrawScene* MRenderer::FindScene() const
     return &DrawList->Passes.Last().Scene.GetValue();
 }
 
-void MRenderer::AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
+FDrawShape* MRenderer::AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
     float Size, EDepthTest DepthTest)
 {
     FDrawScene* const Scene = FindScene();
     if (Scene == nullptr)
     {
-        return;
+        return nullptr;
     }
 
     // Relative to the eye, as the scene's meshes are
@@ -313,4 +362,5 @@ void MRenderer::AddShape(EShapeType Type, uint32 Texture, const FVector& From, c
     Shape.Texture = Texture;
     Shape.OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u;
     Scene->Shapes.Add(Shape);
+    return &Scene->Shapes.Last();
 }

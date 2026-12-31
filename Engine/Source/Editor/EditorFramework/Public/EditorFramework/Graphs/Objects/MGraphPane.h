@@ -23,8 +23,8 @@ public: // Functions
     /** Runs in each frame before the graph is drawn. Picture shows Level, the id of a group or a node, or empty for the top; what runs now can be lit in it */
     virtual void Update([[maybe_unused]] FGraphPicture& Picture, [[maybe_unused]] FStringView Level) {}
 
-    /** Draws the panel, Size pixels big. It changes the graph through commands */
-    virtual void Draw(FVector2 Size) = 0;
+    /** Draws the panel, Size pixels big. It changes the graph through commands. One whose title is empty has no panel */
+    virtual void Draw([[maybe_unused]] FVector2 Size) {}
 
     /** Draws the pictures that the panel shows, once a frame after the panels, such as a 3D preview; nothing by default */
     virtual void Render([[maybe_unused]] class MRenderer& Renderer) {}

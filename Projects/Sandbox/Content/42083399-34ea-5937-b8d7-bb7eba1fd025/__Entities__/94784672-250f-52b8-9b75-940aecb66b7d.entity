@@ -1,0 +1,14 @@
+[Object]
+Id = "94784672-250f-52b8-9b75-940aecb66b7d"
+Name = "Ground Middle 8 1"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 1750.0, -50.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [100.0, 100.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

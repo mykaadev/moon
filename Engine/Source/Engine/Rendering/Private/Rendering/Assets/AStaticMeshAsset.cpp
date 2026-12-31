@@ -12,7 +12,11 @@ AStaticMeshAsset::~AStaticMeshAsset()
 {
     if (Range.IsValid())
     {
-        Store->ReleaseLater(*Range);
+        Store->ReleaseLater(MoveTemp(Range));
+    }
+    if (Materials.IsValid())
+    {
+        Store->ReleaseLater(*Materials);
     }
 }
 

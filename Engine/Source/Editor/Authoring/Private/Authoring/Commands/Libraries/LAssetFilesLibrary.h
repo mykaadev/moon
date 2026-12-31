@@ -103,6 +103,25 @@ public: // Functions
     [[nodiscard]] static TResult<void> CopyFiles(const FAssetEntry& Entry, FStringView Folder,
         const FAuthoringCommandContext& Context, class MFreePaths& Paths, TArray<FAssetMove>& OutMoves);
 
+    /** Gives each row of the copied table file Table a new id, so that it is an asset of its own */
+    static TResult<void> RenewRows(const FString& Table);
+
+    /** What a row with the data Text is: its asset type, and for a data asset the name of its struct */
+    [[nodiscard]] static FString FindKind(FName Type, FStringView Text);
+
+    /** What the rows of the table file Table are, by the first one; empty for a table without rows */
+    [[nodiscard]] static FString FindTableKind(FStringView Table);
+
+    /** An error when Folder is a table that cannot hold an asset of Type with the data Text.
+     * InOutKind is what the table holds, for several assets in turn; empty before the first */
+    [[nodiscard]] static TResult<void> CheckFits(FStringView Folder, const struct FAssetTypeDesc* Type, FStringView Text, FString& InOutKind);
+
+    /** table.make */
+    [[nodiscard]] static TResult<FCommandResult> MakeTable(const FCommandArguments& Arguments, const FAuthoringCommandContext& Context);
+
+    /** table.split */
+    [[nodiscard]] static TResult<FCommandResult> SplitTable(const FCommandArguments& Arguments, const FAuthoringCommandContext& Context);
+
     /** asset.move */
     [[nodiscard]] static TResult<FCommandResult> Move(
         const FCommandArguments& Arguments, const FAuthoringCommandContext& Context);

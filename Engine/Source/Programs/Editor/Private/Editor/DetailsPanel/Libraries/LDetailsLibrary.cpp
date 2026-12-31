@@ -51,7 +51,7 @@ EDetailsPage LDetailsLibrary::GetPage(MEditor& Editor)
     }
     if (!Editor.GetSelection().IsValid())
     {
-        return Editor.GetSelectedFolder().IsEmpty() ? EDetailsPage::Nothing : EDetailsPage::Folder;
+        return Editor.GetSelected().GetFolder().IsEmpty() ? EDetailsPage::Nothing : EDetailsPage::Folder;
     }
     return Editor.GetSelectedEntities().Num() > 1 ? EDetailsPage::Many : EDetailsPage::One;
 }
@@ -67,8 +67,8 @@ FDetailsHeaderView LDetailsLibrary::GetHeader(MEditor& Editor)
 {
     const FEntity Entity = Editor.GetSelection();
     FDetailsHeaderView View;
-    View.Icon = LEntityIconsLibrary::GetIcon(Entity);
-    View.IconColor = LEntityIconsLibrary::GetColor(Entity);
+    View.Icon = LEntityIconsLibrary::GetIcon(Editor, Entity);
+    View.IconColor = LEntityIconsLibrary::GetColor(Editor, Entity);
     View.Name = FString(Entity.GetName());
     View.bActive = Entity.IsActiveSelf();
     View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf()
@@ -125,7 +125,7 @@ void LDetailsLibrary::SetBehaviorEnabled(FDetailsData& Data, MEditor& Editor, co
 
 void LDetailsLibrary::ToggleFolded(FDetailsData& Data, FStringView Key)
 {
-    if (Data.Folded.Remove(FString(Key)) == 0)
+    if (Data.Folded.Remove(Key) == 0)
     {
         Data.Folded.Add(FString(Key));
     }
@@ -234,10 +234,10 @@ TResult<void> LDetailsLibrary::CheckFolderName(FStringView Name)
 
 void LDetailsLibrary::RenameFolder(MEditor& Editor, FStringView Name)
 {
-    const FString Folder = Editor.GetSelectedFolder();
+    const FString Folder = Editor.GetSelected().GetFolder();
     if (Editor.RunCommand("folder.rename", FCommandArguments().SetArgument("folder", Folder).SetArgument("name", Name)).IsSet())
     {
-        Editor.SelectFolder(Name.TrimStartAndEnd());
+        Editor.GetSelected().SelectFolder(Name.TrimStartAndEnd());
     }
 }
 

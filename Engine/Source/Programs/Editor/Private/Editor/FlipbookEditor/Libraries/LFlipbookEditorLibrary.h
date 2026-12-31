@@ -10,11 +10,8 @@ class LFlipbookEditorLibrary final
 public: // Functions
     LFlipbookEditorLibrary() = delete;
 
-    /** Reads the .flipbook file again */
-    static void Read(FFlipbookEditorData& Data, class MEditor& Editor);
-
-    /** Writes the flipbook into its file for undo; the text to show, or why it failed */
-    [[nodiscard]] static TResult<FString> Save(FFlipbookEditorData& Data, class MEditor& Editor);
+    /** Takes in Text of a .flipbook file; the chosen frame stays so when it is still there */
+    [[nodiscard]] static TResult<void> Read(FFlipbookEditorData& Data, const FString& Text);
 
     /** Goes on playing by the time since the last call */
     static void Update(FFlipbookEditorData& Data, class MEditor& Editor);

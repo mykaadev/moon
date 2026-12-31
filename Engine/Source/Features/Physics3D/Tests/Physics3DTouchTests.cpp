@@ -60,6 +60,12 @@ TEST_CASE("Ray and sphere casts hit the first collider, and overlaps find collid
     CHECK(Past->Point.Z == doctest::Approx(0.0f).epsilon(0.001));
     CHECK_FALSE(Test.Physics.CastRay(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, 600.0f)).IsSet());
 
+    // What asks for solid things from inside of one, such as the ears of a character, meets what is around it
+    const TOptional<FSolidHit> Outside = Test.Physics.FindSolid(FVector(0.0f, 0.0f, 100.0f), FVector(0.0f, 0.0f, -1000.0f));
+    REQUIRE(Outside.IsSet());
+    CHECK(Outside->Entity == Ground);
+    CHECK(Outside->Distance == doctest::Approx(100.0f).epsilon(0.001));
+
     const TOptional<FHit3D> Swept = Test.Physics.CastSphere(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, -1000.0f), 20.0f);
     REQUIRE(Swept.IsSet());
     CHECK(Swept->Entity == Ball);

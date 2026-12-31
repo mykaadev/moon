@@ -71,21 +71,22 @@ A notify is something that happens at a time of the animation, such as the sound
 2. Click **Add Notify** and choose what happens.
 3. Set its values on the right.
 
-<img src="Images/AnimationSets-AddNotify.png" width="480" alt="The Add Notify menu with Name, Sound, Effect, Spawn Prefab and Box">
+<img src="Images/AnimationSets-AddNotify.png" width="480" alt="The Add Notify menu with Box, Name, Play Effect, Play Sound, Spawn Prefab and Turn On or Off">
 
 | Notify | What it does |
 | --- | --- |
 | **Name** | Tells your game the name, such as `Footstep` |
-| **Sound** | Plays a sound |
-| **Effect** | Plays an [effect](Effects.md) once, such as dust under the feet |
+| **Play Sound** | Plays a sound |
+| **Play Effect** | Plays an [effect](Effects.md) once, such as dust under the feet |
 | **Spawn Prefab** | Puts a prefab into the world, such as dust under the feet |
+| **Turn On or Off** | Shows an entity and lets it run, or hides and stops it |
 | **Box** | Is a place on the character for a while, such as the reach of a sword |
 
 ![The notifies of the attack: a red range named Hit, and a sound under it](Images/AnimationSets-Timeline.png)
 
 Drag a notify to move it, or drag the end of a range to make it longer. It stops at each frame. Hold `Alt` to put it between two frames. You can also double-click an empty place in the rows to add one there.
 
-Your project can add its own notifies, and they are in the same menu. Refer to [Add your own notify](../Technical/Animation.md#add-your-own-notify).
+Your project can add its own, and they are in the same menu. Refer to [Actions](../Technical/Actions.md#add-your-own-action).
 
 ## Say where a hit counts
 

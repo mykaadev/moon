@@ -19,6 +19,9 @@ public: // Functions
     /** The first Player Control of World that is on, or null */
     [[nodiscard]] static BPlayerControlBehavior* FindPlayer(class MWorld& World);
 
+    /** Moves the Character of that one to Place, when it is set: a game gives MApplication::GetPlayStart, for Play from Here */
+    static void StartPlayer(class MWorld& World, const TOptional<FVector>& Place);
+
 private: // Functions
     /** The first Player Control of World that is on and is not Ignored, or null */
     [[nodiscard]] static BPlayerControlBehavior* FindRunning(class MWorld& World, const BPlayerControlBehavior* Ignored);

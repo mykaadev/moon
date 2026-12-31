@@ -56,7 +56,7 @@ struct FAssetThumbnailView final
     /** The bottom-right corner of the part of the picture shown, from 0 to 1 */
     FVector2 PictureUvMax = FVector2(1.0f, 1.0f);
 
-    /** An asset whose picture shows in place of its own, such as the model of a character; none for its own */
+    /** A texture or a mesh whose picture shows, such as the model of a character; none for a picture that is set above */
     FAssetId PictureOf;
 
     /** A sound's loudness along its length, each from 0 to 1 */

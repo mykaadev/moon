@@ -96,7 +96,9 @@ TEST_CASE("Particles.Collide")
 {
     // A fast one meets a thin wall of a 2D scene, bounces back and comes to rest on the ground
     const TUniquePtr<MWorld> World = MWorld::Create();
-    World->CreateEntity("World Settings").AddComponent<CSceneSettingsComponent>().Plane = EScenePlane::Side;
+    CSceneSettingsComponent& Settings = World->CreateEntity("World Settings").AddComponent<CSceneSettingsComponent>();
+    Settings.bFlat = true;
+    Settings.Plane = EScenePlane::Side;
     SPhysics2DSubsystem& Physics = World->AddSubsystem<SPhysics2DSubsystem>(ETickGroup::Physics);
     for (const bool bWall : {false, true})
     {
@@ -108,7 +110,7 @@ TEST_CASE("Particles.Collide")
     }
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Physics.CastRay(FVector2(0.0f, 0.0f), FVector2(300.0f, 0.0f)).Get({}).Distance == doctest::Approx(198.0f));
-    CHECK(Physics.IsClear(FVector2(-50.0f, -20.0f), FVector2(50.0f, 20.0f)));
+    CHECK_FALSE(World->GetSolids().MayHaveSolid(FVector(0.0f, -50.0f, -20.0f), FVector(0.0f, 50.0f, 20.0f)));
 
     FParticleBurstModule Burst;
     Burst.Count = 1.0f;
@@ -309,7 +311,9 @@ TEST_CASE("Particles.Play")
         View.Rotation = Looks;
         for (float Passed = 0.0f; Passed < Seconds; Passed += 1.0f / 60.0f)
         {
+            World->GetViews().EndFrame();
             Effects.OnUpdate(*World, 1.0f / 60.0f);
+            World->GetViews().Add(View.GetWorldView());
             View.Particles.Clear();
             Effects.AddToView(*World, View);
         }
@@ -323,6 +327,13 @@ TEST_CASE("Particles.Play")
     const FQuat Away = FQuat::FromAxisAngle(FVector::Up(), LMathLibrary::Pi);
     CHECK(Wait(5.0f, Away) == 0);
     CHECK(Effects.GetParticleCount() >= 99);
+    CHECK(Wait(0.1f, FQuat::Identity()) == 1);
+
+    // While it rests it is moved to where somebody looks, and wakes there
+    CHECK(Wait(2.0f, Away) == 0);
+    Effects.Move(Play, FTransform(FVector(-1000.0f, 0.0f, 0.0f)));
+    CHECK(Wait(0.1f, Away) == 1);
+    Effects.Move(Play, FTransform());
     CHECK(Wait(0.1f, FQuat::Identity()) == 1);
 
     // Its particles live on after Stop, and then it is over

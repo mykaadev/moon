@@ -1,0 +1,10 @@
+[Asset]
+Id = "1ea82a8a-df0c-53d3-9f64-1043b67701ba"
+Type = "Flipbook"
+#~ data
+[Flipbook]
+Texture = "6a86178a-034f-420f-ab64-c1ec2c37bfa3"
+FramesPerSecond = 1.0
+
+[[Flipbook.Frames]]
+Piece = "Hero_Run_2"

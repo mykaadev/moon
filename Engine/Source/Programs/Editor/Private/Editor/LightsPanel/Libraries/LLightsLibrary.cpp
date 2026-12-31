@@ -60,8 +60,8 @@ void LLightsLibrary::AddLights(FLightsTableView& Table, MEditor& Editor)
         }
         FPropertyTableRow Row;
         Row.Name = FString(Entity.GetName());
-        Row.Icon = LEntityIconsLibrary::GetIcon(Entity);
-        Row.Color = LEntityIconsLibrary::GetColor(Entity);
+        Row.Icon = LEntityIconsLibrary::GetIcon(Editor, Entity);
+        Row.Color = LEntityIconsLibrary::GetColor(Editor, Entity);
         Row.Struct = &LReflectionLibrary::GetStruct<ComponentType>();
         Row.Object = const_cast<ComponentType*>(&Light);
         Row.bSelected = Editor.IsSelected(Entity);

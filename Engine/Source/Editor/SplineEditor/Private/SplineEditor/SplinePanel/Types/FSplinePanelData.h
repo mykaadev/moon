@@ -28,23 +28,6 @@ struct FSplineSpot final
     float Width = 0.0f;
 };
 
-// A drag of a handle, from the press of the button to its release
-struct FSplineDrag final
-{
-    /** What is dragged; None between drags */
-    FSplineSpot Spot;
-
-    /** Where the mouse took hold of it, on the ground or on the flat plane through the point */
-    FVector Start;
-
-    /** The sight line that it followed last; it stays put until this moves, whatever the ground does under it */
-    FVector RayStart;
-    FVector RayDirection;
-
-    /** True when the point lay on the ground, so it stays on it */
-    bool bOnGround = false;
-};
-
 // What the Spline panel remembers
 struct FSplinePanelData final
 {
@@ -56,9 +39,6 @@ struct FSplinePanelData final
 
     /** The handle under the mouse */
     FSplineSpot Hover;
-
-    /** The drag going on */
-    FSplineDrag Drag;
 
     /** While drawing: where a click puts the next point */
     TOptional<FVector> Next;

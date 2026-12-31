@@ -1,0 +1,17 @@
+# Play From Here starts the game with the talk at its last line, and answering it opens the gate
+scene.open --scene=Scenes/Flows/Gate
+script.wait --frames=8
+flow.playFrom Flows/KeeperTalk --node=thanks
+script.wait --seconds=1
+flow.list --at=Say
+flow.answer Go on --run=Keeper
+script.wait --frames=10
+flow.list --at=Run Flow
+# While the game plays, it takes the flow that runs there
+flow.playFrom Flows/KeeperTalk --node=ask
+script.wait --frames=10
+flow.answer I will find it --run=Keeper
+script.wait --frames=6
+flow.list --at=Wait for Signal
+play.stop
+script.wait --frames=6

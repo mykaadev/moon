@@ -130,29 +130,6 @@ struct FAssetMove final
     EAssetMoveType Type = EAssetMoveType::File;
 };
 
-// What one asset command did to the files of Content: a step that can be undone
-struct FAssetChange final
-{
-    /** What people read after Undo, such as "Rename Crate" */
-    FString Label;
-
-    /** The moves, in the order they were made */
-    TArray<FAssetMove> Moves;
-
-    /** An asset that changed, for a tool to show; invalid for a folder */
-    FAssetId Asset;
-};
-
-// The undoable asset file changes, kept apart from scene history for the program's lifetime
-struct FAssetHistory final
-{
-    /** The changes that Undo takes back, the latest last */
-    TArray<FAssetChange> Done;
-
-    /** The changes that Redo makes again, the latest last */
-    TArray<FAssetChange> Undone;
-};
-
 // What the authoring commands need from their tool
 struct FAuthoringCommandContext final
 {
@@ -171,8 +148,8 @@ struct FAuthoringCommandContext final
     /** Which assets each asset's files name, so that a search for users reads only those that matter. Null: it reads them all */
     class MAssetMentions* Mentions = nullptr;
 
-    /** Where the asset commands keep what they did, for asset.undo */
-    FAssetHistory* AssetHistory = nullptr;
+    /** Where the asset commands keep the files that they moved, for asset.undo; null for a tool that takes none back */
+    class MHistory* FileHistory = nullptr;
 
     /** The component types that commands can add, remove, set and read */
     const class MComponentRegistry* Types = nullptr;

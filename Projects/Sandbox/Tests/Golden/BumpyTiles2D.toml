@@ -1,0 +1,8 @@
+# Tile layers with normal maps: a round tile turned and mirrored in all eight ways around a lamp, whose bright sides all face it, over a wall of stone
+[Golden]
+Scene = "076cae4a-3e8b-5128-82c0-28a281e8d781"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

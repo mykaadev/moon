@@ -6,29 +6,30 @@
 #include "Editor/Objects/MEditor.h"
 #include "EditorFramework/AssetEditors/Widgets/WAssetFieldsWidget.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
+#include "Input/Types/FInputAssetTypes.h"
 
 MInputAssetEditor::MInputAssetEditor(MEditor& InEditor, FAssetId Asset)
-    : Editor(InEditor)
+    : MFileAssetEditor(InEditor, Data, Asset, FInputAssetTypes::InputActions), Editor(InEditor)
 {
-    LInputEditorLibrary::Open(Data, Editor, Asset);
+    Read();
 }
 
-void MInputAssetEditor::Read()
+TResult<void> MInputAssetEditor::ReadText(const FString& Text)
 {
-    LInputEditorLibrary::Read(Data, Editor);
+    return LInputEditorLibrary::Read(Data, Text);
 }
 
-TResult<FString> MInputAssetEditor::Save()
+TResult<FString> MInputAssetEditor::WriteText(const FString& Before)
 {
-    return LInputEditorLibrary::Save(Data, Editor, "");
+    return LInputEditorLibrary::Write(Data, Before);
 }
 
-void MInputAssetEditor::DrawView(FVector2 Size)
+void MInputAssetEditor::DrawFile(FVector2 Size)
 {
     WInputEditorWidget(Editor, Data).Draw(Size);
 }
 
-void MInputAssetEditor::DrawFields(WAssetFieldsWidget& Fields)
+void MInputAssetEditor::DrawFileFields(WAssetFieldsWidget& Fields)
 {
     // The options of what is chosen in the lists, each part on its own
     if (FInputContextDesc* const Chosen = LInputEditorLibrary::FindContext(Data))

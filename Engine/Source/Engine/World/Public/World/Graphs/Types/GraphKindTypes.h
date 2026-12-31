@@ -51,6 +51,9 @@ struct FGraphPin final
     /** The property that Before names, or null. The tools set it */
     const struct FPropertyInfo* BeforeProperty = nullptr;
 
+    /** Where both properties are from the value of the node, such as "Action." for those of the action that a step does; empty for its own. The tools set it */
+    FString Within;
+
     /** What its field shows while it is empty: the name of its property. The tools set it */
     FString Hint;
 
@@ -122,6 +125,9 @@ public: // Variables
 
     /** Where its links start and end, and its fields, in the order from the top. A node without pins is joined by arrows at its border */
     TArray<FGraphPin> Pins;
+
+    /** True to keep room below its pins for a small picture of what it gives, which a pane of the window fills in */
+    bool bPicture = false;
 
     /** What is wrong with its values, in words for a person */
     TArray<FString> Problems;

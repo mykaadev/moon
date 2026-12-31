@@ -72,15 +72,15 @@ The engine finds the files that changed. The prefab library and the render asset
 
 ## LGameDrawingLibrary::Draw
 
-<!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Libraries/LGameDrawingLibrary.cpp", "from": "FRenderFrame LGameDrawingLibrary::Draw(", "to": null, "mark": ["LRenderFramesLibrary::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "c052eae68708"} -->
+<!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Libraries/LGameDrawingLibrary.cpp", "from": "FRenderFrame LGameDrawingLibrary::Draw(", "to": null, "mark": ["LRenderFramesLibrary::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "d566c21b155c"} -->
 
-This function draws a game: the 3D meshes first, then the backdrop that the game draws itself, the sprites, and what the game draws over them. Debug shapes come last. The editor viewport uses the same function.
+This function draws a game: the 3D meshes first, then the backdrop that the game draws itself, the light of a 2D scene, the sprites in it and the post processes over those, and what the game draws on top. Debug shapes come last. The editor viewport uses the same function.
 
 [`Engine/Source/Engine/Application/Private/Application/Libraries/LGameDrawingLibrary.cpp`](../../Source/Engine/Application/Private/Application/Libraries/LGameDrawingLibrary.cpp)
 
 ## Submitting the frame
 
-<!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["BeginCommands", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "cf41b65cdef5"} -->
+<!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["BeginCommands", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "5148498bd98b"} -->
 
 Here the engine records the commands for the GPU: the copies of new data, the passes, the interface, and the copy to the window. Then it sends them all at the same time.
 

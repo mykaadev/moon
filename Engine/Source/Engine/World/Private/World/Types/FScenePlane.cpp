@@ -11,6 +11,7 @@ FScenePlane FScenePlane::Of(MWorld& World)
     if (Scene != nullptr)
     {
         Result.Plane = Scene->Plane;
+        Result.bFlat = Scene->bFlat;
     }
     return Result;
 }

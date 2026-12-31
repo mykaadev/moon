@@ -1,6 +1,5 @@
 #include "Flows/Libraries/LFlowsViewsLibrary.h"
 #include "Flows/Types/FFlowSettings.h"
-#include "Particles/Subsystems/SEffectsSubsystem.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "MFlowTest.h"
@@ -43,19 +42,24 @@ TEST_CASE("Flows: steps run one after the other, and a delay takes its time")
     CHECK(Test.GetFlows().Find(Id) == nullptr);
 }
 
-TEST_CASE("Flows: an effect starts, and the flow goes on at once")
+TEST_CASE("Flows: a step does an action with the value of a link, and the flow goes on at once")
 {
     MFlowMaker Maker;
-    Maker.Add<FFlowEffectStep>("dust", "start").Effect = FAssetId::New();
-    Maker.Add<FFlowEndStep>("end", "dust");
+    Maker.Value("Shown", EValueKind::Flag, "false");
+    FSwitchAction Switch;
+    Switch.Who = "Lamp";
+    Maker.Add<FFlowDoStep>("lamp", "start").Action = Switch;
+    Maker.Add<FFlowGetValueStep>("shown").Name = "Shown";
+    Maker.Link("shown", "Number", "lamp", "bOn");
+    Maker.Add<FFlowEndStep>("end", "lamp");
     MFlowTest Test;
     const FAssetId Flow = Test.Add(Maker);
     Test.Begin();
-    const SEffectsSubsystem& Effects = Test.World->AddSubsystem<SEffectsSubsystem>(ETickGroup::Late);
+    const FEntity Lamp = Test.World->CreateEntity("Lamp");
     (void)Test.Play(Flow);
     Test.Step();
-    CHECK(Test.Listener->Take() == "start dust end end: ");
-    CHECK(Effects.IsPlaying(FEffectPlay(1)));
+    CHECK(Test.Listener->Take() == "start lamp end end: ");
+    CHECK(!Lamp.IsActive());
 }
 
 TEST_CASE("Flows: lines run side by side and join again")
@@ -173,4 +177,42 @@ TEST_CASE("Flows: the flows of a scene start with it, side by side, and one ends
     Test.Step(0.1f, 3);
     REQUIRE(Test.GetFlows().GetRuns().Num() == 1);
     CHECK(Test.GetFlows().GetRuns()[0]->GetEntity() == Test.Hero);
+}
+
+TEST_CASE("Flows: a jump leaves the world as the steps before would")
+{
+    MFlowMaker Maker;
+    Maker.Value("Coins", EValueKind::Number, "2");
+    FFlowSetValueStep& More = Maker.Add<FFlowSetValueStep>("more", "start");
+    More.Name = "Coins";
+    More.Change = EFlowChange::Add;
+    More.To = "5";
+    Maker.Add<FFlowSideBySideStep>("both", "more");
+    FFlowMoveStep& Up = Maker.Add<FFlowMoveStep>("up", "both", "1");
+    Up.Way = FVector(0.0f, 0.0f, 200.0f);
+    Up.Seconds = 60.0f;
+    FFlowMoveStep& Aside = Maker.Add<FFlowMoveStep>("aside", "both", "2");
+    Aside.Way = FVector(30.0f, 0.0f, 0.0f);
+    Aside.Seconds = 60.0f;
+    Maker.Add<FFlowWaitForAllStep>("join", "up");
+    Maker.Link("aside", "Exit", "join");
+    Maker.Add<FFlowDelayStep>("rest", "join").Seconds = 60.0f;
+    Maker.Add<FFlowDelayStep>("alone").Seconds = 1.0f;
+    MFlowTest Test;
+    const int32 Id = Test.Run(Maker);
+    Test.Step();
+    (void)Test.Listener->Take();
+    REQUIRE(Test.GetFlows().Jump(Id, "rest"));
+    CHECK(Test.Listener->Take() == "rest ");
+
+    // The flow added the coins once before the jump, which does not count
+    const MFlowRun& Run = *Test.GetFlows().Find(Id);
+    CHECK(Run.FindValue("Coins")->ToText() == "7");
+    CHECK(Run.GetEntity().ComputeWorldTransform().Location.Z == doctest::Approx(200.0f).epsilon(0.01));
+    CHECK(Run.GetEntity().ComputeWorldTransform().Location.X == doctest::Approx(30.0f).epsilon(0.05));
+
+    // Nothing leads to a node without links, so the run stays where it is
+    CHECK(!Test.GetFlows().Jump(Id, "alone"));
+    Test.Step();
+    CHECK(!Test.GetFlows().Find(Id)->IsOver());
 }

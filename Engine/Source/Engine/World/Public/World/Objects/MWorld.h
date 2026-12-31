@@ -1,14 +1,18 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "Core/Containers/Types/TDenseMap.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "World/Behaviors/BBehavior.h"
 #include "World/Components/CBehaviorListComponent.h"
 #include "World/Objects/MSession.h"
+#include "World/Solids/Objects/MWorldSolids.h"
 #include "World/Subsystems/SSubsystem.h"
 #include "World/Types/FEntity.h"
 #include "World/Types/FSubsystemEntry.h"
+#include "World/Types/TEntityMap.h"
 #include "World/Types/WorldTypes.h"
+#include "World/Views/Objects/MWorldViews.h"
 
 // The entity storage, kept out of anything games use
 #include <entt/entt.hpp>
@@ -64,6 +68,14 @@ public: // Functions
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
+    /** Makes the registered subsystem SubsystemType, when it still waits for the first component that it is used with: for a system that gives it
+     * work with components that are only made in code */
+    template <typename SubsystemType>
+    void NeedSubsystem()
+    {
+        NeedSubsystem(&SubsystemTypeKey<SubsystemType>);
+    }
+
     /** The subsystem of SubsystemType, the world's own or else the session's */
     template <typename SubsystemType>
     [[nodiscard]] SubsystemType* FindSubsystem() const;
@@ -88,7 +100,7 @@ public: // Functions
     template <typename ComponentType>
     [[nodiscard]] bool HasAny() const
     {
-        const entt::sparse_set* const Storage = Registry.storage(entt::type_hash<ComponentType>::value());
+        const auto* const Storage = FindStorage<ComponentType>();
         return Storage != nullptr && !Storage->empty();
     }
 
@@ -111,6 +123,20 @@ public: // Functions
     /** The entities that changed since the last call on change list List, each once */
     [[nodiscard]] TArray<FEntity> TakeChanges(int32 List);
 
+    /** Puts Entity on the change list List, as a change of one of its types does */
+    void AddChange(int32 List, FEntity Entity);
+
+    /** Runs Work, and the change list List hears of nothing that it changes: for a system that writes to entities what it knows
+     * already */
+    template <typename WorkType>
+    void ChangeQuietly(int32 List, const WorkType& Work)
+    {
+        const int32 Before = QuietList;
+        QuietList = List;
+        Work();
+        QuietList = Before;
+    }
+
     /** Takes one fixed step: starts new things, runs each tick group, then destroys queued ones */
     void FixedUpdate(float FixedDeltaTime);
 
@@ -129,6 +155,13 @@ public: // Functions
     /** Makes Camera the view camera, switching it on and raising its priority above every other */
     void SetViewCamera(FEntity Camera);
 
+    /** Who looks at the world: what draws a picture of it adds itself, and what may rest unseen asks */
+    [[nodiscard]] MWorldViews& GetViews() { return Views; }
+
+    /** What is solid in the world, in 2D and in 3D */
+    [[nodiscard]] const MWorldSolids& GetSolids() const { return Solids; }
+    [[nodiscard]] MWorldSolids& GetSolids() { return Solids; }
+
     /** Where the world's (0, 0, 0) is, in the universe */
     [[nodiscard]] const FDoubleVector& GetOrigin() const { return Origin; }
 
@@ -146,6 +179,9 @@ public: // Functions
 
     /** Adds to View what each subsystem of this world and its session gives the picture */
     void AddToView(struct FSceneView& View);
+
+    /** The box around what a subsystem shows of Entity, such as water or tiles; false when none shows anything of it */
+    [[nodiscard]] bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax);
 
 private: // Types
     /** Which update of its subsystems and behaviors a step runs */
@@ -174,9 +210,22 @@ private: // Types
         TArray<uint32> Listed;
     };
 
+    /** Where the components of one type are */
+    struct FKeptStorage final
+    {
+        /** The type, by its storage id */
+        uint32 Type = 0;
+
+        /** Its components, or null while the place is free */
+        entt::sparse_set* Storage = nullptr;
+    };
+
 private:
     // Handles reach the storage
     friend class FEntity;
+
+    // A behavior tells it that it was turned on or off
+    friend class BBehavior;
 
     // A registered component type connects the signal that makes the subsystems used with it
     friend class MComponentRegistry;
@@ -209,6 +258,39 @@ private:
     /** The entity number of a storage handle */
     [[nodiscard]] static uint32 ToHandle(entt::entity Handle) { return static_cast<uint32>(Handle); }
 
+    /** The place of ComponentType in KeptStorages. Two types can have the same one, which then belongs to the last one kept */
+    template <typename ComponentType>
+    [[nodiscard]] static constexpr int32 GetKeptPlace()
+    {
+        return static_cast<int32>(entt::type_hash<ComponentType>::value() % static_cast<uint32>(KeptCount));
+    }
+
+    /** The components of ComponentType, or null when the world never had one. Any thread may ask while no component is added */
+    template <typename ComponentType>
+    [[nodiscard]] entt::storage_for_t<ComponentType>* FindStorage() const
+    {
+        const FKeptStorage& Kept = KeptStorages[GetKeptPlace<ComponentType>()];
+        if (Kept.Storage != nullptr && Kept.Type == entt::type_hash<ComponentType>::value()) [[likely]]
+        {
+            return static_cast<entt::storage_for_t<ComponentType>*>(Kept.Storage);
+        }
+        return const_cast<entt::storage_for_t<ComponentType>*>(Registry.storage<ComponentType>());
+    }
+
+    /** The components of ComponentType, which FindStorage finds at once from now on */
+    template <typename ComponentType>
+    entt::storage_for_t<ComponentType>& KeepStorage()
+    {
+        entt::storage_for_t<ComponentType>& Storage = Registry.storage<ComponentType>();
+        FKeptStorage& Kept = KeptStorages[GetKeptPlace<ComponentType>()];
+        if (Kept.Storage != &Storage)
+        {
+            Kept.Type = entt::type_hash<ComponentType>::value();
+            Kept.Storage = &Storage;
+        }
+        return Storage;
+    }
+
     /** Makes the registered subsystem Type; it starts before the next tick group runs */
     void MakeRegisteredSubsystem(const struct FSubsystemType& Type);
 
@@ -223,6 +305,9 @@ private:
 
     /** The world's subsystem whose type key is Key, started or not, or null */
     [[nodiscard]] const FSubsystemEntry* FindOwnSubsystem(const void* Key) const;
+
+    /** Makes the registered subsystem whose type key is Key when it still waits */
+    void NeedSubsystem(const void* Key);
 
     /** Makes the waiting registered subsystems that are used with Struct */
     void MakeSubsystemsUsedWith(const struct FStructInfo& Struct);
@@ -243,10 +328,40 @@ private:
     }
 
     /** Runs OnEnable or OnDisable on Behavior when whether it should run changed */
-    static void UpdateRunning(BBehavior& Behavior);
+    void UpdateRunning(BBehavior& Behavior);
 
-    /** Gives Entity the behavior Behavior, after its others, and schedules it */
-    void AttachBehavior(FEntity Entity, TUniquePtr<BBehavior> Behavior);
+    /** True when Behavior's entity and all above it are active; walks up only after something changed that */
+    [[nodiscard]] bool IsEntityActive(BBehavior& Behavior) const;
+
+    /** Hears that an entity was made active or inactive, or got or lost a parent */
+    void OnActivityChanged(entt::registry& Storage, entt::entity Handle);
+
+    /** Which steps a behavior does something in */
+    struct FBehaviorSteps final
+    {
+        /** True when it has an OnFixedUpdate of its own */
+        bool bFixed = true;
+
+        /** True when it has an OnUpdate of its own */
+        bool bFrame = true;
+    };
+
+    /** The steps that BehaviorType does something in, which its functions tell */
+    template <typename BehaviorType>
+    [[nodiscard]] static constexpr FBehaviorSteps GetSteps()
+    {
+        // A function that the type did not write is still one of BBehavior
+        FBehaviorSteps Steps;
+        Steps.bFixed = !requires { requires std::is_same_v<decltype(&BehaviorType::OnFixedUpdate), void (BBehavior::*)(float)>; };
+        Steps.bFrame = !requires { requires std::is_same_v<decltype(&BehaviorType::OnUpdate), void (BBehavior::*)(float)>; };
+        return Steps;
+    }
+
+    /** The behaviors that do something in Group in a step Step, which is a fixed step or a frame */
+    [[nodiscard]] TArray<BBehavior*>& GetStepped(ETickGroup Group, EStep Step) { return Stepped[static_cast<int32>(Group) * 2 + (Step == EStep::Fixed ? 0 : 1)]; }
+
+    /** Gives Entity the behavior Behavior, after its others, and schedules it for Steps */
+    void AttachBehavior(FEntity Entity, TUniquePtr<BBehavior> Behavior, FBehaviorSteps Steps);
 
     /** Takes Behavior off its entity and runs OnDisable and OnDestroy */
     void DetachBehavior(BBehavior& Behavior);
@@ -285,16 +400,17 @@ private:
         RecordChange(entt::type_hash<ComponentType>::value(), ToHandle(Handle));
     }
 
-    /** Hears of the changes of ComponentType from now on, once for the whole world */
+    /** Tells the change list List of the changes of ComponentType from now on */
     template <typename ComponentType>
-    void Watch()
+    void Watch(int32 List)
     {
-        const uint32 TypeHash = entt::type_hash<ComponentType>::value();
-        if (WatchedTypes.Contains(TypeHash))
+        KeepStorage<ComponentType>();
+        TArray<int32>& Lists = Watchers.FindOrAdd(entt::type_hash<ComponentType>::value());
+        Lists.AddUnique(List);
+        if (Lists.Num() > 1)
         {
             return;
         }
-        WatchedTypes.Add(TypeHash);
         Connections.Add(Registry.on_construct<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
         Connections.Add(Registry.on_update<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
         Connections.Add(Registry.on_destroy<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
@@ -351,11 +467,20 @@ private: // Variables
     /** This world's serial number */
     uint64 WorldSerial = NextSerial.FetchAdd(1) + 1;
 
+    /** Who looks at the world */
+    MWorldViews Views;
+
+    /** What is solid in it */
+    MWorldSolids Solids;
+
     /** The change lists, by number */
     TArray<FChangeList> ChangeLists;
 
-    /** The component types whose changes the world hears, by their storage ids */
-    TArray<uint32> WatchedTypes;
+    /** The change list that hears of no change while ChangeQuietly runs, or IndexNone */
+    int32 QuietList = IndexNone;
+
+    /** By the storage id of a component type: the change lists that watch it */
+    TDenseMap<uint32, TArray<int32>> Watchers;
 
 #if ENGINE_BUILD_DEBUG
     /** The thread that made the world, the only one that may change its components */
@@ -366,10 +491,16 @@ private: // Variables
     TMap<FEntityId, uint32> EntitiesById;
 
     /** The children of each parent, by number, in the order they were put under it */
-    TMap<uint32, TArray<uint32>> ChildrenByParent;
+    TEntityMap<TArray<uint32>> ChildrenByParent;
 
     /** The entities and their components */
     entt::registry Registry;
+
+    /** How many places KeptStorages has, several times the usual number of types */
+    static constexpr int32 KeptCount = 256;
+
+    /** By a part of the storage id: where the components of the types in use are, as most code asks for components all the time */
+    TStaticArray<FKeptStorage, KeptCount> KeptStorages;
 
     /** The world's hookups to the registry's signals; after it, so they let go before it ends */
     TArray<entt::scoped_connection> Connections;
@@ -389,11 +520,20 @@ private: // Variables
     /** Every entity's behaviors in the order added, which is the order they start and run */
     TArray<BBehavior*> Scheduled;
 
+    /** Those of them that do something in a fixed step, and in a frame, for each tick group */
+    TStaticArray<TArray<BBehavior*>, 8> Stepped;
+
+    /** True when a behavior may have to start, or to run or stop, before the next step */
+    bool bBehaviorsChanged = false;
+
     /** Behaviors taken off their entities, kept until no step is running */
     TArray<TUniquePtr<BBehavior>> Removed;
 
     /** The behaviors on entities, by their serial numbers */
     TMap<uint64, BBehavior*> BehaviorsBySerial;
+
+    /** Goes up each time something changes which entities are active */
+    uint64 ActivityChanges = 1;
 
     /** The serial number of the next behavior added */
     uint64 NextBehaviorSerial = 1;
@@ -446,6 +586,7 @@ ComponentType& FEntity::AddComponent(ArgumentTypes&&... Arguments) const
 {
     ENGINE_CHECKF(IsValid(), "FEntity::AddComponent was called on an invalid entity.");
     ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
+    World->KeepStorage<ComponentType>();
     if constexpr (TIsAggregate<ComponentType>)
     {
         return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), ComponentType{Forward<ArgumentTypes>(Arguments)...});
@@ -461,6 +602,7 @@ ComponentType& FEntity::AddComponent(ComponentType Value) const
 {
     ENGINE_CHECKF(IsValid(), "FEntity::AddComponent was called on an invalid entity.");
     ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
+    World->KeepStorage<ComponentType>();
     return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), MoveTemp(Value));
 }
 
@@ -481,14 +623,16 @@ const ComponentType* FEntity::FindComponent() const
 template <typename ComponentType>
 ComponentType* FEntity::FindUnmarked() const
 {
-    return IsValid() ? World->Registry.try_get<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
+    // The storage knows a handle of an entity that is gone from the one that took its number
+    auto* const Storage = World != nullptr ? World->FindStorage<ComponentType>() : nullptr;
+    return Storage != nullptr && Storage->contains(MWorld::ToStorage(Handle)) ? &Storage->get(MWorld::ToStorage(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
 ComponentType& FEntity::EditComponent() const
 {
     ENGINE_CHECKF(HasComponent<ComponentType>(), "The entity {} has no such component to edit.", Handle);
-    return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
+    return World->FindStorage<ComponentType>()->patch(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType, typename FieldType>
@@ -505,7 +649,7 @@ bool FEntity::SetIfChanged(FieldType ComponentType::* Field, const FieldType& Va
 template <typename ComponentType>
 ComponentType* FEntity::FindComponentToEdit() const
 {
-    return HasComponent<ComponentType>() ? &World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
+    return HasComponent<ComponentType>() ? &World->FindStorage<ComponentType>()->patch(MWorld::ToStorage(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
@@ -514,15 +658,17 @@ ComponentType& FEntity::FindOrAddComponent() const
     ENGINE_CHECKF(IsValid(), "FEntity::FindOrAddComponent was called on an invalid entity.");
     if (HasComponent<ComponentType>())
     {
-        return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
+        return World->FindStorage<ComponentType>()->patch(MWorld::ToStorage(Handle));
     }
+    World->KeepStorage<ComponentType>();
     return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
 bool FEntity::HasComponent() const
 {
-    return IsValid() && World->Registry.all_of<ComponentType>(MWorld::ToStorage(Handle));
+    const auto* const Storage = World != nullptr ? World->FindStorage<ComponentType>() : nullptr;
+    return Storage != nullptr && Storage->contains(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
@@ -592,9 +738,10 @@ template <typename... ComponentTypes, typename FunctionType>
 void MWorld::Each(FunctionType&& Function)
 {
     ++IterationDepth;
-    for (const entt::entity Handle : Registry.view<ComponentTypes...>())
+    const auto View = Registry.view<ComponentTypes...>();
+    for (const entt::entity Handle : View)
     {
-        Function(FEntity(this, ToHandle(Handle)), static_cast<const ComponentTypes&>(Registry.get<ComponentTypes>(Handle))...);
+        Function(FEntity(this, ToHandle(Handle)), static_cast<const ComponentTypes&>(View.template get<ComponentTypes>(Handle))...);
     }
     --IterationDepth;
 
@@ -611,8 +758,8 @@ int32 MWorld::WatchChanges()
     static_assert(sizeof...(ComponentTypes) > 0, "WatchChanges needs at least one component type.");
     FChangeList& List = ChangeLists.Emplace();
     (List.Types.Add(entt::type_hash<ComponentTypes>::value()), ...);
-    (Watch<ComponentTypes>(), ...);
     const int32 Number = ChangeLists.Num() - 1;
+    (Watch<ComponentTypes>(Number), ...);
 
     // The list starts with what is there now, so its owner needs no first pass of its own
     (AddExisting(Number, entt::type_hash<ComponentTypes>::value()), ...);
@@ -626,7 +773,7 @@ BehaviorType& FEntity::AddBehavior(ArgumentTypes&&... Arguments) const
     ENGINE_CHECKF(IsValid(), "FEntity::AddBehavior was called on an invalid entity.");
     TUniquePtr<BehaviorType> Behavior = MakeUnique<BehaviorType>(Forward<ArgumentTypes>(Arguments)...);
     BehaviorType& Result = *Behavior;
-    World->AttachBehavior(*this, MoveTemp(Behavior));
+    World->AttachBehavior(*this, MoveTemp(Behavior), MWorld::GetSteps<BehaviorType>());
     return Result;
 }
 

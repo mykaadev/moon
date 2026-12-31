@@ -4,6 +4,7 @@
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/Misc/Libraries/LSystemLibrary.h"
+#include "Core/Profiling/Libraries/LTraceLibrary.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "McpEditor/Assistants/Libraries/LAssistantAccessLibrary.h"
 #include "McpEditor/Assistants/Libraries/LAssistantCallsLibrary.h"
@@ -69,23 +70,15 @@ void MAssistantTool::Update()
         if (const TOptional<FString> Request = Host.TakeRequest())
         {
             Data.Work = MakeUnique<MAssistantWork>(Editor.GetCommands(), Data.Access, Request.GetValue());
-            UndoTimes.Clear();
+            WorkTime = static_cast<double>(LTraceLibrary::Now()) * 1.0e-9;
         }
     }
     if (!Data.Work.IsValid())
     {
         return;
     }
-    const TOptional<double> Before = LAssistantUndoLibrary::FindLastChange(Editor.GetTransactions());
     const bool bEnded = Data.Work->Update(
         Editor.GetApplication().IsLoading(), Editor.GetApplication().GetSubsystem<MWindow>().IsQueuedButtonHeld());
-
-    // An older change shows after an undo, so only a newer one is of this request
-    const TOptional<double> After = LAssistantUndoLibrary::FindLastChange(Editor.GetTransactions());
-    if (After.IsSet() && (!Before.IsSet() || After.GetValue() > Before.GetValue()))
-    {
-        UndoTimes.Add(After.GetValue());
-    }
     if (bEnded)
     {
         Host.Answer(LAssistantCallsLibrary::GetReply(Data.Work->GetCall()));
@@ -113,8 +106,7 @@ void MAssistantTool::KeepCall(FAssistantCall Call)
 {
     const FLocalTime Time = LSystemLibrary::ToLocalTime(LSystemLibrary::GetUnixSeconds());
     Call.Time = FString::Format("{:02}:{:02}:{:02}", Time.Hour, Time.Minute, Time.Second);
-    Call.UndoTimes = MoveTemp(UndoTimes);
-    UndoTimes.Clear();
+    Call.UndoTimes = LAssistantUndoLibrary::FindChanges(Editor.GetHistories(), WorkTime);
 
     // The program has the pictures, and nothing that it held down stays down
     Call.Pictures.Clear();

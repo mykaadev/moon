@@ -109,8 +109,11 @@ private: // Variables
     /** The store that gives its space back */
     class MVulkanAssetStore* Store = nullptr;
 
-    /** Where its corners and indices lie among the GPU's mesh pages */
-    TUniquePtr<struct FMeshRange> Range;
+    /** Where its corners and indices lie among the GPU's mesh pages, shared with meshes of the same triangles */
+    TSharedPtr<const struct FMeshRange> Range;
+
+    /** Where its materials lie in the GPU's material buffer */
+    TUniquePtr<struct FMaterialRange> Materials;
 
     /** The runs of triangles */
     TArray<FSection> Sections;

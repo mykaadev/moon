@@ -8,6 +8,7 @@
 #include "Terrain/Components/CTerrainModifierComponent.h"
 #include "Terrain/Components/CTerrainVolumeComponent.h"
 #include "Terrain/Libraries/LTerrainBrushesLibrary.h"
+#include "Terrain/Libraries/LTerrainOutlinesLibrary.h"
 #include "Terrain/Libraries/LTerrainSurfaceLibrary.h"
 #include "Terrain/Subsystems/STerrainSubsystem.h"
 #include "Terrain/Types/ETerrainVolumeUse.h"
@@ -22,10 +23,6 @@
 /** The names that say a surface suits a road, or a cliff */
 static constexpr FStringView RoadNames[] = {"Road", "Asphalt", "Gravel", "Path", "Dirt"};
 static constexpr FStringView RockNames[] = {"Rock", "Cliff", "Stone"};
-
-/** How far the lines around a modifier lie above the ground, in centimeters, and the most steps of one of them */
-static constexpr float OutlineLift = 10.0f;
-static constexpr int32 MostSteps = 200;
 
 TResult<FEntity> LTerrainPiecesLibrary::Place(IEditorContext& Editor, const FTerrainPieceDesc& Desc, const FTerrainSpot& Spot)
 {
@@ -101,18 +98,6 @@ TSharedPtr<const FTerrainGround> LTerrainPiecesLibrary::FindGround(FEntity Terra
 {
     const STerrainSubsystem* const Terrains = Terrain.IsValid() ? Terrain.GetWorld()->FindSubsystem<STerrainSubsystem>() : nullptr;
     return Terrains != nullptr ? Terrains->FindGround(Terrain) : TSharedPtr<const FTerrainGround>();
-}
-
-FEntity LTerrainPiecesLibrary::FindTerrain(FEntity Entity)
-{
-    for (FEntity Each = Entity; Each.IsValid(); Each = Each.GetParent())
-    {
-        if (Each.HasComponent<CTerrainComponent>())
-        {
-            return Each;
-        }
-    }
-    return FEntity();
 }
 
 TOptional<FTerrainSpot> LTerrainPiecesLibrary::FindSpot(FEntity Terrain, FVector2 Point)
@@ -193,53 +178,13 @@ int32* LTerrainPiecesLibrary::FindOrderToEdit(FEntity Entity)
 
 void LTerrainPiecesLibrary::AddOutlines(FEntity Entity, FColor Color, TArray<FDebugShape>& Out)
 {
-    const FEntity Terrain = Entity.IsValid() ? FindTerrain(Entity.GetParent()) : FEntity();
-    const TSharedPtr<const FTerrainGround> Ground = FindGround(Terrain);
-    if (!Ground.IsValid() || FindOrder(Entity) == nullptr)
-    {
-        return;
-    }
-    const FTransform Space = Terrain.ComputeWorldTransform();
-    FTerrainAreaSource Source;
-    Source.Space = Entity.ComputeWorldTransform().GetRelativeTo(Space);
-    if (const CSplineComponent* const Spline = Entity.FindComponent<CSplineComponent>())
-    {
-        Source.Spline = MSplinePath(*Spline, Source.Space);
-    }
-    TArray<TArray<FVector>> Lines;
-    const CTerrainModifierComponent* const Modifier = Entity.FindComponent<CTerrainModifierComponent>();
-    const CTerrainVolumeComponent* const Volume = Entity.FindComponent<CTerrainVolumeComponent>();
-    if (Volume != nullptr && Volume->Shape.Get() != nullptr)
-    {
-        Lines = Volume->Shape.Get()->GetOutlines(Source);
-    }
-    else if (Modifier != nullptr && Modifier->Area.Get() != nullptr)
-    {
-        // Flat lines go over the ground
-        const FVector2 Cell = LTerrainSurfaceLibrary::GetCellSize(*Ground);
-        for (const TArray<FVector2>& Flat : Modifier->Area.Get()->GetOutlines(Source))
-        {
-            TArray<FVector>& Line = Lines.Emplace();
-            for (int32 Index = 0; Index < Flat.Num(); ++Index)
-            {
-                const FVector2 From = Flat[LMathLibrary::Max(Index - 1, 0)];
-                const FVector2 Way = Flat[Index] - From;
-                const int32 Steps = LMathLibrary::Clamp(static_cast<int32>(Way.Length() / (Cell.X * 2.0f)), 1, MostSteps);
-                for (int32 Step = 1; Step <= Steps; ++Step)
-                {
-                    const FVector2 Point = From + Way * (static_cast<float>(Step) / static_cast<float>(Steps));
-                    Line.Add(FVector(Point.X, Point.Y, LTerrainSurfaceLibrary::SampleHeight(*Ground, Point) + OutlineLift));
-                }
-            }
-        }
-    }
-    for (const TArray<FVector>& Line : Lines)
+    for (const TArray<FVector>& Line : LTerrainOutlinesLibrary::GetOutlines(Entity))
     {
         for (int32 Index = 1; Index < Line.Num(); ++Index)
         {
             FDebugShape& Shape = Out.Emplace();
-            Shape.From = Space.TransformPosition(Line[Index - 1]);
-            Shape.To = Space.TransformPosition(Line[Index]);
+            Shape.From = Line[Index - 1];
+            Shape.To = Line[Index];
             Shape.Thickness = 1.5f;
             Shape.bOnTop = true;
             Shape.Color = Color;

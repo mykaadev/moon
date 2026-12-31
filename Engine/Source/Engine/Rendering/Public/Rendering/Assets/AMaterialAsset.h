@@ -15,13 +15,16 @@ public: // Functions
     AMaterialAsset(const AMaterialAsset&) = delete;
     AMaterialAsset& operator=(const AMaterialAsset&) = delete;
 
+    /** True when a graph says how it looks, whose shader is there */
+    [[nodiscard]] bool HasGraph() const { return Shader.IsValid(); }
+
 private:
     // The renderer creates materials, and its scenes draw with them
     friend class MRenderer;
     friend class MInstanceScene;
 
     /** The material Values placed at InRange in InStore, which shows InTextures and draws as InGraph says */
-    AMaterialAsset(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange,
+    AMaterialAsset(class MVulkanAssetStore& InStore, const struct FMaterialRange& InRange,
         TArray<TSharedPtr<class ATextureAsset>> InTextures, const struct FMeshMaterial& Values, const struct FMaterialGraphUse& InGraph);
 
 private: // Variables
@@ -29,7 +32,7 @@ private: // Variables
     class MVulkanAssetStore* Store = nullptr;
 
     /** Where it lies in the GPU's material buffer */
-    TUniquePtr<struct FMeshRange> Range;
+    TUniquePtr<struct FMaterialRange> Range;
 
     /** What it is made of */
     EMaterialKind Kind = EMaterialKind::Solid;
@@ -42,6 +45,9 @@ private: // Variables
 
     /** True when these change with the time or the eye */
     bool bHolesMove = false;
+
+    /** The scene values that these follow, by the places of MSceneValuePlaces */
+    TArray<int32> HoleValues;
 
     /** Its images, shared with whatever else shows them */
     TArray<TSharedPtr<class ATextureAsset>> Textures;

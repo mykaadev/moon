@@ -1,6 +1,7 @@
 #include "Authoring/Graphs/Objects/MGraph.h"
 
 #include "Authoring/Graphs/Types/GraphsTypes.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyIdsLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Core/Reflection/Objects/MStructObject.h"
@@ -20,22 +21,28 @@ FGraphNodeDesc MGraph::Describe(int32 Index) const
         Desc.Problems.Add(Any.GetProblem().IsEmpty() ? FString("holds nothing") : Any.GetProblem());
         return Desc;
     }
-    Desc.Title = Any.GetStruct()->DisplayName;
+    const FAnyValue& Shown = Any.GetShown();
+    Desc.Title = Shown.GetStruct()->DisplayName;
     Value->Describe(Desc);
     for (FGraphPin& Pin : Desc.Pins)
     {
-        Pin.Property = Pin.bInput && !Pin.bRuns ? FindInputProperty(*Any.GetStruct(), Pin.Name) : nullptr;
+        // The properties of what the node holds count as its own
+        const bool bWithin = &Shown != &Any && FindInputProperty(*Any.GetStruct(), Pin.Name) == nullptr;
+        const FAnyValue& Owner = bWithin ? Shown : Any;
+        const FStructInfo& Struct = *Owner.GetStruct();
+        Pin.Within = bWithin ? FString::Format("{}.", Any.GetStruct()->Shows) : FString();
+        Pin.Property = Pin.bInput && !Pin.bRuns ? FindInputProperty(Struct, Pin.Name) : nullptr;
         // A property with a name for people shows it, as the panel on the right does
         if (Pin.Property != nullptr && Pin.bLinks && Pin.Label.IsEmpty() && Pin.Property->DisplayName != Pin.Name)
         {
             Pin.Label = Pin.Property->DisplayName;
         }
         Pin.Hint = Pin.Property != nullptr ? Pin.Property->DisplayName : FString();
-        Pin.BeforeProperty = Pin.Before.IsEmpty() ? nullptr : FindInputProperty(*Any.GetStruct(), Pin.Before);
-        Pin.Text = Pin.Property != nullptr && Pin.Property->Type == EPropertyType::String ? Pin.Property->GetValue<FString>(Any.GetAddress()) : FString();
+        Pin.BeforeProperty = Pin.Before.IsEmpty() ? nullptr : FindInputProperty(Struct, Pin.Before);
+        Pin.Text = Pin.Property != nullptr && Pin.Property->Type == EPropertyType::String ? Pin.Property->GetValue<FString>(Owner.GetAddress()) : FString();
         if (Pin.Show == EGraphShow::WhenSet && Pin.Property != nullptr)
         {
-            Pin.Show = LReflectionLibrary::IsDefault(*Any.GetStruct(), *Pin.Property, Any.GetAddress()) ? EGraphShow::WhenOpen : EGraphShow::Always;
+            Pin.Show = LReflectionLibrary::IsDefault(Struct, *Pin.Property, Owner.GetAddress()) ? EGraphShow::WhenOpen : EGraphShow::Always;
         }
         Pin.Type = Pin.Type.IsEmpty() && Pin.Property != nullptr ? GetPinType(*Pin.Property) : Pin.Type;
     }
@@ -147,30 +154,30 @@ TResult<FGraphPart> MGraph::FindPart(FStringView Id) const
     return Part.Object != nullptr ? TResult<FGraphPart>(Part) : MakeError("The graph has no part '{}'.", Id);
 }
 
-TResult<const FKindEntry*> MGraph::FindType(FStringView Type) const
+TResult<FKindChoice> MGraph::FindType(FStringView Type) const
 {
-    const FKindEntry* const Entry = Kind.Values->Find(Type);
-    if (Entry == nullptr)
+    const TOptional<FKindChoice> Choice = LKindChoicesLibrary::Find(*Kind.Values, Type);
+    if (!Choice.IsSet())
     {
         TArray<FString> Names;
-        for (const FKindEntry& Each : Kind.Values->GetEntries())
+        for (const FKindChoice& Each : LKindChoicesLibrary::Gather(*Kind.Values))
         {
-            Names.Add(Each.Name);
+            Names.Add(Each.GetName());
         }
         return MakeError("The kind {} has no nodes of the type '{}'. It has {}.", Kind.Struct->DisplayName, Type, FString::Join(Names, ", "));
     }
-    return Entry;
+    return *Choice;
 }
 
 TResult<FGraphNodeDesc> MGraph::DescribeType(FStringView Type) const
 {
-    const TResult<const FKindEntry*> Entry = FindType(Type);
-    ENGINE_RETURN_IF_ERROR(Entry);
+    const TResult<FKindChoice> Choice = FindType(Type);
+    ENGINE_RETURN_IF_ERROR(Choice);
 
     // A graph with only that node says what it shows
     MStructObject Values = MStructObject(*Kind.Struct);
     const MGraph Alone = MGraph(Kind, Values.Get());
-    Kind.GetValue(Alone.AddElement(*Kind.Nodes)).SetType(*(*Entry)->Type);
+    Choice->PutIn(Kind.GetValue(Alone.AddElement(*Kind.Nodes)));
     return Alone.Describe(0);
 }
 
@@ -196,8 +203,8 @@ TResult<void> MGraph::CheckHolder(int32 Index, FStringView Inside) const
 
 TResult<FString> MGraph::AddNode(FStringView Type, FVector2 Place, FStringView Inside) const
 {
-    const TResult<const FKindEntry*> Entry = FindType(Type);
-    ENGINE_RETURN_IF_ERROR(Entry);
+    const TResult<FKindChoice> Choice = FindType(Type);
+    ENGINE_RETURN_IF_ERROR(Choice);
     if (!Inside.IsEmpty())
     {
         ENGINE_RETURN_IF_ERROR(CheckParts({FString(Inside)}));
@@ -208,7 +215,7 @@ TResult<FString> MGraph::AddNode(FStringView Type, FVector2 Place, FStringView I
     Node.Id = Id;
     Node.Place = Place;
     Node.Inside = FString(Inside);
-    Kind.GetValue(Element).SetType(*(*Entry)->Type);
+    Choice->PutIn(Kind.GetValue(Element));
     const int32 Index = GetNodeCount() - 1;
     if (const TResult<void> Fits = CheckHolder(Index, Inside); Fits.IsError())
     {

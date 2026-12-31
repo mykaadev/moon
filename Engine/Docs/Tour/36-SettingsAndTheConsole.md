@@ -48,9 +48,9 @@ A module registers a struct, and the engine goes through its [described members]
 
 ## From a line to a value
 
-<!-- stop {"id": "settings-line", "file": "Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp", "from": "const TArray<FString> Words = Text.Split", "to": 28, "mark": ["Settings.FindSetting(Words[0])", "PrintSetting", "ESettingLayer::Console", "FindCommand"], "checked": "c78b218638f2"} -->
+<!-- stop {"id": "settings-line", "file": "Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp", "from": "TResult<FCommandResult> MConsole::Run(", "to": 32, "mark": ["Settings.FindSetting(Name)", "RunSetting(*Setting", "Commands.RunLine(", "ESettingLayer::Console"], "checked": "40478a82b911"} -->
 
-In the editor, the command bar looks for a command of the editor first, and gives every other line to the console. In a game, the console gets each line. It asks if the first word is a setting. The name alone prints the value, and a name with a value changes it. The change goes into the console layer, which is above all others and ends with the run, so a value that you only tried is gone at the next start. If the word is no setting, the console looks for a console command, and then for a command that a module registered.
+The console asks if the first word is a setting. The name alone gives the value, and a name with a value changes it. The change goes into the console layer, which is above all others and ends with the run, so a value that you only tried is gone at the next start. If the word is no setting, the line is a command. The commands of the console, the editor, the modules and your game are all in one registry, so a typed line, a menu, a shortcut and an AI program run the same ones.
 
 [`Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp`](../../Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp)
 
@@ -104,17 +104,17 @@ The console, the command line, the files and the settings window know it from th
 
 ## A command of your own
 
-<!-- stop {"id": "settings-own-command", "file": "Engine/Source/Engine/Application/Private/Developer/Application/Insights/Subsystems/SInsightsToolSubsystem.cpp", "from": "FConsoleCommandDesc OpenCommand;", "to": "Console->RegisterCommand(MoveTemp(OpenCommand));", "mark": ["OpenCommand.Arguments", "OpenCommand.Run = [this]", "Arguments.IsEmpty()", "RegisterCommand"], "checked": "2c50ca22141a"} -->
+<!-- stop {"id": "settings-own-command", "file": "Engine/Source/Engine/Application/Private/Developer/Application/Insights/Subsystems/SInsightsToolSubsystem.cpp", "from": "FCommandDesc OpenCommand(", "to": "Commands->Register(MoveTemp(OpenCommand));", "mark": ["OpenCommand.Inputs", "OpenCommand.Run = [this]", "GetArgument(\"file\")", "Commands->Register"], "checked": "a3e57726fee2"} -->
 
 A setting is a value, and a command does something once. This one is `trace.open`, which shows a recording in Insights. To add one:
 
-1. Include `Application/Console/Objects/MConsole.h`, and fill an `FConsoleCommandDesc` with a name and a description. `Arguments` is only the text that the help shows.
+1. Include `Core/Commands/Registries/MCommandRegistry.h`, and fill an `FCommandDesc` with an id, a name and a description. `Inputs` lists what it takes. The first one can be typed without its name.
 
-2. Give it a function in `Run`. It gets the console and the words after the name. All of them are text, so check them, and print an error that says what is missing.
+2. Give it a function in `Run`. The registry has checked the inputs by then: this one is never called without a file. Return what the command says, or an error.
 
-3. Register it with `Application.GetConsole().RegisterCommand` in the `OnStart` of your game.
+3. Register it with `Application.GetRegistries().GetRegistry<MCommandRegistry>().Register` in the `OnStart` of your game.
 
-4. Call `UnregisterCommand` with its name in `OnShutdown`. The editor starts your game each time you play, and two commands cannot have the same name.
+4. Call `Unregister` with its id in `OnShutdown`. The editor starts your game each time you play, and two commands cannot have the same id.
 
 Set `bCheat` for a command that must not run in a Shipping build. See [Add your own command](../Technical/SettingsAndConsole.md#add-your-own-command).
 

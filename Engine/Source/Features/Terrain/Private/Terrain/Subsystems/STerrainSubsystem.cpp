@@ -13,13 +13,13 @@
 #include "Terrain/Components/CTerrainVolumeComponent.h"
 #include "Terrain/Libraries/LAreasLibrary.h"
 #include "Terrain/Libraries/LTerrainChunksLibrary.h"
+#include "Terrain/Libraries/LTerrainOutlinesLibrary.h"
 #include "Terrain/Libraries/LTerrainPaintsLibrary.h"
 #include "Terrain/Libraries/LTerrainSculptsLibrary.h"
 #include "Terrain/Libraries/LTerrainSurfaceLibrary.h"
 #include "Terrain/Libraries/LTerrainVolumesLibrary.h"
 #include "Terrain/Subsystems/STerrainSculptsSubsystem.h"
 #include "World/Components/CGeneratedComponent.h"
-#include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Libraries/LDebugLinesLibrary.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
@@ -61,8 +61,9 @@ void STerrainSubsystem::Initialize(MSession& Session)
 
 STerrainSubsystem::~STerrainSubsystem()
 {
-    for (FMade& Made : Terrains)
+    for (const TUniquePtr<FMade>& Each : Terrains.GetRecords())
     {
+        FMade& Made = *Each;
         ReleaseAll(Made);
     }
 }
@@ -70,21 +71,19 @@ STerrainSubsystem::~STerrainSubsystem()
 void STerrainSubsystem::OnStart(MWorld& World)
 {
     // Before the first physics step, so the ground is there from the start
-    Changes = World.WatchChanges<CTerrainComponent, CAreaComponent, CTerrainModifierComponent, CTerrainVolumeComponent, CSplineComponent>();
-    Refresh(World);
-    FinishBuilds();
-    static_cast<void>(World.TakeChanges(Changes));
+    OnEditUpdate(World, 0.0f);
 }
 
 void STerrainSubsystem::OnUpdate(MWorld& World, float)
 {
-    for (FMade& Made : Terrains)
+    for (const TUniquePtr<FMade>& Each : Terrains.GetRecords())
     {
+        FMade& Made = *Each;
         SetViews(World, Made);
     }
     FinishBuilds();
     const bool bSculpted = Sculpts != nullptr && Sculpts->GetRevision() != SeenSculpts;
-    if (!World.TakeChanges(Changes).IsEmpty() || bSculpted || HaveModifiersChanged())
+    if (FollowTerrains(World) || bSculpted || HaveModifiersChanged() || HaveMaterialsChanged())
     {
         Refresh(World);
     }
@@ -92,27 +91,39 @@ void STerrainSubsystem::OnUpdate(MWorld& World, float)
 
 void STerrainSubsystem::OnEditUpdate(MWorld& World, float)
 {
+    // A tool changes images and moves pieces from one entity to another too, which no change list tells
+    (void)FollowTerrains(World);
     Refresh(World);
     FinishBuilds();
+}
+
+bool STerrainSubsystem::HaveMaterialsChanged() const
+{
+    return Registry != nullptr && Registry->GetChangedAssets(SeenAssets).ContainsByPredicate([this](FAssetId Id)
+    {
+        const FAssetEntry* const Entry = Registry->FindAsset(Id);
+        return Entry != nullptr && Entry->Type == FAssetsAssetTypes::Material;
+    });
 }
 
 bool STerrainSubsystem::HaveModifiersChanged()
 {
     // Moving an entity is no change of its components, so those of the few modifiers and holes are looked at
     bool bChanged = false;
-    for (const FMade& Made : Terrains)
+    for (const TUniquePtr<FMade>& Each : Terrains.GetRecords())
     {
-        if (!Made.Terrain.IsValid())
+        const FMade& Made = *Each;
+        if (!Made.Entity.IsValid())
         {
             continue;
         }
         if (Made.Modifiers.IsValid() && !Made.Modifiers->IsEmpty())
         {
-            bChanged = Made.Modifiers->Gather(Made.Terrain) || bChanged;
+            bChanged = Made.Modifiers->Gather(Made.Entity) || bChanged;
         }
         if (!Made.HoleAreas.IsEmpty())
         {
-            bChanged = LAreasLibrary::GatherHoles(Made.Terrain) != Made.HoleAreas || bChanged;
+            bChanged = LAreasLibrary::GatherHoles(Made.Entity) != Made.HoleAreas || bChanged;
         }
     }
     return bChanged;
@@ -120,55 +131,51 @@ bool STerrainSubsystem::HaveModifiersChanged()
 
 bool STerrainSubsystem::IsLoading() const
 {
-    return Terrains.ContainsByPredicate([](const FMade& Made)
+    return Terrains.GetRecords().ContainsByPredicate([](const TUniquePtr<FMade>& Made)
     {
-        return Made.NextChunks.IsValid() || (Made.Chunks.IsValid() && Made.Chunks->IsBuilding())
-            || (Made.Collision.IsValid() && Made.Collision->IsBuilding());
+        return (Made->Chunks.IsValid() && Made->Chunks->IsBuilding()) || (Made->Collision.IsValid() && Made->Collision->IsBuilding());
     });
 }
 
 TSharedPtr<const FTerrainGround> STerrainSubsystem::FindGround(FEntity Terrain) const
 {
-    const FMade* const Made = FindMade(Terrain);
+    const FMade* const Made = Terrains.Find(Terrain);
     return Made != nullptr ? Made->Ground : TSharedPtr<const FTerrainGround>();
 }
 
 TOptional<float> STerrainSubsystem::FindHeight(FEntity Terrain, FVector2 Point, FEntity Ignored) const
 {
-    const FMade* const Made = FindMade(Terrain);
+    const FMade* const Made = Terrains.Find(Terrain);
     if (Made == nullptr || !Made->Ground.IsValid())
     {
         return {};
     }
-    if (!Made->Ground->bModified || !Made->Modifiers.IsValid())
+    if (!Made->Modifiers.IsValid() || Made->Modifiers->IsEmpty() || !Made->Refined.IsValid())
     {
         return LTerrainSurfaceLibrary::SampleHeight(*Made->Ground, Point);
     }
-    const TResult<FTerrainGround> Sculpted = Sculpts->GetGround(Terrain.GetComponent<CTerrainComponent>());
-    if (Sculpted.IsError())
-    {
-        return {};
-    }
-    return Made->Modifiers->SampleHeight(*Sculpted, Point, Ignored);
+    return Made->Modifiers->SampleHeight(*Made->Refined, Point, Ignored);
 }
 
 int32 STerrainSubsystem::GetBuildCount(FEntity Terrain) const
 {
-    const FMade* const Made = FindMade(Terrain);
-    if (Made == nullptr)
-    {
-        return 0;
-    }
-    return (Made->Chunks.IsValid() ? Made->Chunks->GetBuildCount() : 0)
-        + (Made->NextChunks.IsValid() ? Made->NextChunks->GetBuildCount() : 0);
+    const FMade* const Made = Terrains.Find(Terrain);
+    return Made != nullptr && Made->Chunks.IsValid() ? Made->Chunks->GetBuildCount() : 0;
 }
 
-const STerrainSubsystem::FMade* STerrainSubsystem::FindMade(FEntity Entity) const
+bool STerrainSubsystem::FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const
 {
-    return Terrains.FindByPredicate([Entity](const FMade& Made)
+    bool bFound = false;
+    for (const TArray<FVector>& Line : LTerrainOutlinesLibrary::GetOutlines(Entity))
     {
-        return Made.Terrain == Entity;
-    });
+        for (const FVector& Point : Line)
+        {
+            OutMin = bFound ? FVector::Min(OutMin, Point) : Point;
+            OutMax = bFound ? FVector::Max(OutMax, Point) : Point;
+            bFound = true;
+        }
+    }
+    return bFound;
 }
 
 void STerrainSubsystem::AddDebugShapes(MWorld&, const SDebugDrawSubsystem& Debug, float, TArray<FDebugShape>& Out) const
@@ -177,16 +184,17 @@ void STerrainSubsystem::AddDebugShapes(MWorld&, const SDebugDrawSubsystem& Debug
     {
         return;
     }
-    for (const FMade& Made : Terrains)
+    for (const TUniquePtr<FMade>& Each : Terrains.GetRecords())
     {
-        if (!Made.Terrain.IsValid() || !Made.Ground.IsValid() || !Made.Terrain.HasComponent<CTerrainComponent>())
+        const FMade& Made = *Each;
+        if (!Made.Entity.IsValid() || !Made.Ground.IsValid() || !Made.Entity.HasComponent<CTerrainComponent>())
         {
             continue;
         }
 
         // Each outline follows the ground, a little above it so the surface does not hide it
-        const FTransform Space = Made.Terrain.ComputeWorldTransform();
-        for (const FAreaCapsule& Area : LAreasLibrary::GatherHoles(Made.Terrain))
+        const FTransform Space = Made.Entity.ComputeWorldTransform();
+        for (const FAreaCapsule& Area : LAreasLibrary::GatherHoles(Made.Entity))
         {
             const TArray<FVector2> Points = LAreasLibrary::GetOutline(Area, AreaLineSpacing);
             TArray<FVector> Outline;
@@ -201,51 +209,26 @@ void STerrainSubsystem::AddDebugShapes(MWorld&, const SDebugDrawSubsystem& Debug
     }
 }
 
+bool STerrainSubsystem::FollowTerrains(MWorld& World)
+{
+    const auto Leave = [this](FMade& Made)
+    {
+        if (Made.Entity.IsValid())
+        {
+            LGeneratedChildrenLibrary::DestroyAll(Made.Entity);
+        }
+        ReleaseAll(Made);
+    };
+    return Terrains.Follow(World, Leave, [](FMade&) {});
+}
+
 void STerrainSubsystem::Refresh(MWorld& World)
 {
     SeenSculpts = Sculpts != nullptr ? Sculpts->GetRevision() : 0;
-    TArray<FEntity> Sources;
-    World.Each<CTerrainComponent>([&Sources](FEntity Entity, const CTerrainComponent&)
+    const bool bReload = HaveMaterialsChanged();
+    SeenAssets = Registry != nullptr ? Registry->GetChangeCount() : 0;
+    for (const TUniquePtr<FMade>& Made : Terrains.GetRecords())
     {
-        if (Entity.IsActive() && Entity.HasComponent<CTransformComponent>())
-        {
-            Sources.Add(Entity);
-        }
-    });
-
-    // A terrain that went away, or was switched off, loses its ground
-    for (int32 Index = Terrains.Num() - 1; Index >= 0; --Index)
-    {
-        FMade& Made = Terrains[Index];
-        if (Sources.Contains(Made.Terrain))
-        {
-            continue;
-        }
-        if (Made.Terrain.IsValid())
-        {
-            LGeneratedChildrenLibrary::DestroyAll(Made.Terrain);
-        }
-        ReleaseAll(Made);
-        Terrains.RemoveAt(Index);
-    }
-
-    // The others are made again when what their ground is made from changed
-    const bool bReload = Registry != nullptr && Registry->GetChangedAssets().ContainsByPredicate([this](FAssetId Id)
-    {
-        const FAssetEntry* const Entry = Registry->FindAsset(Id);
-        return Entry != nullptr && Entry->Type == FAssetsAssetTypes::Material;
-    });
-    for (const FEntity Source : Sources)
-    {
-        FMade* Made = Terrains.FindByPredicate([Source](const FMade& Each)
-        {
-            return Each.Terrain == Source;
-        });
-        if (Made == nullptr)
-        {
-            Made = &Terrains.Emplace();
-            Made->Terrain = Source;
-        }
         RefreshTerrain(World, *Made, bReload);
     }
 }
@@ -258,7 +241,7 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
         return;
     }
     UpdateSurface(Made, Ground, bReload);
-    const CTerrainComponent& Terrain = Made.Terrain.GetComponent<CTerrainComponent>();
+    const CTerrainComponent& Terrain = Made.Entity.GetComponent<CTerrainComponent>();
     const int32 ChunkQuads = LTerrainChunksLibrary::GetChunkQuads(Terrain.ChunkQuads);
     const TArray<float> Places = {
         Ground.Size.X,
@@ -270,7 +253,7 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
     const uint64 Layout = LHashLibrary::Floats(1, Places) | 1;
 
     // The shape, then the friction, the surface and the hole areas; never 0, which means not made
-    Made.HoleAreas = LAreasLibrary::GatherHoles(Made.Terrain);
+    Made.HoleAreas = LAreasLibrary::GatherHoles(Made.Entity);
     TArray<float> Values = {Ground.HeightRange.X, Ground.HeightRange.Y, Terrain.Friction};
     for (const FAreaCapsule& Hole : Made.HoleAreas)
     {
@@ -278,7 +261,8 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
     }
     const uint64 VolumeKey = Ground.Volumes.IsValid() ? Ground.Volumes->Key : 0;
     const uint64 Shape = HashCombine(HashCombine(HashCombine(Layout, Made.PixelHash), Made.SculptKey), VolumeKey);
-    const uint64 Inputs = LHashLibrary::Floats(HashCombine(Shape, GetSurfaceHash(Made.Surface)), Values) | 1;
+    const uint64 Look = HashCombine(GetSurfaceHash(Made.Surface), Made.GraphMaterial.GetTypeHash());
+    const uint64 Inputs = LHashLibrary::Floats(HashCombine(Shape, Look), Values) | 1;
     if (Inputs == Made.Inputs)
     {
         return;
@@ -288,7 +272,7 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
     if (Terrain.Layers.Num() > FMeshMaterial::MaxLayers)
     {
         LLogLibrary::WarningOnChange(LogTerrain, Made.Problem,
-            FString::Format("Terrain '{}' has {} layers; it blends only the first {}.", Made.Terrain.GetName(),
+            FString::Format("Terrain '{}' has {} layers; it blends only the first {}.", Made.Entity.GetName(),
                 Terrain.Layers.Num(), FMeshMaterial::MaxLayers));
     }
     else if ((Ground.Columns - 1) % ChunkQuads != 0 || (Ground.Rows - 1) % ChunkQuads != 0)
@@ -296,7 +280,7 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
         LLogLibrary::WarningOnChange(LogTerrain, Made.Problem,
             FString::Format("The {} by {} squares of terrain '{}' do not divide into chunks of {}, so the last chunks "
                             "repeat its last row and column.",
-                Ground.Columns - 1, Ground.Rows - 1, Made.Terrain.GetName(), ChunkQuads));
+                Ground.Columns - 1, Ground.Rows - 1, Made.Entity.GetName(), ChunkQuads));
     }
     if (Layout != Made.Layout)
     {
@@ -305,7 +289,6 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
         Made.Across = LTerrainChunksLibrary::GetChunkCount(Ground.Columns, ChunkQuads);
         Made.Down = LTerrainChunksLibrary::GetChunkCount(Ground.Rows, ChunkQuads);
         Made.HolesKey = 0;
-        Made.NextChunks = MakeUnique<MMeshPartition>(Jobs, *Loader);
         Made.Collision.Reset();
     }
     CutHoles(Made, Ground);
@@ -318,7 +301,7 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
 
 bool STerrainSubsystem::ReadGround(FMade& Made, FTerrainGround& Ground)
 {
-    const CTerrainComponent& Terrain = Made.Terrain.GetComponent<CTerrainComponent>();
+    const CTerrainComponent& Terrain = Made.Entity.GetComponent<CTerrainComponent>();
     if (Sculpts != nullptr && Made.Sculpt != Terrain.Sculpt)
     {
         Sculpts->Acquire(Terrain.Sculpt);
@@ -331,18 +314,21 @@ bool STerrainSubsystem::ReadGround(FMade& Made, FTerrainGround& Ground)
     if (Read.IsError())
     {
         LLogLibrary::WarningOnChange(LogTerrain, Made.Problem,
-            FString::Format("Terrain '{}' has no ground: {}", Made.Terrain.GetName(), Read.GetError().Message));
+            FString::Format("Terrain '{}' has no ground: {}", Made.Entity.GetName(), Read.GetError().Message));
         return false;
     }
     Ground = Read.StealValue();
     if (!Made.Modifiers.IsValid())
     {
         Made.Modifiers = MakeUnique<MTerrainModifiers>();
+        Made.Refiner = MakeUnique<MTerrainRefiner>();
     }
-    (void)Made.Modifiers->Gather(Made.Terrain);
+    Made.Refiner->Refine(Ground, Terrain.GroundDetail, Jobs);
+    Made.Refined = MakeShared<const FTerrainGround>(Ground);
+    (void)Made.Modifiers->Gather(Made.Entity);
     Made.Modifiers->AddVolumes(Ground, Terrain.CaveDetail, LMathLibrary::Min(Terrain.Layers.Num(), FMeshMaterial::MaxLayers));
     Made.Modifiers->Apply(Ground, Jobs, *Loader);
-    Ground.bModified = !Made.Modifiers->IsEmpty();
+    Ground.bModified = Ground.bModified || !Made.Modifiers->IsEmpty();
     if (Ground.Heights != Made.Hashed)
     {
         Made.Hashed = Ground.Heights;
@@ -361,7 +347,7 @@ bool STerrainSubsystem::ReadGround(FMade& Made, FTerrainGround& Ground)
 
 void STerrainSubsystem::UpdateSurface(FMade& Made, const FTerrainGround& Ground, bool bReload) const
 {
-    const CTerrainComponent& Terrain = Made.Terrain.GetComponent<CTerrainComponent>();
+    const CTerrainComponent& Terrain = Made.Entity.GetComponent<CTerrainComponent>();
     const bool bLayered = !Terrain.Layers.IsEmpty();
     FMeshMaterial& Surface = Made.Surface;
     if (!Terrain.Material.IsValid() || Registry == nullptr)
@@ -385,12 +371,12 @@ void STerrainSubsystem::UpdateSurface(FMade& Made, const FTerrainGround& Ground,
         Made.bGraph = Read.IsOk() && Read->Graph.IsValid();
         if (Read.IsError())
         {
-            LLogLibrary::Warning(LogTerrain, "Terrain '{}' draws plain white under its layers: {}", Made.Terrain.GetName(),
+            LLogLibrary::Warning(LogTerrain, "Terrain '{}' draws plain white under its layers: {}", Made.Entity.GetName(),
                 Read.GetError().Message);
         }
         TakeImages(Made);
     }
-    ShowGraphMaterial(Made, Made.bGraph && !bLayered ? Terrain.Material : FAssetId());
+    Made.GraphMaterial = Made.bGraph && !bLayered ? Terrain.Material : FAssetId();
     Surface.Layers.SetNum(0);
     for (int32 Index = 0; Index < LMathLibrary::Min(Terrain.Layers.Num(), FMeshMaterial::MaxLayers); ++Index)
     {
@@ -408,7 +394,7 @@ void STerrainSubsystem::UpdateSurface(FMade& Made, const FTerrainGround& Ground,
     if (MTerrainPaintImages* const Images = Sculpts != nullptr ? Sculpts->GetPaintImages() : nullptr)
     {
         FTerrainPaintSource Source;
-        Source.Owner = Made.Terrain.GetId().Guid.GetTypeHash();
+        Source.Owner = Made.Entity.GetId().Guid.GetTypeHash();
         Source.Sculpt = Ground.Sculpt.Get();
         Source.Key = Made.PaintKey;
         Source.Columns = Ground.Columns;
@@ -488,6 +474,11 @@ uint64 STerrainSubsystem::GetChunkKey(const FMade& Made, uint64 Seed, int32 Chun
 
 void STerrainSubsystem::SetChunks(FMade& Made)
 {
+    if (!Made.Chunks.IsValid())
+    {
+        Made.Chunks = MakeUnique<MPieceChildren>(Jobs, *Loader, Made.Entity, "Chunk", ColliderKey);
+    }
+
     // Only what a chunk is made from goes in its key, so a stroke builds the chunks under the brush and no others
     const TArray<float> Range = {Made.Ground->HeightRange.X, Made.Ground->HeightRange.Y};
     const uint64 Seed = LHashLibrary::Floats(HashCombine(Made.Layout, Made.PixelHash), Range);
@@ -495,11 +486,12 @@ void STerrainSubsystem::SetChunks(FMade& Made)
     {
         return LTerrainChunksLibrary::Build(*Ground, Chunk % Across, Chunk / Across, Quads);
     };
-    MMeshPartition& Chunks = Made.NextChunks.IsValid() ? *Made.NextChunks : *Made.Chunks;
+    MMeshPartition& Chunks = Made.Chunks->Choose(Made.Layout);
     uint64 MaterialKey = 0;
     TArray<FMeshMaterial> Materials = MakeMaterials(Made, MaterialKey);
     Chunks.SetMaterials(MoveTemp(Materials), MaterialKey);
     Chunks.SetPieces(MakePieces(Made, Seed), MoveTemp(Build));
+    Made.Chunks->ShowAll();
 }
 
 TArray<FMeshMaterial> STerrainSubsystem::MakeMaterials(const FMade& Made, uint64& OutKey)
@@ -535,6 +527,7 @@ TArray<FMeshPiece> STerrainSubsystem::MakePieces(const FMade& Made, uint64 Seed)
         Pieces[Chunk].Key = GetChunkKey(Made, Seed, Chunk);
         Pieces[Chunk].Origin =
             LTerrainChunksLibrary::GetChunkOrigin(*Made.Ground, Chunk % Made.Across, Chunk / Made.Across, Made.ChunkQuads);
+        Pieces[Chunk].Material = Made.GraphMaterial;
     }
     return Pieces;
 }
@@ -542,13 +535,13 @@ TArray<FMeshPiece> STerrainSubsystem::MakePieces(const FMade& Made, uint64 Seed)
 void STerrainSubsystem::SetCollision(MWorld& World, FMade& Made)
 {
     // A height field is the smallest and fastest ground, but only the image alone is one, without caves
-    const CTerrainComponent& Terrain = Made.Terrain.GetComponent<CTerrainComponent>();
+    const CTerrainComponent& Terrain = Made.Entity.GetComponent<CTerrainComponent>();
     const FTerrainGround& Ground = *Made.Ground;
-    const FAssetId OldCollider = Made.Collider;
-    Made.Collider = FAssetId();
     if (Ground.Heights.IsValid() && Made.SculptKey == 0 && !Ground.Volumes.IsValid())
     {
+        const FAssetId OldCollider = Made.Collider;
         FAssetId Heights = Terrain.Heights;
+        Made.Collider = FAssetId();
         if (Ground.Holes.IsValid())
         {
             const uint64 Shape = HashCombine(HashCombine(Made.PixelHash, Made.HolesKey), 0xC011D3);
@@ -567,12 +560,11 @@ void STerrainSubsystem::SetCollision(MWorld& World, FMade& Made)
         Loader->Release(OldCollider);
         return;
     }
-    SetHeightField(Made, FAssetId());
-    Loader->Release(OldCollider);
 
     // An edited world has no bodies on it, so its strokes need not wait for collision
     if (World.GetType() == EWorldType::Edit)
     {
+        SetHeightField(Made, FAssetId());
         return;
     }
     const TArray<float> Range = {Ground.HeightRange.X, Ground.HeightRange.Y};
@@ -587,12 +579,17 @@ void STerrainSubsystem::SetCollision(MWorld& World, FMade& Made)
         return LTerrainChunksLibrary::BuildCollision(*Shared, Chunk % Across, Chunk / Across, Quads);
     };
     Made.Collision->SetPieces(MakePieces(Made, Seed), MoveTemp(Build));
+    if (Made.bField)
+    {
+        // The old ground carries until every chunk can take its place, so a game that digs its first cave does not wait
+        return;
+    }
     if (!bFirst)
     {
         // Chunks that are built anew take the friction then, the others now
         for (int32 Chunk = 0; Chunk < Made.Collision->Num(); ++Chunk)
         {
-            const FEntity Child = FindChunk(Made, Chunk);
+            const FEntity Child = Made.Chunks->GetChild(Chunk);
             if (Child.HasComponent<CCollider3DComponent>())
             {
                 Child.SetIfChanged(&CCollider3DComponent::Friction, Terrain.Friction);
@@ -603,6 +600,12 @@ void STerrainSubsystem::SetCollision(MWorld& World, FMade& Made)
 
     // New ground must be there before anything falls through it; later changes come as they are built
     Made.Collision->Finish();
+    UseChunkColliders(Made);
+}
+
+void STerrainSubsystem::UseChunkColliders(FMade& Made)
+{
+    SetHeightField(Made, FAssetId());
     for (int32 Chunk = 0; Chunk < Made.Collision->Num(); ++Chunk)
     {
         SetChunkCollider(Made, Chunk);
@@ -611,11 +614,11 @@ void STerrainSubsystem::SetCollision(MWorld& World, FMade& Made)
 
 void STerrainSubsystem::SetChunkCollider(FMade& Made, int32 Chunk)
 {
-    const FEntity Child = FindChunk(Made, Chunk);
+    const FEntity Child = Made.Chunks->GetChild(Chunk);
     CCollider3DComponent Wanted;
     Wanted.Shape = ECollider3DShape::Mesh;
     Wanted.Mesh = Made.Collision->GetMesh(Chunk);
-    Wanted.Friction = Made.Terrain.GetComponent<CTerrainComponent>().Friction;
+    Wanted.Friction = Made.Entity.GetComponent<CTerrainComponent>().Friction;
     const CCollider3DComponent* const Had = Child.FindComponent<CCollider3DComponent>();
     if (Had == nullptr)
     {
@@ -631,7 +634,8 @@ void STerrainSubsystem::SetHeightField(FMade& Made, FAssetId Heights)
 {
     // The chunks collide on their own when there is no height field, and the other way around
     const bool bField = Heights.IsValid();
-    for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Terrain))
+    Made.bField = bField;
+    for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Entity))
     {
         const bool bCollider = Child.GetComponent<CGeneratedComponent>().Key == ColliderKey;
         if (bCollider && !bField)
@@ -645,11 +649,13 @@ void STerrainSubsystem::SetHeightField(FMade& Made, FAssetId Heights)
     }
     if (!bField)
     {
+        Loader->Release(Made.Collider);
+        Made.Collider = FAssetId();
         return;
     }
-    const CTerrainComponent& Terrain = Made.Terrain.GetComponent<CTerrainComponent>();
+    const CTerrainComponent& Terrain = Made.Entity.GetComponent<CTerrainComponent>();
     const FEntity Collision = LGeneratedChildrenLibrary::FindOrMake(
-        Made.Terrain, ColliderKey, FString::Format("{} Collision", Made.Terrain.GetName()));
+        Made.Entity, ColliderKey, FString::Format("{} Collision", Made.Entity.GetName()));
     const CCollider3DComponent* const Had = Collision.FindComponent<CCollider3DComponent>();
     CCollider3DComponent Wanted;
     Wanted.Shape = ECollider3DShape::HeightField;
@@ -669,120 +675,62 @@ void STerrainSubsystem::SetHeightField(FMade& Made, FAssetId Heights)
 
 void STerrainSubsystem::FinishBuilds()
 {
-    for (FMade& Made : Terrains)
+    for (const TUniquePtr<FMade>& Each : Terrains.GetRecords())
     {
-        if (!Made.Terrain.IsValid() || !Made.Ground.IsValid())
+        FMade& Made = *Each;
+        if (!Made.Entity.IsValid() || !Made.Ground.IsValid())
         {
             continue;
         }
         if (Made.Collision.IsValid())
         {
-            for (const int32 Chunk : Made.Collision->Update())
+            const TArray<int32> Built = Made.Collision->Update();
+            for (int32 Index = 0; Index < Built.Num() && !Made.bField; ++Index)
             {
-                SetChunkCollider(Made, Chunk);
+                SetChunkCollider(Made, Built[Index]);
+            }
+            if (Made.bField && Made.Collision->HasEveryMesh())
+            {
+                UseChunkColliders(Made);
             }
         }
-        if (Made.NextChunks.IsValid())
-        {
-            // New chunks lie elsewhere than the old ones, so they show together
-            (void)Made.NextChunks->Update();
-            if (!Made.NextChunks->HasEveryMesh())
-            {
-                continue;
-            }
-            const TUniquePtr<MMeshPartition> Old = MoveTemp(Made.Chunks);
-            Made.Chunks = MoveTemp(Made.NextChunks);
-            Made.NextChunks.Reset();
-            LGeneratedChildrenLibrary::DestroyFrom(Made.Terrain, Made.Chunks->Num(), ColliderKey);
-            for (int32 Chunk = 0; Chunk < Made.Chunks->Num(); ++Chunk)
-            {
-                ShowChunk(Made, Chunk);
-            }
-            continue;
-        }
-        for (const int32 Chunk : Made.Chunks->Update())
-        {
-            ShowChunk(Made, Chunk);
-        }
+        Made.Chunks->Update();
     }
-}
-
-void STerrainSubsystem::ShowGraphMaterial(FMade& Made, FAssetId Id)
-{
-    if (Made.GraphMaterial == Id)
-    {
-        return;
-    }
-    Made.GraphMaterial = Id;
-    for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Terrain))
-    {
-        if (Child.HasComponent<CStaticMeshComponent>())
-        {
-            Child.SetIfChanged(&CStaticMeshComponent::Material, Id);
-        }
-    }
-}
-
-void STerrainSubsystem::ShowChunk(FMade& Made, int32 Chunk)
-{
-    const FEntity Child = FindChunk(Made, Chunk);
-    LGeneratedChildrenLibrary::SetMesh(Child, Made.Chunks->GetMesh(Chunk));
-    Child.SetIfChanged(&CStaticMeshComponent::Material, Made.GraphMaterial);
-}
-
-FEntity STerrainSubsystem::FindChunk(FMade& Made, int32 Chunk)
-{
-    if (!Made.Children.IsValidIndex(Chunk))
-    {
-        // Listed once, since a walk through all children for each chunk would take long on a large terrain
-        Made.Children.SetNum(Made.Across * Made.Down);
-        for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Terrain))
-        {
-            const uint64 Key = Child.GetComponent<CGeneratedComponent>().Key;
-            if (Key < static_cast<uint64>(Made.Children.Num()))
-            {
-                Made.Children[static_cast<int32>(Key)] = Child;
-            }
-        }
-    }
-    FEntity& Child = Made.Children[Chunk];
-    if (!Child.IsValid())
-    {
-        Child = LGeneratedChildrenLibrary::Make(
-            Made.Terrain, static_cast<uint64>(Chunk), FString::Format("{} Chunk {}", Made.Terrain.GetName(), Chunk));
-    }
-    const FVector Origin =
-        LTerrainChunksLibrary::GetChunkOrigin(*Made.Ground, Chunk % Made.Across, Chunk / Made.Across, Made.ChunkQuads);
-    LGeneratedChildrenLibrary::SetLocation(Child, Origin);
-    return Child;
 }
 
 void STerrainSubsystem::SetViews(MWorld& World, FMade& Made)
 {
     // While editing, all of the ground can be sculpted, so all of it keeps every level
     TArray<FDetailView> Views;
-    const float Pixels = Made.Terrain.IsValid() && Made.Terrain.HasComponent<CTerrainComponent>()
-        ? Made.Terrain.GetComponent<CTerrainComponent>().DetailError
+    const float Pixels = Made.Entity.IsValid() && Made.Entity.HasComponent<CTerrainComponent>()
+        ? Made.Entity.GetComponent<CTerrainComponent>().DetailError
         : 0.0f;
-    const FEntity Camera =
-        World.GetType() != EWorldType::Edit && Pixels > 0.0f ? World.FindViewCamera() : FEntity();
-    if (Camera.IsValid())
+    if (World.GetType() != EWorldType::Edit && Pixels > 0.0f)
     {
-        Views.Add(LCamerasLibrary::GetDetailView(Camera, Pixels).ToLocal(Made.Terrain.ComputeWorldTransform()));
-    }
-    for (MMeshPartition* const Chunks : {Made.Chunks.Get(), Made.NextChunks.Get()})
-    {
-        if (Chunks != nullptr)
+        const auto Add = [&Views, &Made, Pixels](const FWorldView& View)
         {
-            Chunks->SetViews(Views);
+            Views.Add(View.GetDetailView(Pixels, MWorldViews::Lines).ToLocal(Made.Entity.ComputeWorldTransform()));
+        };
+        for (const FWorldView& View : World.GetViews().GetAll())
+        {
+            Add(View);
         }
+
+        // Before the first picture, so that it needs no ground that nobody will see
+        if (const FEntity Camera = Views.IsEmpty() ? World.FindViewCamera() : FEntity(); Camera.IsValid())
+        {
+            Add(LCamerasLibrary::GetView(Camera));
+        }
+    }
+    if (Made.Chunks.IsValid())
+    {
+        Made.Chunks->SetViews(Views);
     }
 }
 
 void STerrainSubsystem::ReleaseAll(FMade& Made)
 {
     Made.Chunks.Reset();
-    Made.NextChunks.Reset();
     Made.Collision.Reset();
     if (Loader != nullptr)
     {

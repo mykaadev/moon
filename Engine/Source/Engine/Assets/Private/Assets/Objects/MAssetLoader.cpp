@@ -92,7 +92,13 @@ TResult<TSharedPtr<const FMeshData>> MAssetLoader::LoadMeshData(FAssetId Id, boo
     return MakeError("{}", Entry.Error);
 }
 
-void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data)
+uint64 MAssetLoader::GetShape(FAssetId Id) const
+{
+    const FMeshEntry* const Entry = Meshes.Find(Id);
+    return Entry != nullptr ? Entry->Shape : 0;
+}
+
+void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data, uint64 Shape)
 {
     // A mesh built on a worker may come with its tree made there
     if (Data.BvhTriangles.IsEmpty())
@@ -101,6 +107,7 @@ void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data)
     }
     FMeshEntry& Entry = Meshes.FindOrAdd(Id);
     Entry.Data = MakeShared<FMeshData>(MoveTemp(Data));
+    Entry.Shape = Shape != 0 ? Shape : NextShape++;
     ++MeshReads;
     Entry.Images.Reset();
     Entry.Error = FString();
@@ -518,6 +525,7 @@ void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
     if (Read->Data.IsSet())
     {
         Entry.Data = MakeShared<FMeshData>(MoveTemp(Read->Data.GetValue()));
+        Entry.Shape = NextShape++;
         ++MeshReads;
         for (const FString& Warning : Entry.Data->Warnings)
         {

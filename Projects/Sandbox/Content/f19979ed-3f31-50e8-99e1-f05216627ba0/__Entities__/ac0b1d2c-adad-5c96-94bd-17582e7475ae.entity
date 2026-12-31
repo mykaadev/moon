@@ -1,0 +1,12 @@
+[Object]
+Id = "ac0b1d2c-adad-5c96-94bd-17582e7475ae"
+Name = "Camera"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+
+[Components.Camera]
+ViewSize = 600.0
+Exposure.bAutomatic = false
+Exposure.ExposureValue = 5.5

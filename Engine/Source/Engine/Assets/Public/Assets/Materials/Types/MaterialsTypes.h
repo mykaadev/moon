@@ -10,6 +10,19 @@ enum class EMaterialKind : uint8
     Water, // Waves, and what lies below fades into the color with depth
 };
 
+// What holds for all materials of one kind
+struct FMaterialKindRules final
+{
+    /** Light passes through, so it casts no shadow, closes no shape, and is drawn after all that is solid */
+    bool bSeeThrough = false;
+
+    /** Several of them show through each other, so each placed mesh is drawn in its turn, the farthest first */
+    bool bSorted = false;
+
+    /** Nodes can make it */
+    bool bGraphs = false;
+};
+
 // Which sides of its triangles a surface shows
 enum class EMaterialSides : uint8
 {

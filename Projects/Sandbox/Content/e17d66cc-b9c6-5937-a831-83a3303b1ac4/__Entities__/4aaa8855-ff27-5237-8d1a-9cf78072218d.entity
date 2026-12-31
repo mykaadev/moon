@@ -1,0 +1,21 @@
+[Object]
+Id = "4aaa8855-ff27-5237-8d1a-9cf78072218d"
+Name = "Hall Lintel"
+Format = 1
+Folder = "Hall"
+
+[Components.Transform]
+Local.Location = [520.0, 0.0, 280.0]
+Local.Scale = [0.4, 2.6, 2.4]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#B9B2A6FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.SoundSurface]
+Absorbs = 0.03
+LetsThrough = 0.05

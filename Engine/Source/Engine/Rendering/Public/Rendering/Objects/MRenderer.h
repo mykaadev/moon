@@ -2,15 +2,16 @@
 
 #include "Core/CoreMinimal.h"
 #include "Rendering/Types/FCameraView.h"
+#include "Rendering/Types/FFlatLook.h"
 #include "Rendering/Types/RenderingTypes.h"
 
 // Draws each frame; screen is in pixels with Y down, world in centimeters with Y up
 class MRenderer final
 {
 public: // Functions
-    /** Starts the GPU for Window, which must outlive the renderer, and follows Settings */
-    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(
-        const class MWindow& Window, class MSettingRegistry& Settings, bool bValidation);
+    /** Starts the GPU for Window, and follows Settings and the detail rules in Rules; all three must outlive the renderer */
+    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(const class MWindow& Window, class MSettingRegistry& Settings,
+        const class MDetailRulesRegistry& Rules, bool bValidation);
 
     /** Waits for the GPU, then releases it */
     ~MRenderer();
@@ -51,11 +52,15 @@ public: // Functions
     /** Starts a UI frame */
     void NewUIFrame();
 
+    /** True while the next frame can take more textures and meshes without being held up; what may wait asks first */
+    [[nodiscard]] bool HasUploadRoom() const;
+
     /** A texture of Image with all its sizes; main thread only */
     [[nodiscard]] TResult<TUniquePtr<class ATextureAsset>> CreateTexture(const struct FImage& Image, FStringView Name);
 
     /** A texture of Image, RGBA8 pixels of one size, that ChangeTexture may change; bSrgb reads its colors as sRGB, and
-     * bSmallerSizes makes its smaller sizes on the GPU. Never waits for the GPU; main thread only */
+     * bSmallerSizes makes its smaller sizes on the GPU. Waits for the GPU only when very much waits to be
+     * copied; main thread only */
     [[nodiscard]] TResult<TUniquePtr<class ATextureAsset>> CreateChangingTexture(
         const struct FImage& Image, bool bSrgb, bool bSmallerSizes, FStringView Name);
 
@@ -66,9 +71,11 @@ public: // Functions
     /** The textures made from images that are still loaded, largest first */
     [[nodiscard]] TArray<FResidentTexture> GetResidentTextures() const;
 
-    /** A mesh of Data with its materials reading Images; main thread only */
+    /** A mesh of Data with its materials reading Images; main thread only. Meshes with the same triangles share them in
+     * GPU memory when they come with the same Shape, the number that MAssetLoader::GetShape gives */
     [[nodiscard]] TResult<TUniquePtr<class AStaticMeshAsset>> CreateMesh(const struct FMeshData& Data,
-        TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name);
+        TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name,
+        uint64 Shape = 0);
 
     /** Material on its own, to draw any mesh with, that looks as Graph says when it has a shader. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class AMaterialAsset>> CreateMaterial(
@@ -77,8 +84,9 @@ public: // Functions
     /** What makes the shaders of material graphs, on the threads of Jobs, and keeps them in Folder. It goes before the renderer */
     [[nodiscard]] TUniquePtr<class MMaterialShaders> CreateMaterialShaders(class MJobSystem& Jobs, FStringView Folder);
 
-    /** Forgets the frames that smooth edges, in every view, so the frames from now on alone make the picture */
-    void RestartSmoothing() { ++SmoothingStart; }
+    /** Makes every view forget what it keeps of the frames before: the smoothed edges, the exposure and the shadows. The frames from
+        now on alone make its picture */
+    void StartViewsOver() { ++ViewStart; }
 
     /** Starts a 3D scene in the current target, seen and lit as View says */
     void StartScene(const struct FSceneView& View, int32 InstanceScene);
@@ -124,7 +132,11 @@ public: // Functions
     void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f,
         EDepthTest DepthTest = EDepthTest::Tested);
 
-    /** A square of Size pixels at At in the last 3D scene */
+    /** The same with the solid head Head at To */
+    void DrawArrow3D(const FVector& From, const FVector& To, FColor Color, float Thickness, const struct FDebugArrowHead& Head,
+        EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** A round dot of Size pixels at At in the last 3D scene */
     void DrawPoint3D(const FVector& At, FColor Color, float Size = 6.0f, EDepthTest DepthTest = EDepthTest::Tested);
 
     /** Texture on a square of Size pixels at At in the last 3D scene, tinted by Tint */
@@ -158,6 +170,12 @@ public: // Functions
     /** The camera that world-space drawing uses */
     [[nodiscard]] const FCameraView& GetCamera() const { return Camera; }
 
+    /** The render target drawn into, or null for the window */
+    [[nodiscard]] const class ATextureAsset* GetRenderTarget() const { return Target; }
+
+    /** The seconds since the last frame */
+    [[nodiscard]] float GetFrameSeconds() const { return FrameSeconds; }
+
     /** The drawable area in pixels, which changes when the window is resized */
     [[nodiscard]] FVector2 GetOutputSize() const;
 
@@ -172,21 +190,35 @@ public: // Functions
     void DrawSprite(const class ATextureAsset& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians = 0.0f,
         FColor Tint = FColor::White(), FVector2 RegionPosition = {}, FVector2 RegionSize = {});
 
-    /** Draws the outline of a circle in world space */
-    void DrawWorldCircle(FVector2 Center, float Radius, FColor Color);
+    /** Draws the outline of a circle in world space, Thickness pixels wide */
+    void DrawWorldCircle(FVector2 Center, float Radius, FColor Color, float Thickness = 1.0f);
 
-    /** Draws a line in world space, one pixel wide */
-    void DrawWorldLine(FVector2 From, FVector2 To, FColor Color);
+    /** Draws a line in world space, Thickness pixels wide */
+    void DrawWorldLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
-    /** Draws screen-space triangles from Vertices, three Indices per triangle. With bAdds they add their light to what is there */
+    /** Lights what is drawn lit from now on into the current target with Lights, on their plane as View sees it */
+    void SetFlatLights(const struct FFlatLights& Lights, const FCameraView& View);
+
+    /** Runs post processes over all that the viewport shows by now. What is drawn later lies on top. They read no depth */
+    void RunPostProcesses(TArrayView<const struct FPostProcessRun> Runs);
+
+    /** Draws screen-space triangles from Vertices, three Indices per triangle. Those that Look says are lit get
+     * the light that SetFlatLights gave, and those behind fog its fog */
     void DrawTriangles(const class ATextureAsset* Texture, TArrayView<const struct FRenderVertex> Vertices,
-        TArrayView<const int32> Indices, bool bAdds = false);
+        TArrayView<const int32> Indices, const FFlatLook& Look = FFlatLook());
+
+    /** Draws the chunks of Tiles that View sees with the pictures of Texture, as one draw, lit and behind fog as DrawTriangles does */
+    void DrawTiles(const class ATextureAsset& Texture, const struct FRenderTiles& Tiles, const FCameraView& View, const FFlatLook& Look = FFlatLook());
+
+    /** Draws Water as View sees it Time seconds after its waves began, over what is drawn by now, which shows through it. Lit and behind fog as
+     * DrawTriangles does */
+    void DrawWater(const struct FRenderFlatWater& Water, const FCameraView& View, float Time);
 
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
-    /** How the following 2D drawing shows in a view mode; each frame starts lit */
-    void SetViewMode(ESceneViewMode Mode);
+    /** Shows the following 2D drawing with the look of a view mode; each frame starts lit */
+    void SetLook(const FViewLook& InLook);
 
 private: // Types
     /** A part of what is drawn into, in pixels */
@@ -265,6 +297,9 @@ private:
      * shows */
     void FitPoses(class MInstanceScene& Instances);
 
+    /** The bits of a primitive's flags for the detail rules whose name has the hash Key; 0 for those that fit it */
+    [[nodiscard]] uint32 GetAskedRules(uint64 Key);
+
     /** A copy of Rest that follows a pose, with the corners of its level CornerLevel; null when there is no room for them */
     [[nodiscard]] TSharedPtr<const class AStaticMeshAsset> MakePosed(
         const TSharedPtr<const class AStaticMeshAsset>& Rest, bool bLevels, int32 CornerLevel);
@@ -273,12 +308,21 @@ private:
     void AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticArray<FVector2, 4>& Coordinates,
         FColor Color, uint32 Texture);
 
-    /** Adds a shape of Type to the last scene; nothing without a scene */
-    void AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
+    /** Adds a shape of Type to the last scene and gives it back; null without a scene */
+    struct FDrawShape* AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
         EDepthTest DepthTest);
 
-    /** The batch that the next indices join; bAdds for triangles that add their light */
-    struct FDrawBatch& GetBatch(bool bAdds = false);
+    /** The batch that the next indices join, for triangles that look as FlatLook says */
+    struct FDrawBatch& GetBatch(const FFlatLook& FlatLook = FFlatLook());
+
+    /** What GetBatch looks for: a batch without indices where the next ones start */
+    [[nodiscard]] struct FDrawBatch MakeBatch(const FFlatLook& FlatLook) const;
+
+    /** A new batch, which nothing drawn before joins */
+    struct FDrawBatch& AddBatch(const FFlatLook& FlatLook);
+
+    /** Keeps the box from Min to Max of what the viewport shows by now, for the water that is drawn next */
+    void KeepPicture(FVector2 Min, FVector2 Max);
 
     /** The color a vertex of Color in Batch gets in the view mode of the 2D drawing */
     [[nodiscard]] FColor GetViewColor(FColor Color, const struct FDrawBatch& Batch) const;
@@ -306,11 +350,20 @@ private: // Variables
     /** The settings that hold the FRenderSettings */
     class MSettingRegistry* Settings = nullptr;
 
+    /** The rules that say how much detail each kind of thing needs */
+    const class MDetailRulesRegistry* DetailRules = nullptr;
+
+    /** True once the log says that something names rules that there are not */
+    bool bToldNoRules = false;
+
     /** The GPU */
     TUniquePtr<class MVulkanDevice> Device;
 
     /** Where meshes, materials and textures live on the GPU; dies after them, before the device */
     TUniquePtr<class MVulkanAssetStore> Store;
+
+    /** Where materials find the values of the scene */
+    TUniquePtr<class MSceneValuePlaces> ScenePlaces;
 
     /** The window's images, or null when nothing is shown, as in tests */
     TUniquePtr<class MVulkanSwapchain> Swapchain;
@@ -345,38 +398,17 @@ private: // Variables
     /** True once the frame was sent to the GPU */
     bool bSubmitted = false;
 
-    /** True when the pages of the sun's shadow map are kept over frames */
-    bool bShadowCache = true;
-
     /** True once it was told that some mesh has no room for its pose */
     bool bToldNoRoomForPose = false;
 
-    /** True to draw the clouds with fewer steps */
-    bool bFastClouds = false;
-
-    /** True when the camera skips meshes hidden behind others */
-    bool bOcclusionCulling = true;
-
-    /** True when each pixel's light is worked out once, after all meshes are drawn */
-    bool bVisibilityBuffer = true;
-
-    /** True when edges are smoothed over frames */
-    bool bAntiAliasing = true;
-
-    /** How often RestartSmoothing was called */
-    uint32 SmoothingStart = 0;
-
-    /** The most clusters that one view has room for, its shadows included */
-    int32 MostClusters = 1048576;
-
-    /** The most pixels that what is drawn may stray from the full mesh */
-    float DetailError = 1.0f;
+    /** How often StartViewsOver was called */
+    uint32 ViewStart = 0;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();
 
     /** How the 2D drawing shows */
-    ESceneViewMode ViewMode = ESceneViewMode::Lit;
+    FViewLook Look;
 
     /** The camera that world-space drawing uses */
     FCameraView Camera;

@@ -40,7 +40,7 @@ Details can edit a type that was written after the editor. There is no field cod
 
 ## A type becomes a description
 
-<!-- stop {"id": "values-describe", "file": "Engine/Source/Engine/Core/Public/Core/Reflection/Libraries/LReflectionLibrary.h", "from": "void LReflectionLibrary::DescribeValue(FPropertyInfo& Property)", "to": null, "mark": ["TPropertyType<ValueType>::Type", "std::is_enum_v<ValueType>", "IsList<ValueType>()", "&GetStruct<ValueType>()"], "checked": "0136d1e5b8c5"} -->
+<!-- stop {"id": "values-describe", "file": "Engine/Source/Engine/Core/Public/Core/Reflection/Libraries/LReflectionLibrary.h", "from": "void LReflectionLibrary::DescribeValue(FPropertyInfo& Property)", "to": null, "mark": ["TPropertyType<ValueType>::Type", "std::is_enum_v<ValueType>", "IsList<ValueType>()", "&GetStruct<ValueType>()"], "checked": "5a2d198fa4f4"} -->
 
 The compiler makes this choice for the type of each property. It is a simple value, an enum, a list, or a struct that has properties of its own. What the editor needs later, such as how to copy or to compare the value, is kept as a pointer to a function.
 
@@ -128,10 +128,10 @@ Your struct can now be a property of a component, an element of a list, or part 
 
 ## Your own type in the menu
 
-<!-- stop {"id": "values-own-kind", "file": "Engine/Source/Features/Blockout/Private/MBlockoutModule.cpp", "from": "class MBlockoutModule final", "to": null, "mark": ["GetRegistry<MKindRegistry>()", "Kinds.Register<FBlockoutForm, FBlockoutStairs>(\"Stairs\")"], "checked": "63f128958714"} -->
+<!-- stop {"id": "values-own-kind", "file": "Engine/Source/Features/Blockout/Public/Blockout/Types/BlockoutForms.h", "from": "struct MSTRUCT(DisplayName(\"Stairs\")", "to": null, "mark": ["public FBlockoutForm", "MPROPERTY("], "checked": "6ddb2ce77c2d"} -->
 
-If your type derives from a kind that exists, one line in the Register of your module puts it into every menu of that kind. The name in quotes is what files store. If you change it later, give the old name too, as in `("Steps", {"Stairs"})`, or the files that hold it do not load the value.
+If your type derives from a kind that exists, the build finds it and puts it into every menu of that kind. You write no other line. Files store the name of the struct without its F, here BlockoutStairs. If you give the struct another name later, the files that hold the old one do not load the value.
 
 [Properties](../Technical/Reflection.md#hold-a-value-of-any-type-of-a-kind) shows how to make a kind of your own.
 
-[`Engine/Source/Features/Blockout/Private/MBlockoutModule.cpp`](../../Source/Features/Blockout/Private/MBlockoutModule.cpp)
+[`Engine/Source/Features/Blockout/Public/Blockout/Types/BlockoutForms.h`](../../Source/Features/Blockout/Public/Blockout/Types/BlockoutForms.h)

@@ -1,5 +1,6 @@
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 
+#include "Core/Misc/Libraries/LMemoryLibrary.h"
 #include "Core/Strings/Libraries/LCharLibrary.h"
 #include "Core/Strings/Types/FTextLiteral.h"
 
@@ -92,6 +93,68 @@ void LReflectionLibrary::Copy(const FPropertyInfo& Property, void* To, const voi
     for (const FPropertyInfo& Inner : Property.Struct->Properties)
     {
         Copy(Inner, ValueTo, ValueFrom);
+    }
+}
+
+void LReflectionLibrary::Copy(const FStructInfo& Struct, void* To, const void* From)
+{
+    for (const FCopyStep& Step : Struct.CopySteps)
+    {
+        uint8* const ValueTo = static_cast<uint8*>(To) + Step.Offset;
+        const uint8* const ValueFrom = static_cast<const uint8*>(From) + Step.Offset;
+        if (Step.CopyValue != nullptr)
+        {
+            Step.CopyValue(ValueTo, ValueFrom);
+        }
+        else
+        {
+            LMemoryLibrary::Copy(ValueTo, ValueFrom, Step.Size);
+        }
+    }
+}
+
+void LReflectionLibrary::PlanCopy(FStructInfo& Struct)
+{
+    TArray<FCopyStep>& Steps = Struct.CopySteps;
+    const auto Add = [&Steps](int32 Offset, int32 Size, void (*CopyValue)(void*, const void*))
+    {
+        // Plain values side by side are one step
+        if (CopyValue == nullptr && !Steps.IsEmpty() && Steps.Last().CopyValue == nullptr && Steps.Last().Offset + Steps.Last().Size == Offset)
+        {
+            Steps.Last().Size += Size;
+            return;
+        }
+        FCopyStep& Step = Steps.Emplace();
+        Step.Offset = Offset;
+        Step.Size = Size;
+        Step.CopyValue = CopyValue;
+    };
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (Property.bTransient)
+        {
+            continue;
+        }
+        const void* const Address = Property.GetAddress(const_cast<void*>(Struct.Defaults));
+        const int32 Offset = static_cast<int32>(static_cast<const uint8*>(Address) - static_cast<const uint8*>(Struct.Defaults));
+        const FPropertyInfo& Value = Property.List != nullptr ? Property.List->Element : Property;
+        Struct.bHoldsReferences = Struct.bHoldsReferences || Value.Type == EPropertyType::EntityRef || Value.Type == EPropertyType::AnyOf
+            || (Value.Struct != nullptr && Value.Struct->bHoldsReferences);
+        if (Property.Type == EPropertyType::Struct)
+        {
+            for (const FCopyStep& Inner : Property.Struct->CopySteps)
+            {
+                Add(Offset + Inner.Offset, Inner.Size, Inner.CopyValue);
+            }
+        }
+        else if (Property.PlainSize > 0)
+        {
+            Add(Offset, Property.PlainSize, nullptr);
+        }
+        else
+        {
+            Add(Offset, 0, Property.CopyValue);
+        }
     }
 }
 
@@ -221,6 +284,9 @@ void LReflectionLibrary::ApplyTypeSpecifier(FMemberList& List, const FPropertySp
     case EPropertySpecifier::Tooltip:
         List.Info.Tooltip = FString(Specifier.Text);
         break;
+    case EPropertySpecifier::Shows:
+        List.Info.Shows = FString(Specifier.Text);
+        break;
     default:
         break;
     }
@@ -299,6 +365,12 @@ void LReflectionLibrary::ApplySpecifier(FMemberList& List, FPropertyInfo& Proper
         Property.Options = Text;
         Property.bSuggests = true;
         break;
+    case EPropertySpecifier::MultiLine:
+        Property.bMultiLine = true;
+        break;
+    case EPropertySpecifier::Outline:
+        Property.bOutline = true;
+        break;
     case EPropertySpecifier::Localized:
         ENGINE_CHECKF(!Text.IsEmpty(), "Localized on {}.{} has no category. Write one, such as Localized(\"Items.Names\").", List.Info.Name, Property.Name);
         Property.LocalizedCategory = Text;
@@ -310,7 +382,8 @@ void LReflectionLibrary::ApplySpecifier(FMemberList& List, FPropertyInfo& Proper
         Property.ClampMax = Specifier.Number;
         break;
     case EPropertySpecifier::Kind:
-        // It is for types, not for members
+    case EPropertySpecifier::Shows:
+        // They are for types, not for members
         break;
     }
 }
@@ -320,6 +393,14 @@ FString LReflectionLibrary::FindSpecifierMistake(const FPropertyInfo& Property)
     if (!Property.Options.IsEmpty() && Property.Type != EPropertyType::String)
     {
         return FString::Format("{} is for an FString, not for the type {}.", Property.bSuggests ? "Suggestions" : "Options", GetTypeName(Property.Type));
+    }
+    if (Property.bMultiLine && Property.Type != EPropertyType::String)
+    {
+        return FString::Format("MultiLine is for an FString, not for the type {}.", GetTypeName(Property.Type));
+    }
+    if (Property.bOutline && (Property.List == nullptr || Property.List->Element.Type != EPropertyType::Vector2))
+    {
+        return FString::Format("Outline is for a TArray<FVector2>, not for the type {}.", GetTypeName(Property.Type));
     }
     if (Property.LocalizedCategory.IsEmpty())
     {

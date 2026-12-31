@@ -10,7 +10,6 @@ MTerrainMode::MTerrainMode(IEditorContext& InEditor, FTerrainPanelData& InData) 
 
 void MTerrainMode::Leave()
 {
-    LTerrainStrokesLibrary::End(Data, Editor);
     Data.Piece = FName();
     Data.Hover.Reset();
 }

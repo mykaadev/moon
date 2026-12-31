@@ -92,7 +92,7 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateGraphics(
     PipelineInfo.layout = Layout;
     VkPipeline Created = VK_NULL_HANDLE;
     const VkResult Result =
-        vkCreateGraphicsPipelines(Device.GetDevice(), VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Created);
+        vkCreateGraphicsPipelines(Device.GetDevice(), Device.GetPipelineCache(), 1, &PipelineInfo, nullptr, &Created);
     vkDestroyShaderModule(Device.GetDevice(), Module.GetValue(), nullptr);
     if (bOther)
     {
@@ -113,7 +113,7 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateCompute(
     PipelineInfo.layout = Layout;
     VkPipeline Created = VK_NULL_HANDLE;
     const VkResult Result =
-        vkCreateComputePipelines(Device.GetDevice(), VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Created);
+        vkCreateComputePipelines(Device.GetDevice(), Device.GetPipelineCache(), 1, &PipelineInfo, nullptr, &Created);
     vkDestroyShaderModule(Device.GetDevice(), Module.GetValue(), nullptr);
     return Finish(Device, Result, Created, Desc.Label);
 }
@@ -139,7 +139,7 @@ VkPipelineVertexInputStateCreateInfo LVulkanPipelinesLibrary::GetVertexInput(EVe
         VkVertexInputAttributeDescription(0, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(FDrawVertex, Position)),
         VkVertexInputAttributeDescription(1, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(FDrawVertex, TextureCoordinate)),
         VkVertexInputAttributeDescription(2, 0, VK_FORMAT_R8G8B8A8_UNORM, offsetof(FDrawVertex, Color)),
-        VkVertexInputAttributeDescription(3, 0, VK_FORMAT_R32_UINT, offsetof(FDrawVertex, Texture)),
+        VkVertexInputAttributeDescription(3, 0, VK_FORMAT_R16G16_UINT, offsetof(FDrawVertex, Texture)),
     };
     const bool bSprite = Input == EVertexInput::Sprite;
     const bool bMesh = Input == EVertexInput::Mesh;

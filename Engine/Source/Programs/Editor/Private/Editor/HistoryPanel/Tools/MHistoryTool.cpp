@@ -16,6 +16,7 @@ MHistoryTool::MHistoryTool(MEditor& InEditor)
     HistoryPanel.bListed = false;
     HistoryPanel.Icon = EUIIcon::History;
     HistoryPanel.DefaultDock = EUIDock::RightBottom;
+    HistoryPanel.DefaultSize = FVector2(480.0f, 420.0f);
     HistoryPanel.Draw = [this]()
     {
         Widget.Draw();

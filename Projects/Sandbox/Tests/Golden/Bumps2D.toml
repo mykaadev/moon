@@ -1,0 +1,8 @@
+# Sprites with normal maps: the bright side of each dome faces its lamp, however the dome is turned or mirrored, and each side takes the color of its own lamp
+[Golden]
+Scene = "0eb43b0a-8ff5-5c10-9bf1-0ba6a36c0172"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

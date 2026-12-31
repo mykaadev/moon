@@ -2,6 +2,7 @@
 // picture and once for the shadows
 module GraphHoles;
 
+import Common;
 import HolePoint;
 import Instance;
 import MaterialGraph;
@@ -15,8 +16,9 @@ public struct FGraphHole
     public float4* Numbers;
 };
 
-// What a graph looks at in the point Input, whose surface faces along Normal, when the world has run Time seconds
-FGraphPoint GetPoint(FHolePoint Input, float3 Normal, float3 Eye, float Time)
+// What a graph looks at in the point Input, whose surface faces along Normal, when the world has run Time seconds and the scene
+// has Values
+FGraphPoint GetPoint(FHolePoint Input, float3 Normal, float3 Eye, float Time, FSceneValue* Values)
 {
     FGraphPoint At;
     At.Texture = Input.TextureCoordinate;
@@ -29,6 +31,7 @@ FGraphPoint GetPoint(FHolePoint Input, float3 Normal, float3 Eye, float Time)
     At.Distance = length(Input.RestPosition);
     At.ToEye = -Input.RestPosition / max(At.Distance, 1e-4);
     At.Time = Time;
+    At.Values = Values;
     return At;
 }
 
@@ -36,7 +39,7 @@ FGraphPoint GetPoint(FHolePoint Input, float3 Normal, float3 Eye, float Time)
 public FGraphHole FindHole(FHolePoint Input, bool bFrontFace)
 {
     FGraphHole Hole;
-    Hole.Point = GetPoint(Input, bFrontFace ? Input.Normal : -Input.Normal, Draw.Eye, Draw.Scene.Time);
+    Hole.Point = GetPoint(Input, bFrontFace ? Input.Normal : -Input.Normal, Draw.Eye, Draw.Scene.Time, Draw.Scene.Values);
     Hole.Numbers = GetNumbers(Draw.Materials, Draw.Sections[Input.Section]);
     return Hole;
 }
@@ -45,7 +48,7 @@ public FGraphHole FindHole(FHolePoint Input, bool bFrontFace)
 public FGraphHole FindShadowHole(FHolePoint Input)
 {
     FGraphHole Hole;
-    Hole.Point = GetPoint(Input, Input.Normal, ShadowDraw.Eye, ShadowDraw.Time);
+    Hole.Point = GetPoint(Input, Input.Normal, ShadowDraw.Eye, ShadowDraw.Time, ShadowDraw.Values);
     Hole.Numbers = GetNumbers(ShadowDraw.Materials, ShadowDraw.Sections[Input.Section]);
     return Hole;
 }

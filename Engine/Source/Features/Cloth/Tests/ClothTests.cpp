@@ -1,8 +1,18 @@
 #include "Assets/Meshes/Types/FMeshData.h"
+#include "Cloth/Components/CClothComponent.h"
 #include "Cloth/Libraries/LClothShapesLibrary.h"
 #include "Cloth/Libraries/LClothStepsLibrary.h"
+#include "Cloth/Subsystems/SClothsSubsystem.h"
 #include "Cloth/Types/FClothState.h"
 #include "Core/Math/Types/FRotator.h"
+#include "World/Components/CSceneSettingsComponent.h"
+#include "World/Components/CSpriteComponent.h"
+#include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
+#include "World/Registries/MComponentRegistry.h"
+#include "World/Sprites/Components/CSpritePoseComponent.h"
+#include "World/Sprites/Types/FSpritePose.h"
+#include "World/Types/FScenePlane.h"
 
 #include <doctest/doctest.h>
 
@@ -36,6 +46,7 @@ public: // Functions
         Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
         Data.Materials.Add(FMeshMaterial());
         Cloth.Settings.HeldAt = HeldAt;
+        Cloth.Gravity = FVector(0.0f, 0.0f, -980.0f);
         Cloth.Shape = LClothShapesLibrary::Make(Data, FVector::One(), HeldAt).GetValue();
         LClothStepsLibrary::Reset(Cloth);
     }
@@ -87,19 +98,24 @@ TEST_CASE("Cloth: a cloth without wind hangs down from what holds it, and does n
     CHECK(Lowest.Z > -165.0f);
     CHECK(LMathLibrary::Abs(Lowest.X) < 10.0f);
     CHECK(Test.Cloth.Points[0] == Test.Cloth.Place.TransformPosition(Test.Cloth.Shape.Rest[0]));
+
+    // Where the scene falls another way, it hangs that way
+    Test.Cloth.Gravity = FVector(-980.0f, 0.0f, 0.0f);
+    Test.Wait(6.0f);
+    CHECK(Test.Cloth.Points[16 * 17 + 8].X < -150.0f);
 }
 
 TEST_CASE("Cloth: a cloth stays outside of balls, capsules and boxes, moving ones too")
 {
     MClothTest Test(20, 5.0f, EClothHold::TopEdge);
-    FClothBody Ball;
+    FSolidBody Ball;
     Ball.Radius = 20.0f;
     Ball.Before.Location = FVector(-60.0f, 0.0f, -60.0f);
     Ball.Now = Ball.Before;
     Test.Cloth.Bodies = {Ball};
     for (int32 Step = 0; Step < 60; ++Step)
     {
-        FClothBody& Body = Test.Cloth.Bodies[0];
+        FSolidBody& Body = Test.Cloth.Bodies[0];
         Body.Before = Body.Now;
         Body.Now.Location.X += 1.0f;
         LClothStepsLibrary::Step(Test.Cloth, 1.0f / 60.0f);
@@ -115,7 +131,7 @@ TEST_CASE("Cloth: a cloth stays outside of balls, capsules and boxes, moving one
     Falling.Cloth.Place.Rotation = FRotator(90.0f, 0.0f, 0.0f).ToQuat();
     Falling.Cloth.PlaceBefore = Falling.Cloth.Place;
     LClothStepsLibrary::Reset(Falling.Cloth);
-    FClothBody Box;
+    FSolidBody Box;
     Box.HalfSize = FVector(200.0f, 200.0f, 10.0f);
     Box.Now.Location = FVector(0.0f, 0.0f, -60.0f);
     Box.Before = Box.Now;
@@ -125,5 +141,56 @@ TEST_CASE("Cloth: a cloth stays outside of balls, capsules and boxes, moving one
     {
         CHECK(Point.Z > -50.0f);
         CHECK(Point.Z < -40.0f);
+    }
+}
+
+TEST_CASE("Cloth: a sprite hangs from its left side in a 2D scene, seen from the front or from above, and turns over when it is mirrored")
+{
+    MComponentRegistry Types;
+    Types.Register<CClothComponent>();
+    SClothsSubsystem::RegisterSubsystem(Types);
+    for (const EScenePlane Seen : {EScenePlane::Side, EScenePlane::TopDown})
+    {
+        const TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldType::Game);
+        CSceneSettingsComponent& Scene = World->CreateEntity("World Settings").AddComponent<CSceneSettingsComponent>();
+        Scene.bFlat = true;
+        Scene.Plane = Seen;
+        const FScenePlane Plane = FScenePlane::Of(*World);
+        Scene.Gravity = Plane.FromPlane(FVector2(0.0f, -980.0f));
+        const FEntity Flag = World->CreateEntity("Flag");
+        CTransformComponent& Place = Flag.AddComponent<CTransformComponent>();
+        Place.Local.Location = Plane.FromPlane(FVector2(300.0f, 200.0f));
+        Place.Local.Rotation = Plane.FromPlaneAngle(0.0f);
+        Flag.AddComponent<CSpriteComponent>().Size = FVector2(100.0f, 60.0f);
+        CClothComponent& Cloth = Flag.AddComponent<CClothComponent>();
+        Cloth.HeldAt = EClothHold::SideEdge;
+        Cloth.Damping = 0.6f;
+        const auto Wait = [&World](int32 Steps)
+        {
+            for (int32 Step = 0; Step < Steps; ++Step)
+            {
+                World->FixedUpdate(1.0f / 60.0f);
+                World->Update(1.0f / 60.0f);
+            }
+        };
+        Wait(1);
+        REQUIRE(Flag.HasComponent<CSpritePoseComponent>());
+        const FSpritePose First = *Flag.GetComponent<CSpritePoseComponent>().Pose;
+        REQUIRE(First.Points.Num() == First.Columns * First.Rows);
+        CHECK(First.Points[0].Equals(FVector2(250.0f, 230.0f), 1.0f));
+        CHECK(First.Points.Last().Equals(FVector2(350.0f, 170.0f), 1.0f));
+
+        // The side that is held stays, and the other one hangs below it
+        Wait(240);
+        const FSpritePose Hanging = *Flag.GetComponent<CSpritePoseComponent>().Pose;
+        CHECK(Hanging.Points[0].Equals(FVector2(250.0f, 230.0f), 1.0f));
+        CHECK(Hanging.Points[Hanging.Columns - 1].Y < 160.0f);
+
+        // Mirrored, it is held at its other side, and hangs there already
+        Flag.EditComponent<CSpriteComponent>().bMirror = true;
+        Wait(1);
+        const FSpritePose Turned = *Flag.GetComponent<CSpritePoseComponent>().Pose;
+        CHECK(Turned.Points[0].Equals(FVector2(350.0f, 230.0f), 1.0f));
+        CHECK(Turned.Points[Turned.Columns - 1].Equals(FVector2(600.0f, 0.0f) + Hanging.Points[Hanging.Columns - 1] * FVector2(-1.0f, 1.0f), 3.0f));
     }
 }

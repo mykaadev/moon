@@ -15,9 +15,10 @@ public: // Functions
     /** The image of Slot for a material with Values */
     [[nodiscard]] static FAssetId GetImage(const FMaterialSlot& Slot, TArrayView<const FMaterialValue> Values);
 
-    /** The numbers beside a material that has Values, whose images FindAssetTexture finds; it shows OutTextures */
+    /** The numbers beside a material that has Values, whose images FindAssetTexture finds; it shows OutTextures. ScenePlaces says where
+     * the values of the scene are */
     [[nodiscard]] static TArray<float> MakeNumbers(const FMaterialCode& Code, TArrayView<const FMaterialValue> Values,
-        const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<class ATextureAsset>>& OutTextures);
+        class MSceneValuePlaces& ScenePlaces, const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<class ATextureAsset>>& OutTextures);
 
     /** Every value of Code that has a name, as a material with Values has it */
     [[nodiscard]] static TArray<FMaterialValue> GetValues(const FMaterialCode& Code, TArrayView<const FMaterialValue> Values);

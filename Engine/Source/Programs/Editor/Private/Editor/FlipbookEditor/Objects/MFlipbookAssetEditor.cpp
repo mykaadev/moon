@@ -2,44 +2,42 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
+#include "Core/Toml/Types/FTomlNode.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/FlipbookEditor/Libraries/LFlipbookEditorLibrary.h"
 #include "Editor/FlipbookEditor/Widgets/WFlipbookEditorWidget.h"
 #include "Editor/Objects/MEditor.h"
 #include "EditorFramework/AssetEditors/Widgets/WAssetFieldsWidget.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
+#include "World/Flipbooks/Libraries/LFlipbooksLibrary.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
+#include "World/Types/FWorldAssetTypes.h"
 
 MFlipbookAssetEditor::MFlipbookAssetEditor(MEditor& InEditor, FAssetId Asset)
-    : Editor(InEditor)
+    : MFileAssetEditor(InEditor, Data, Asset, FWorldAssetTypes::Flipbook), Editor(InEditor)
 {
-    Data.Asset = Asset;
-    LFlipbookEditorLibrary::Read(Data, Editor);
+    Read();
     Data.Selected = LMathLibrary::Min(0, Data.Flipbook.Frames.Num() - 1);
 }
 
-void MFlipbookAssetEditor::Read()
+TResult<void> MFlipbookAssetEditor::ReadText(const FString& Text)
 {
-    LFlipbookEditorLibrary::Read(Data, Editor);
+    return LFlipbookEditorLibrary::Read(Data, Text);
 }
 
-TResult<FString> MFlipbookAssetEditor::Save()
+TResult<FString> MFlipbookAssetEditor::WriteText(const FString& Before)
 {
-    return LFlipbookEditorLibrary::Save(Data, Editor);
+    return LFlipbooksLibrary::Write(Data.Flipbook, FTomlNode::ReadComment(Before));
 }
 
-void MFlipbookAssetEditor::DrawView(FVector2 Size)
+void MFlipbookAssetEditor::DrawFile(FVector2 Size)
 {
     LFlipbookEditorLibrary::Update(Data, Editor);
     WFlipbookEditorWidget(Editor, Data).Draw(Size);
 }
 
-void MFlipbookAssetEditor::DrawFields(WAssetFieldsWidget& Fields)
+void MFlipbookAssetEditor::DrawFileFields(WAssetFieldsWidget& Fields)
 {
-    if (!Data.Problem.IsEmpty())
-    {
-        return;
-    }
     FPropertyGridContext Context = LEditorFieldsLibrary::MakeContext(Editor);
     Context.GetChoices = [this](const FPropertyRowView& Row) -> TOptional<TArray<FString>>
     {

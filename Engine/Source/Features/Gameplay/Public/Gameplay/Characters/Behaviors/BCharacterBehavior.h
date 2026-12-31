@@ -2,9 +2,12 @@
 
 #include "Core/CoreMinimal.h"
 #include "World/Behaviors/BBehavior.h"
+#include "World/Solids/Types/FCharacterMove.h"
+#include "World/Types/FScenePlane.h"
 #include "World/Types/TBehaviorEvent.h"
 
-// Moves an entity as a character: walks, runs, jumps, falls, climbs steps and pushes bodies
+// Moves an entity as a character: walks, runs, jumps, falls, climbs steps and pushes bodies. In a 2D scene it stays on the plane: seen from
+// the side it walks left and right and jumps, and seen from above it walks in all directions
 class BCharacterBehavior final : public BBehavior
 {
 public: // Functions
@@ -12,13 +15,13 @@ public: // Functions
     BCharacterBehavior();
 
     //~ Begin BBehavior
-    void OnSetup() override;
     void OnFixedUpdate(float FixedDeltaTime) override;
     void OnDisable() override;
     void OnOriginShifted(const FVector& Offset) override;
     //~ End BBehavior
 
-    /** Goes along Direction in the world: full speed at length 1, slower when shorter */
+    /** Goes along Direction in the world: full speed at length 1, slower when shorter. What does not lie on the ground, or on the plane of a 2D
+     * scene, does not count */
     void Move(const FVector& Direction);
 
     /** Runs from now on, or walks */
@@ -26,6 +29,9 @@ public: // Functions
 
     /** Jumps in the next step, or as it lands when that comes soon enough */
     void Jump();
+
+    /** Falls through the platform that it stands on, when that is one way; on anything else nothing happens */
+    void DropDown();
 
     /** Throws it at InVelocity in centimeters per second; it leaves the ground when pointing up */
     void Launch(const FVector& InVelocity);
@@ -50,8 +56,8 @@ public: // Variables
     TBehaviorEvent<float> OnLanded;
 
 private: // Functions
-    /** True when its entity has the capsule and the kinematic body it moves with */
-    [[nodiscard]] bool HasBody() const;
+    /** Says once that it cannot move, and what it lacks */
+    void WarnOfNoBody();
 
     /** How far the ground took its feet since the last step, in centimeters */
     [[nodiscard]] FVector TakeGround(const FVector& Feet, float FixedDeltaTime, float& OutTurn);
@@ -62,17 +68,20 @@ private: // Functions
     /** Speeds it up or slows it down toward where it was asked to go */
     void Steer(float FixedDeltaTime);
 
-    /** Jumps when it was asked to and can, which gives true, else falls while in the air */
-    bool JumpOrFall(float FixedDeltaTime);
+    /** Jumps when it was asked to and can, which gives true, else falls while in the air, pulled GravityScale times as hard as other things */
+    bool JumpOrFall(float GravityScale, float FixedDeltaTime);
 
     /** How it stands after the step, upright and turned toward where it goes */
     [[nodiscard]] FQuat Turn(const FQuat& Rotation, float GroundTurn, float FixedDeltaTime) const;
 
-    /** Pushes the dynamic bodies among Touches that it walks into, and keeps up with them */
-    void PushBodies(class SPhysics3DSubsystem& Physics, TArrayView<const struct FHit3D> Touches, float FixedDeltaTime);
+    /** Turns its picture in a 2D scene to where it goes: its Animator chooses the pictures of that direction, and a sprite alone is mirrored */
+    void TurnPicture() const;
 
-    /** Remembers the ground it ended on, and fires the landing */
-    void Land(FEntity NewGround, float FallSpeed);
+    /** Pushes the dynamic bodies among Touches that it walks into, and keeps up with them */
+    void PushBodies(TArrayView<const FCharacterTouch> Touches, float FixedDeltaTime);
+
+    /** Remembers the ground that Moved ended on, and fires the landing */
+    void Land(const FCharacterMoved& Moved, float FallSpeed);
 
 private: // Variables
     /** How fast it walks, in centimeters per second */
@@ -92,7 +101,7 @@ private: // Variables
     float AirAcceleration = 1200.0f;
 
     /** How fast it turns to where it goes, in degrees per second; 0 to never turn */
-    MPROPERTY(EditAnywhere, Category("Speed"), ClampMin(0.0f), Units("\xC2\xB0/s"))
+    MPROPERTY(EditAnywhere, Category("Speed"), ClampMin(0.0f), Units("\xC2\xB0/s"), Tooltip("0 for one that never turns, such as a 2D character seen from above with pictures for each direction. Seen from the side, only its picture turns"))
     float TurnRate = 720.0f;
 
     /** How high it jumps, in centimeters, at any gravity */
@@ -116,6 +125,12 @@ private: // Variables
     MPROPERTY(EditAnywhere, Advanced, Category("Ground"), ClampMin(0.0f),
         Tooltip("The default slides a crate of up to about 150 kg"))
     float PushForce = 100000.0f;
+
+    /** The plane of the scene in this step */
+    FScenePlane Plane;
+
+    /** True once it said that it has no body */
+    bool bWarned = false;
 
     /** Where it was asked to go, level and at most 1 long */
     FVector WantedDirection;
@@ -147,6 +162,10 @@ private: // Variables
 
     /** True from landing until it jumps or is launched */
     bool bMayJump = false;
+
+    /** True while it falls through a platform, and where its feet were on it */
+    bool bDropsThrough = false;
+    float DropHeight = 0.0f;
 
     /** True while it runs */
     bool bRunning = false;

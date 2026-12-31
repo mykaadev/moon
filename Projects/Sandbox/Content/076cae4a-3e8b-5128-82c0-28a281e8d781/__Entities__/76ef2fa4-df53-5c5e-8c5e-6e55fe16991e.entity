@@ -1,0 +1,20 @@
+[Object]
+Id = "76ef2fa4-df53-5c5e-8c5e-6e55fe16991e"
+Name = "Ground"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -200.0]
+
+[Components.TileLayer]
+TileSet = "946950c8-e670-47f2-ac52-878bac78f885"
+TileSize = [50.0, 50.0]
+DrawOrder = 2
+bCollides = false
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Tiles = "24*0 8*2"
+
+[[Components.TileLayer.Chunks]]
+Tiles = "8*2"

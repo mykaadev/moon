@@ -58,10 +58,13 @@ TEST_CASE("LFileSystemLibrary writes, reads and lists files")
 
     // Of two files written in one second, the first is older
     LSystemLibrary::Sleep(0.02);
+    const uint64 Start = LSystemLibrary::GetMonotonicNanoseconds();
     REQUIRE(LFileSystemLibrary::WriteTextFile(Newer, "newest").IsOk());
     const double Later = LFileSystemLibrary::GetSecondsSinceChange(Newer).Get(1000.0);
     CHECK(LFileSystemLibrary::GetSecondsSinceChange(File).Get(0.0) > Later);
-    CHECK(Later < 0.5);
+
+    // Its age is no more than the time since before it was written, however slow the disk is
+    CHECK(Later < LSystemLibrary::GetSecondsSince(Start) + 0.1);
 
     // A change within the same second is seen, also when the size stays
     const TOptional<uint64> Before = LFileSystemLibrary::GetChangeStamp(Newer);

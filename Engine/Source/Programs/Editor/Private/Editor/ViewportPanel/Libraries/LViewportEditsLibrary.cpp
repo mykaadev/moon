@@ -28,7 +28,7 @@ bool LViewportEditsLibrary::UpdateDrag(FViewportData& Data, MEditor& Editor, con
     const FEntity Entity = Editor.GetSelection();
     CTransformComponent* const Transform = Entity.IsValid() ? Entity.FindComponentToEdit<CTransformComponent>() : nullptr;
     const bool bUsable = Transform != nullptr && Data.Tool != EViewportTool::Select
-        && (!Editor.IsPlaying() || Editor.IsPaused() || Editor.IsEjected()) && !Data.bFlying && !Data.bOrbiting
+        && (!Editor.IsPlaying() || Editor.GetPlay().IsPaused() || Editor.GetPlay().IsEjected()) && !Data.bFlying && !Data.bOrbiting
         && !Data.bDiscHeld && Editor.GetViewTool().IsEmpty();
     FGizmoDrag& Drag = Data.Drag;
     if (!bUsable)

@@ -3,6 +3,7 @@
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "EditorFramework/Views/Objects/MEditorViewCamera.h"
+#include "EditorFramework/Views/Objects/MWorldPainter.h"
 
 // A model on its own in a small 3D view, for the windows of tools. The left button turns the view, the right one moves it, the wheel comes nearer and F fits the model again.
 // Draw it in the panel, and call Render from the Render of the window
@@ -49,6 +50,9 @@ private: // Functions
     /** Fits the model into the view once it is read, and with bAgain also when it was fitted before */
     void Fit(bool bAgain);
 
+    /** Gives the models of the world the pose */
+    void PutPose();
+
     /** The lines between the bones, where the model shows them now */
     [[nodiscard]] TArray<struct FDebugShape> MakeBones() const;
 
@@ -93,8 +97,8 @@ private: // Variables
     /** True when it was drawn since the last picture */
     bool bDrawn = false;
 
-    /** Draws the world; made for the first picture */
-    TUniquePtr<class MWorldRenderer> WorldRenderer;
+    /** Draws the world into the picture */
+    MWorldPainter Painter;
 
     /** The picture */
     TUniquePtr<class ATextureAsset> Picture;

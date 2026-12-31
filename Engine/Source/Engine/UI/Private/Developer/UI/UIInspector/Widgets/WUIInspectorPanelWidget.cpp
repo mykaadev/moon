@@ -387,7 +387,7 @@ void WUIInspectorPanelWidget::DrawStyle(const FUIWidgetRecord& Widget)
         {
             continue;
         }
-        const FString* const Original = Data.TokenOriginals.Find(FString(Token));
+        const FString* const Original = Data.TokenOriginals.Find(Token);
         const FString Default = Original != nullptr ? *Original : Value.GetValue();
         FString Text = LUIInspectorLibrary::GetTokenEdit(Data, Style, Token);
         FUIStyle Check = Style;

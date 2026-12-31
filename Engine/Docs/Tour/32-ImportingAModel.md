@@ -114,7 +114,7 @@ If a model cannot be cooked, it still loads from its source, only slower. If you
 
 ## Reading your own files
 
-<!-- stop {"id": "model-own-read", "file": "Engine/Source/Engine/Audio/Private/Audio/Assets/ASoundAsset.cpp", "from": "TResult<TUniquePtr<ASoundAsset>> ASoundAsset::Load(", "to": null, "mark": ["LAssetFileLibrary::ReadBytes(Path)", "== \"OggS\"", "return MakeError("], "checked": "eb16a07e8db0"} -->
+<!-- stop {"id": "model-own-read", "file": "Engine/Source/Engine/Audio/Private/Audio/Assets/ASoundAsset.cpp", "from": "TResult<TUniquePtr<ASoundAsset>> ASoundAsset::Load(", "to": null, "mark": ["LAssetFileLibrary::ReadBytes(Path)", "== \"OggS\"", "return MakeError("], "checked": "f5bcd0d8ee60"} -->
 
 You do not write an importer. After you register a type with its extensions, as on the stop before, the import, the undo and `asset.reimport` work for its files. What is left is the code that reads the bytes.
 

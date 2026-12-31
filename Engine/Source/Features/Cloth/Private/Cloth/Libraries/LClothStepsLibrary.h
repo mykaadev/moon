@@ -46,5 +46,5 @@ private: // Functions
     static void HoldBack(const FClothShape& Shape, FFloat4* Points);
 
     /** Takes the points out of Body at Share of the step */
-    static void PushOut(const FClothState& Cloth, const struct FClothBody& Body, float Share, FWork& Work);
+    static void PushOut(const FClothState& Cloth, const struct FSolidBody& Body, float Share, FWork& Work);
 };

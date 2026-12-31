@@ -1,12 +1,14 @@
 #include "Application/Libraries/LGameDrawingLibrary.h"
 #include "Application/Objects/MApplication.h"
 #include "Application/Objects/MGame.h"
-#include "Editor/ViewportPanel/Libraries/LViewportBadgesLibrary.h"
+#include "Core/Modules/Objects/MRegistries.h"
 #include "Editor/ViewportPanel/Libraries/LViewportDrawingLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportMenusLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportSceneLibrary.h"
 #include "Editor/ViewportPanel/Tools/MViewportTool.h"
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
+#include "EditorFramework/Views/Libraries/LBadgesLibrary.h"
 #include "EditorFramework/Views/Libraries/LEditorViewsLibrary.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LDebugShapesLibrary.h"
@@ -15,6 +17,7 @@
 #include "Rendering/Objects/MRenderer.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
+#include "Rendering/Types/FFlatSprites.h"
 #include "Rendering/Types/FRenderFrame.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
@@ -25,8 +28,7 @@
 #include "EditorFramework/Panels/Modes/MEditorMode.h"
 #include "Rendering/Objects/MWorldRenderer.h"
 
-// A badge's width, and a dot's side unselected and selected, in unscaled pixels
-static constexpr float BadgePixels = 28.0f;
+// A dot's side unselected and selected, in unscaled pixels
 static constexpr float DotPixels = 5.0f;
 static constexpr float SelectedDotPixels = 8.0f;
 
@@ -59,7 +61,7 @@ void MViewportTool::RenderPane(MRenderer& Renderer, FViewportPaneRender& Pane)
         return;
     }
     Renderer.SetRenderTarget(Pane.Picture.Get());
-    if (MGame* const Game = Editor.GetGame(); Game != nullptr && !Editor.IsEjected())
+    if (MGame* const Game = Editor.GetPlay().GetGame(); Game != nullptr && !Editor.GetPlay().IsEjected())
     {
         RenderGame(Renderer, *Game, PictureSize, Pane.Frozen);
     }
@@ -74,12 +76,12 @@ void MViewportTool::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictur
 {
     // The game as it draws itself: camera, backdrop, sprites and overlay
     MWorld& World = Editor.GetShownWorld();
-    if (Editor.IsPaused())
+    if (Editor.GetPlay().IsPaused())
     {
         World.RefreshTransforms();
     }
     FGameDrawOptions Options;
-    Options.Alpha = Editor.IsPaused() ? 1.0f : Editor.GetApplication().GetFixedStepAlpha();
+    Options.Alpha = Editor.GetPlay().IsPaused() ? 1.0f : Editor.GetApplication().GetFixedStepAlpha();
     Options.PictureSize = PictureSize;
     Options.bEmptyCamera = true;
     Options.ProbePixel = Data.ProbePixel;
@@ -95,24 +97,43 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     // The edit world as the view sees it: scene meshes, debug drawing and overlay, then sprites
     Editor.GetShownWorld().RefreshTransforms();
     const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViewRegistry>().FindMode(LViewportMenusLibrary::GetMode(Editor));
-    Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Output, LViewportDrawingLibrary::GetBackground(Editor, LUILibrary::GetStyle().Colors.Base)));
+    Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Look, LViewportDrawingLibrary::GetBackground(Editor, LUILibrary::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
-    RenderScene(Renderer, Mode, Frozen);
+    FRenderFrame Frame = RenderScene(Renderer, Mode, Frozen);
     DrawSceneOverlay(Renderer);
 
-    // The sprites, and what a dragged asset would place, faded, over the world
+    // The tiles, the water and the sprites, and what a dragged asset would place, faded, over the world
     const auto FindTexture = [this](FAssetId Id)
     {
         return WorldRenderer->FindTexture(Id);
     };
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? LViewportDrawingLibrary::GatherSprites(Data, Editor, FindTexture) : TArray<FSpriteQuad>();
     Quads.Append(LViewportDrawingLibrary::GatherDropPreview(Data, Editor, FindTexture));
-    Renderer.SetViewMode(Mode.Output);
-    DrawSpriteQuads(Renderer, Quads, Mode.Output == ESceneViewMode::Wireframe);
-    Renderer.SetViewMode(ESceneViewMode::Lit);
+    const auto IsHidden = [this](const auto& Each) { return !Data.bShowSprites || (!Editor.IsPlaying() && Editor.GetMarks().IsHidden(Each.Entity)); };
+    Frame.Scene.Tiles.RemoveAll(IsHidden);
+    Frame.Scene.Waters.RemoveAll(IsHidden);
+    Data.Waters = Frame.Scene.Waters;
+    if (Frame.FlatFog.IsSet())
+    {
+        for (FSpriteQuad& Quad : Quads)
+        {
+            Quad.Fog = Frame.FlatFog.GetValue().GetThickness(Quad.OffPlane);
+        }
+    }
+    Renderer.SetLook(Mode.Look);
+    const TArrayView<const FSpriteQuad> Sprites = Quads;
+    const bool bWireframe = Mode.Look.Surfaces == EViewSurfaces::Edges;
+    FFlatSprites Among;
+    Among.Count = Sprites.Num();
+    Among.GetOrder = [Sprites](int32 Index) { return Sprites[Index].Order.DrawOrder; };
+    Among.Draw = [this, &Renderer, Sprites, bWireframe](int32 First, int32 Many) { DrawSpriteQuads(Renderer, Sprites.Slice(First, Many), bWireframe); };
+    Renderer.SetCamera(Data.GetPane().View.GetCameraView());
+    WorldRenderer->DrawFlat(Frame, Among);
+    Renderer.SetCamera(FCameraView());
+    Renderer.SetLook(FViewLook());
 }
 
-void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQuad>& Quads, bool bWireframe)
+void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, TArrayView<const FSpriteQuad> Quads, bool bWireframe)
 {
     static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
     for (const FSpriteQuad& Quad : Quads)
@@ -136,11 +157,11 @@ void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQua
         {
             Vertices[Corner] = FRenderVertex(Quad.Corners[Corner], Quad.Tint, Coordinates[Corner]);
         }
-        Renderer.DrawTriangles(Quad.Texture, Vertices, Indices);
+        Renderer.DrawTriangles(Quad.Texture, Vertices, Indices, Quad.Texture != nullptr ? WorldRenderer->MakeLook(*Quad.Texture, Quad.bLit, Quad.Fog) : FFlatLook());
     }
 }
 
-void MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
+FRenderFrame MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
 {
     // The shown world's meshes and the drop preview's, kept in one scene every pane shows
     MWorld& World = Editor.GetShownWorld();
@@ -152,16 +173,9 @@ void MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     LRenderFramesLibrary::AddLocalLights(World, 1.0f, Frame.Lights, [this](FEntity Entity)
     {
-        return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity);
+        return Editor.IsPlaying() || !Editor.GetMarks().IsHidden(Entity);
     });
-    Frame.bLightRanges = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::RangesCategory);
-    Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::PartsCategory);
-    Frame.WindView = LRenderViewsLibrary::GetWindView(Debug);
-    Frame.Plane = FScenePlane::Of(World);
-    if (Debug != nullptr)
-    {
-        LRenderFramesLibrary::AddDebugShapes(*Debug, World, 1.0f, Frame);
-    }
+    LRenderFramesLibrary::AddDebugViews(Debug, World, 1.0f, Frame);
     Frame.Outline = LViewportSceneLibrary::MakeOutline(Data, Editor, LUILibrary::GetStyle().Colors.Accent);
     if (Data.bShowGrid)
     {
@@ -175,11 +189,13 @@ void MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode
         Renderer.RequestLightProbe(Data.ProbePixel.GetValue());
     }
     WorldRenderer->DrawDebug(Frame);
+    WorldRenderer->LightSprites(World, Frame, Pane.View.GetCameraView());
+    return Frame;
 }
 
 void MViewportTool::UseMeshRules(bool bEdit)
 {
-    const uint64 Rules = bEdit ? (static_cast<uint64>(Editor.GetHiddenChanges()) * 2 + (Editor.IsPlaying() ? 1 : 0)) * 2 + 1 : 0;
+    const uint64 Rules = bEdit ? (static_cast<uint64>(Editor.GetMarks().GetHiddenChanges()) * 2 + (Editor.IsPlaying() ? 1 : 0)) * 2 + 1 : 0;
     if (Rules == MeshRules)
     {
         return;
@@ -194,7 +210,7 @@ void MViewportTool::UseMeshRules(bool bEdit)
     // While the game plays, nothing is hidden
     WorldRenderer->SetEditRules([this](FEntity Entity)
     {
-        return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity);
+        return !Editor.IsPlaying() && Editor.GetMarks().IsHidden(Entity);
     }, true);
 }
 
@@ -239,18 +255,18 @@ void MViewportTool::DrawMarkers(MRenderer& Renderer)
     for (const FOverlayMarker& Marker : Marks.Markers)
     {
         const EDepthTest Depth = Marker.bOnTop || !bPerspective ? EDepthTest::OnTop : EDepthTest::Tested;
-        const ATextureAsset* const Badge = Marker.Badge.IsSet() ? BadgeTextures[static_cast<int32>(Marker.Badge.GetValue())].Get() : nullptr;
+        const TUniquePtr<ATextureAsset>* const Made = Marker.Badge != nullptr ? BadgeTextures.Find(Marker.Badge->Component) : nullptr;
+        const ATextureAsset* const Badge = Made != nullptr ? Made->Get() : nullptr;
         if (Badge == nullptr)
         {
             Renderer.DrawPoint3D(Marker.Location, Marker.Color, (Marker.bSelected ? SelectedDotPixels : DotPixels) * Data.Density, Depth);
             continue;
         }
         Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), Marker.Color, Depth);
-        const ATextureAsset* const Ring = BadgeTextures[static_cast<int32>(EBadgePicture::Ring)].Get();
-        if (Marker.bSelected && Ring != nullptr)
+        if (Marker.bSelected && RingTexture.IsValid())
         {
             // The picture keeps its color; the selection shows as an accent ring around it
-            Renderer.DrawPoint3D(*Ring, Marker.Location, static_cast<float>(BadgeSize), Accent, Depth);
+            Renderer.DrawPoint3D(*RingTexture, Marker.Location, static_cast<float>(BadgeSize), Accent, Depth);
         }
         if (Marker.bSeeThrough && Depth == EDepthTest::Tested)
         {
@@ -263,17 +279,24 @@ void MViewportTool::DrawMarkers(MRenderer& Renderer)
 int32 MViewportTool::MakeBadgeTextures(MRenderer& Renderer)
 {
     // Made again when the screen's density changes their size
-    const int32 BadgeSize = static_cast<int32>(LMathLibrary::Round(BadgePixels * Data.Density));
+    const int32 BadgeSize = static_cast<int32>(LMathLibrary::Round(LViewportSceneLibrary::BadgePixels * Data.Density));
     if (BadgeSize == BadgeTextureSize)
     {
         return BadgeSize;
     }
     BadgeTextureSize = BadgeSize;
-    for (int32 Index = 0; Index < static_cast<int32>(EBadgePicture::Count); ++Index)
+    const auto MakeTexture = [&Renderer](const FImage& Image)
     {
-        TResult<TUniquePtr<ATextureAsset>> Created = Renderer.CreateTexture(
-            LViewportBadgesLibrary::MakeBadgeImage(static_cast<EBadgePicture>(Index), BadgeSize), "Viewport badge");
-        BadgeTextures[Index] = Created.IsError() ? TUniquePtr<ATextureAsset>() : Created.StealValue();
+        TResult<TUniquePtr<ATextureAsset>> Created = Renderer.CreateTexture(Image, "Viewport badge");
+        return Created.IsError() ? TUniquePtr<ATextureAsset>() : Created.StealValue();
+    };
+    RingTexture = MakeTexture(LBadgesLibrary::MakeRing(BadgeSize));
+    for (const FEntityKindDesc& Kind : Editor.GetApplication().GetRegistries().GetRegistry<MEntityKindRegistry>().GetAll())
+    {
+        if (Kind.PaintBadge.IsSet())
+        {
+            BadgeTextures.Add(Kind.Component, MakeTexture(LBadgesLibrary::MakeBadge(BadgeSize, Kind.PaintBadge)));
+        }
     }
     return BadgeSize;
 }

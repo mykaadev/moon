@@ -1,0 +1,13 @@
+[Object]
+Id = "71b540ac-76ef-5ba4-ab97-f2801358a6ad"
+Name = "Fog"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.000, 0.000, -190.000]
+
+[Components.Fog]
+Visibility = 5000.0
+Height = 170.0
+Color = "#DCE6F0FF"

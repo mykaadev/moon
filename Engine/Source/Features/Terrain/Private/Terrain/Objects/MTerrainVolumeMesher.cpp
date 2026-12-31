@@ -152,6 +152,7 @@ void MTerrainVolumeMesher::FillField()
     ColumnsAcross = Squares.Columns * Finer + 1;
     ColumnsDown = Squares.Rows * Finer + 1;
     Columns.SetNum(ColumnsAcross * ColumnsDown);
+    int32 Used = 0;
     for (int32 Square = 0; Square < Touched.Num(); ++Square)
     {
         const int32 X = Square % Squares.Columns * Finer;
@@ -162,12 +163,14 @@ void MTerrainVolumeMesher::FillField()
             if (!Columns[Column].bUsed)
             {
                 Columns[Column].bUsed = true;
+                Columns[Column].First = Used * Layers;
+                ++Used;
                 SetColumn(FirstX + Column % ColumnsAcross, FirstY + Column / ColumnsAcross);
             }
         }
     }
-    Solid.SetNum(Columns.Num() * Layers);
-    Changed.SetNum(Columns.Num() * Layers);
+    Solid.SetNum(Used * Layers);
+    Changed.SetNum(Used * Layers);
     TArray<FVector> Points;
     TArray<float> Distances;
     for (int32 Column = 0; Column < Columns.Num(); ++Column)
@@ -177,7 +180,7 @@ void MTerrainVolumeMesher::FillField()
         {
             continue;
         }
-        float* const Field = &Solid[Column * Layers];
+        float* const Field = &Solid[At.First];
         for (int32 Layer = 0; Layer < Layers; ++Layer)
         {
             Field[Layer] = At.Ground.Z - static_cast<float>(FirstLayer + Layer) * Set.Cell;
@@ -206,7 +209,7 @@ void MTerrainVolumeMesher::FillField()
                 if (Next != Field[Layer])
                 {
                     Field[Layer] = Next;
-                    Changed[Column * Layers + Layer] = 1;
+                    Changed[At.First + Layer] = 1;
                 }
             }
         }
@@ -227,7 +230,7 @@ bool MTerrainVolumeMesher::IsPlain(int32 A, int32 B) const
     const int32 Last = static_cast<int32>(LMathLibrary::Floor(LMathLibrary::Max(HeightA, HeightB) / Set.Cell)) + 1 - FirstLayer;
     for (int32 Layer = LMathLibrary::Max(First, 0); Layer <= LMathLibrary::Min(Last, Layers - 1); ++Layer)
     {
-        if (Changed[A * Layers + Layer] != 0 || Changed[B * Layers + Layer] != 0)
+        if (Changed[Columns[A].First + Layer] != 0 || Changed[Columns[B].First + Layer] != 0)
         {
             return false;
         }
@@ -457,7 +460,7 @@ void MTerrainVolumeMesher::AddPrism(int32 A, int32 B, int32 C, bool bHole)
         int32 InGround = 0;
         for (const int32 Column : Order)
         {
-            InGround += (Solid[Column * Layers + Layer] > 0.0f ? 1 : 0) + (Solid[Column * Layers + Layer + 1] > 0.0f ? 1 : 0);
+            InGround += (Solid[Columns[Column].First + Layer] > 0.0f ? 1 : 0) + (Solid[Columns[Column].First + Layer + 1] > 0.0f ? 1 : 0);
         }
         if (InGround == 0 || InGround == 6)
         {

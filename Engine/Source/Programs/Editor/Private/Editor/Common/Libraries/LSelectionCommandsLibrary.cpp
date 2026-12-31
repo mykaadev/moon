@@ -45,7 +45,7 @@ void LSelectionCommandsLibrary::RegisterSelecting(MEditor& Editor, MCommandRegis
     Add(Editor, Commands, "select.all", "Select All", "Selects every entity.", "Ctrl A", false, [&Editor]()
     {
         const TArray<FEntity> Every = GetAll(Editor);
-        Editor.SelectMany(Every);
+        Editor.GetSelected().SelectMany(Every);
         return FString();
     });
     Add(Editor, Commands, "select.none", "Select None", "Selects nothing.", "Ctrl Shift A", false, [&Editor]()
@@ -63,16 +63,16 @@ void LSelectionCommandsLibrary::RegisterSelecting(MEditor& Editor, MCommandRegis
                 Others.Add(Entity);
             }
         }
-        Editor.SelectMany(Others);
+        Editor.GetSelected().SelectMany(Others);
         return FString();
     });
     Add(Editor, Commands, "select.previous", "Previous Selection", "Selects what was selected before.", "Ctrl Alt Z", false, [&Editor]()
     {
-        return FString(Editor.StepSelection(false) ? FStringView() : FStringView("No earlier selection."));
+        return FString(Editor.GetSelected().Step(false, Editor.GetShownWorld()) ? FStringView() : FStringView("No earlier selection."));
     });
     Add(Editor, Commands, "select.next", "Next Selection", "Selects again what Previous Selection left.", "Ctrl Alt Y", false, [&Editor]()
     {
-        return FString(Editor.StepSelection(true) ? FStringView() : FStringView("No later selection."));
+        return FString(Editor.GetSelected().Step(true, Editor.GetShownWorld()) ? FStringView() : FStringView("No later selection."));
     });
 
     FCommandDesc Named("entity.select", "Select Entities");
@@ -116,7 +116,7 @@ void LSelectionCommandsLibrary::RegisterVisibility(MEditor& Editor, MCommandRegi
     });
     Add(Editor, Commands, "view.showAll", "Show All", "Shows every entity that the editor hides.", "Alt H", false, [&Editor]()
     {
-        Editor.HideOnly({});
+        Editor.GetMarks().HideOnly(Editor.GetShownWorld(), {});
         return FString();
     });
     Add(Editor, Commands, "view.lock", "Lock", "Keeps a click in the viewport from selecting these entities, or lets it again.", "", true,
@@ -149,7 +149,7 @@ TResult<FCommandResult> LSelectionCommandsLibrary::SelectNamed(MEditor& Editor, 
         Found.Remove(*Entity);
         Found.Add(*Entity);
     }
-    Editor.SelectMany(Found);
+    Editor.GetSelected().SelectMany(Found);
     return FCommandResult(FString::Format("Selected {}.", FString::FormatCount(Found.Num(), "entity", "entities")));
 }
 
@@ -162,20 +162,20 @@ TResult<FCommandResult> LSelectionCommandsLibrary::SelectSame(MEditor& Editor, c
         return MakeError("--by must be type or asset.");
     }
     const bool bAsset = By == "asset";
-    const TResult<FAssetId> Asset = bAsset ? LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), Selected) : TResult<FAssetId>(FAssetId());
+    const TResult<FAssetId> Asset = bAsset ? LAssetPlacementLibrary::FindAssetOf(Editor, Selected) : TResult<FAssetId>(FAssetId());
     ENGINE_RETURN_IF_ERROR(Asset);
     TArray<FEntity> Found;
     for (const FEntity Entity : GetAll(Editor))
     {
-        const TResult<FAssetId> Theirs = bAsset ? LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), Entity) : TResult<FAssetId>(FAssetId());
-        const bool bSame = bAsset ? Theirs.IsOk() && *Theirs == *Asset : LEntityIconsLibrary::GetType(Entity) == LEntityIconsLibrary::GetType(Selected);
+        const TResult<FAssetId> Theirs = bAsset ? LAssetPlacementLibrary::FindAssetOf(Editor, Entity) : TResult<FAssetId>(FAssetId());
+        const bool bSame = bAsset ? Theirs.IsOk() && *Theirs == *Asset : LEntityIconsLibrary::GetName(Editor, Entity) == LEntityIconsLibrary::GetName(Editor, Selected);
         if (bSame && Entity != Selected)
         {
             Found.Add(Entity);
         }
     }
     Found.Add(Selected);
-    Editor.SelectMany(Found);
+    Editor.GetSelected().SelectMany(Found);
     return FCommandResult(FString::Format("Selected {}.", FString::FormatCount(Found.Num(), "entity", "entities")));
 }
 
@@ -184,11 +184,11 @@ FString LSelectionCommandsLibrary::ToggleHidden(MEditor& Editor)
     const TArray<FEntity> Selected = Editor.GetSelectedEntities();
     const bool bHide = Selected.ContainsByPredicate([&Editor](FEntity Entity)
     {
-        return !Editor.IsHiddenInEditor(Entity);
+        return !Editor.GetMarks().IsHidden(Entity);
     });
     for (const FEntity Entity : Selected)
     {
-        Editor.SetHiddenInEditor(Entity, bHide);
+        Editor.GetMarks().SetHidden(Entity, bHide);
     }
     return FString();
 }
@@ -225,7 +225,7 @@ void LSelectionCommandsLibrary::Isolate(MEditor& Editor)
             Hidden.Add(Entity);
         }
     }
-    Editor.HideOnly(Hidden);
+    Editor.GetMarks().HideOnly(Editor.GetShownWorld(), Hidden);
 }
 
 FString LSelectionCommandsLibrary::ToggleLocked(MEditor& Editor)
@@ -233,11 +233,11 @@ FString LSelectionCommandsLibrary::ToggleLocked(MEditor& Editor)
     const TArray<FEntity> Selected = Editor.GetSelectedEntities();
     const bool bLock = Selected.ContainsByPredicate([&Editor](FEntity Entity)
     {
-        return !Editor.IsLockedInEditor(Entity);
+        return !Editor.GetMarks().IsLocked(Entity);
     });
     for (const FEntity Entity : Selected)
     {
-        Editor.SetLockedInEditor(Entity, bLock);
+        Editor.GetMarks().SetLocked(Entity, bLock);
     }
     return FString(bLock ? FStringView("Locked: the viewport cannot pick it. The Outliner still can.") : FStringView("Unlocked."));
 }
@@ -249,9 +249,9 @@ void LSelectionCommandsLibrary::AddSelectMenu(TArray<FMenuItem>& Items, MEditor&
     Items.Add(LMenusLibrary::Command(Editor, "select.none", {}, "None"));
     Items.Add(LMenusLibrary::Command(Editor, "select.invert", {}, "Invert"));
     Items.Add(LMenusLibrary::Separator());
-    Items.Add(Editor.CanStepSelection(false) ? LMenusLibrary::Command(Editor, "select.previous", {}, "Previous")
+    Items.Add(Editor.GetSelected().CanStep(false) ? LMenusLibrary::Command(Editor, "select.previous", {}, "Previous")
                                              : LMenusLibrary::Unavailable("Previous", "No earlier selection."));
-    Items.Add(Editor.CanStepSelection(true) ? LMenusLibrary::Command(Editor, "select.next", {}, "Next")
+    Items.Add(Editor.GetSelected().CanStep(true) ? LMenusLibrary::Command(Editor, "select.next", {}, "Next")
                                             : LMenusLibrary::Unavailable("Next", "No later selection."));
     Items.Add(LMenusLibrary::SubmenuEnd());
 }
@@ -281,12 +281,12 @@ void LSelectionCommandsLibrary::AddVisibilityMenu(TArray<FMenuItem>& Items, MEdi
     const bool bSelected = Selected.IsValid();
     Items.Add(LMenusLibrary::SubmenuBegin("Visibility"));
     FMenuItem Hide = LMenusLibrary::ForSelection(LMenusLibrary::Command(Editor, "view.hide"), bSelected);
-    Hide.bChecked = bSelected && Editor.IsHiddenInEditor(Selected);
+    Hide.bChecked = bSelected && Editor.GetMarks().IsHidden(Selected);
     Items.Add(MoveTemp(Hide));
     Items.Add(LMenusLibrary::ForSelection(LMenusLibrary::Command(Editor, "view.isolate"), bSelected));
     Items.Add(LMenusLibrary::Command(Editor, "view.showAll"));
     FMenuItem Lock = LMenusLibrary::ForSelection(LMenusLibrary::Command(Editor, "view.lock"), bSelected);
-    Lock.bChecked = bSelected && Editor.IsLockedInEditor(Selected);
+    Lock.bChecked = bSelected && Editor.GetMarks().IsLocked(Selected);
     Items.Add(MoveTemp(Lock));
     Items.Add(LMenusLibrary::SubmenuEnd());
 }

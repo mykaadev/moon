@@ -1,0 +1,19 @@
+[Object]
+Id = "7aadabc8-211f-5b8a-816c-ebe01bcb9ad5"
+Name = "World Settings"
+Format = 1
+
+[Components.SceneSettings]
+bFlat = true
+Plane = "Side"
+Notes = "Crates and a raft that float on a lake in 2D. Each has a Body 2D, a Collider 2D and a Floating component. The dark crate is heavier than water, so it sinks."
+
+[Components.SoundSettings]
+
+[Components.PlantSettings]
+
+[Components.WindSettings]
+
+[Components.Physics3DSettings]
+
+[Components.FlowSettings]

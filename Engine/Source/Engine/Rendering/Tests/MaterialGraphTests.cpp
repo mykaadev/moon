@@ -3,10 +3,14 @@
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialWriter.h"
+#include "Rendering/MaterialGraphs/Objects/MSceneValuePlaces.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
+#include "Rendering/MaterialGraphs/Types/FMaterialPreviews.h"
 #include "Rendering/MaterialGraphs/Types/MaterialNodes.h"
 #include "Rendering/Objects/MShaderCompile.h"
 #include "Rendering/Objects/MShaderReloader.h"
+#include "Rendering/Types/FShaderStructs.h"
+#include "World/Scenes/Libraries/LSceneValuesLibrary.h"
 
 #include <chrono>
 #include <doctest/doctest.h>
@@ -32,6 +36,7 @@ static void AddLink(FMaterialGraph& Graph, FStringView From, FStringView Out, FS
     Link.In = FString(In);
 }
 
+#if !ENGINE_BUILD_SHIPPING
 /** Runs the shader compiler over Text; what is wrong with it, or nothing */
 static FString Compile(FStringView Text)
 {
@@ -52,6 +57,7 @@ static FString Compile(FStringView Text)
     REQUIRE(Spirv.IsSet());
     return Spirv->IsError() ? Spirv->GetError().Message : FString();
 }
+#endif
 
 TEST_CASE("Rendering - a number of a material graph changes without a new shader")
 {
@@ -72,7 +78,8 @@ TEST_CASE("Rendering - a number of a material graph changes without a new shader
     Blue.Kind = EMaterialValueKind::Color;
     Blue.Color = FColor(0, 0, 255, 255);
     TArray<TSharedPtr<class ATextureAsset>> Textures;
-    const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(After, TArrayView<const FMaterialValue>(&Blue, 1), {}, Textures);
+    MSceneValuePlaces Places;
+    const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(After, TArrayView<const FMaterialValue>(&Blue, 1), Places, {}, Textures);
     const FMaterialSlot* const Slot = After.Slots.FindByPredicate([](const FMaterialSlot& Each) { return Each.Value.Name == "Color"; });
     REQUIRE(Slot != nullptr);
     CHECK(Numbers[Slot->Place] == 0.0f);
@@ -100,6 +107,7 @@ TEST_CASE("Rendering - a material graph says which node keeps it from being draw
     CHECK(MMaterialWriter::Write(FMaterialGraph()).Problems.Num() == 1);
 }
 
+#if !ENGINE_BUILD_SHIPPING
 TEST_CASE("Rendering - the code of every node of a material graph compiles")
 {
     // A chain through all of them, whose place on the image depends on more nodes
@@ -185,6 +193,56 @@ TEST_CASE("Rendering - the code of every node of a material graph compiles")
         CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
     }
 }
+#endif
+
+TEST_CASE("Rendering - a material reads the values of the scene, and its holes say which ones they follow")
+{
+    FMaterialGraph Graph;
+    AddNode(Graph, "Surface", FMaterialSurfaceNode());
+    FMaterialSceneValueNode Value;
+    Value.Name = "Paint";
+    Value.Kind = ESceneValueKind::Color;
+    AddNode(Graph, "Paint", Value);
+    Value.Name = "There";
+    Value.Kind = ESceneValueKind::Number;
+    AddNode(Graph, "There", Value);
+    Value.Name = "Way";
+    Value.Kind = ESceneValueKind::Vector;
+    AddNode(Graph, "Way", Value);
+    AddLink(Graph, "Paint", "Value", "Surface", "Color");
+    AddLink(Graph, "There", "Value", "Surface", "Opacity");
+    AddLink(Graph, "Way", "Value", "Surface", "Glow");
+    const FMaterialCode Code = MMaterialWriter::Write(Graph);
+    CHECK(Code.Problems.IsEmpty());
+    CHECK((Code.bHoles && !Code.bHolesMove));
+    CHECK(Code.HoleValues == TArray<FString>({FString("There")}));
+#if !ENGINE_BUILD_SHIPPING
+    const FString Wrong = Compile(Code.Text);
+    CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
+#endif
+
+    // The material finds what the scene has. What no material reads is left out, and what the scene lacks says so
+    MSceneValuePlaces Places;
+    TArray<TSharedPtr<class ATextureAsset>> Textures;
+    const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(Code, {}, Places, {}, Textures);
+    const FVector Way(1.0f, 2.0f, 3.0f);
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    LSceneValuesLibrary::Set(*World, "Unread", 5.0f);
+    LSceneValuesLibrary::Set(*World, "Way", 7.0f);
+    LSceneValuesLibrary::Set(*World, "Way", Way);
+    const TArray<FSceneValue> Values = LSceneValuesLibrary::GetAll(*World);
+    const TArray<FDrawSceneValue> Arranged = Places.Arrange(Values);
+    CHECK(Arranged.Num() == 3);
+    for (const FMaterialSlot& Slot : Code.Slots)
+    {
+        if (!Slot.SceneValue.IsEmpty())
+        {
+            const FDrawSceneValue& Read = Arranged[static_cast<int32>(Numbers[Slot.Place])];
+            CHECK((Read.bGiven != 0) == (Slot.SceneValue == "Way"));
+            CHECK(Read.Value == (Slot.SceneValue == "Way" ? Way : FVector()));
+        }
+    }
+}
 
 TEST_CASE("Rendering - a material becomes a graph with the same values")
 {
@@ -212,4 +270,79 @@ TEST_CASE("Rendering - a material becomes a graph with the same values")
     CHECK((Holes.bHoles && !Holes.bHolesMove));
     CHECK(Holes.Slots.ContainsByPredicate([](const FMaterialSlot& Each) { return Each.Read == EMaterialImage::CutOut; }));
     CHECK(Values.ContainsByPredicate([&Simple](const FMaterialValue& Each) { return Each.Name == "Color" && Each.Color == Simple.Color; }));
+}
+
+#if !ENGINE_BUILD_SHIPPING
+TEST_CASE("Rendering - a material graph reads named values and code that a person wrote")
+{
+    FMaterialGraph Graph;
+    FMaterialColorNode Red;
+    Red.Value = FColor(255, 0, 0, 255);
+    AddNode(Graph, "Red", Red);
+    FMaterialSetValueNode Set;
+    Set.Name = "Paint";
+    AddNode(Graph, "Set", Set);
+    FMaterialGetValueNode Get;
+    Get.Name = "Paint";
+    AddNode(Graph, "Get", Get);
+    FMaterialCodeNode Own;
+    Own.Code = "const float3 Twice = A * 2.0;\nreturn Twice * abs(sin(At.Time));";
+    AddNode(Graph, "Own", Own);
+    AddNode(Graph, "Surface", FMaterialSurfaceNode());
+    AddLink(Graph, "Red", "Color", "Set", "Value");
+    AddLink(Graph, "Get", "Value", "Own", "A");
+    AddLink(Graph, "Own", "Result", "Surface", "Color");
+    const FMaterialCode Code = MMaterialWriter::Write(Graph);
+    CHECK(Code.Problems.IsEmpty());
+    const FString Wrong = Compile(Code.Text);
+    CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
+
+    // Each node but the plain color and the surface has a picture, and a mistake in the code names its node and its line
+    const FMaterialPreviews Previews = MMaterialWriter::WritePreviews(Graph);
+    CHECK(Previews.Nodes == TArray<FString>({FString("Set"), FString("Get"), FString("Own")}));
+    CHECK(Previews.bMoves);
+    const FString WrongPicture = Compile(Previews.Code.Text);
+    CHECK_MESSAGE(WrongPicture.IsEmpty(), WrongPicture.GetCStr());
+    Own.Code = "const float3 Twice = A;\nreturn Missing;";
+    Graph.Nodes[3].Value = Own;
+    const TOptional<FGraphProblem> Mistake = MMaterialWriter::ReadMistake(Compile(MMaterialWriter::Write(Graph).Text));
+    REQUIRE(Mistake.IsSet());
+    CHECK(Mistake->Part == "Own");
+    CHECK(Mistake->Message == "Line 2: undefined identifier 'Missing'.");
+
+    // A name that nothing sets, and a value that needs itself
+    Get.Name = "Glue";
+    Graph.Nodes[2].Value = Get;
+    CHECK(MMaterialWriter::Write(Graph).Problems.Num() == 1);
+    Get.Name = "Paint";
+    Graph.Nodes[2].Value = Get;
+    Graph.Links[0].From = "Get";
+    Graph.Links[0].Out = "Value";
+    CHECK_FALSE(MMaterialWriter::Write(Graph).Problems.IsEmpty());
+}
+#endif
+
+/** The start of a compiled shader with the struct "Ray", whose field "At" is Place bytes from its start, and its field "Far" after that */
+static TArray<uint32> MakeShader(uint32 Place)
+{
+    static constexpr uint32 Ray = 0x00796152;
+    static constexpr uint32 At = 0x00007441;
+    static constexpr uint32 Far = 0x00726146;
+    return {0x07230203, 0x00010500, 0, 2, 0,
+        3U << 16 | 5U, 1, Ray,
+        4U << 16 | 6U, 1, 0, At,
+        4U << 16 | 6U, 1, 1, Far,
+        5U << 16 | 72U, 1, 0, 35, Place,
+        5U << 16 | 72U, 1, 1, 35, Place + 12};
+}
+
+TEST_CASE("A shader whose structs changed after the program was built does not run")
+{
+    const TArray<uint32> Same = MakeShader(0);
+    const TArray<uint32> Moved = MakeShader(8);
+    const FShaderStructs Built = FShaderStructs(Same);
+    CHECK(FShaderStructs(Same).Match(Built).IsOk());
+    const TResult<void> Changed = FShaderStructs(Moved).Match(Built);
+    REQUIRE(Changed.IsError());
+    CHECK(Changed.GetError().Message.Contains("Ray"));
 }

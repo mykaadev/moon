@@ -64,15 +64,7 @@ struct MSTRUCT(DisplayName("Wedge"), Tooltip("A block with one corner cut off"))
 };
 ```
 
-Then register it in `Register` of your [module](Modules.md):
-
-```cpp
-#include "Core/Modules/Registries/MKindRegistry.h"
-
-Registries.GetRegistry<MKindRegistry>().Register<FBlockoutForm, FWedge>("Wedge");
-```
-
-The shape is now in the panel, with its properties below the buttons.
+Build. The [build finds it](Reflection.md#hold-a-value-of-any-type-of-a-kind), so the shape is now in the panel, with its properties below the buttons.
 
 `GetIcon` gives the picture on its button, here `Resources/Icons/Wedge.png` in the module `Garden`. See [icons](ToolUI.md#icons). `LBlockoutSolidsLibrary` has functions to make and to change a solid, also in a game while it runs.
 

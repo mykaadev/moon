@@ -42,11 +42,14 @@ public: // Functions
     /** Makes the pipeline of a pass after the tonemap; passes are numbered in the order they are added */
     TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
 
-    /** Uses the shader Name from now on; on an error the old one stays */
-    TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
+    /** Uses the shader Name from Spirv as soon as its pipelines are made; on an error the old one stays */
+    void ReloadShader(FStringView Name, TArray<uint32> Spirv);
 
     /** The pipelines that scenes draw with */
     [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const;
+
+    /** What draws the grids of tiles */
+    [[nodiscard]] const class MVulkanTiles& GetTiles() const;
 
     /** Starts a named region of Commands that the GPU times; Name must be a string literal */
     void BeginZone(VkCommandBuffer Commands, const char* Name);
@@ -126,16 +129,6 @@ private: // Types
         TUniquePtr<struct FVulkanBuffer> Indices;
     };
 
-    /** What the sprite shader gets with each batch: pixels to clip space */
-    struct FSpriteConstants
-    {
-        /** Multiplies a position */
-        FVector2 Scale;
-
-        /** Then is added */
-        FVector2 Offset;
-    };
-
     /** What the frame drew, counted for Insights */
     struct FFrameCounts
     {
@@ -174,13 +167,17 @@ private:
     /** Records the passes of List */
     void RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawList& List);
 
-    /** Records Pass into Target: scene image, sprite batches, then the scene's shapes on top */
-    void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass,
-        struct FVulkanImage& Target, uint64 ViewKey);
+    /** Records Pass into Target: scene image, sprite batches with the post processes over them, then the scene's shapes on top. Lights are the
+     * pictures of its 2D lights */
+    void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List, const struct FDrawPass& Pass,
+        struct FVulkanImage& Target, uint64 ViewKey, TArrayView<const uint32> Lights);
 
-    /** Records Pass's sprite batches into Target */
-    void RecordBatches(
-        VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, const struct FVulkanImage& Target);
+    /** Records the batches from First to before End of Pass, one of List, into Target, lit by Lights. Water among them shows the texture Behind */
+    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List, const FDrawPass& Pass, int32 First, int32 End,
+        const struct FVulkanImage& Target, TArrayView<const uint32> Lights, uint32 Behind);
+
+    /** The light and the fog over Batch, one of Pass, whose lights are in the pictures Lights */
+    [[nodiscard]] static struct FFlatShade GetShade(const FDrawPass& Pass, const struct FDrawBatch& Batch, TArrayView<const uint32> Lights);
 
     /** Adds the GPU times of Slot to the trace */
     void TraceTimes(const FFrameSlot& Slot);
@@ -212,6 +209,15 @@ private: // Variables
 
     /** Draws 3D scenes */
     TUniquePtr<class MVulkanScene> Scene;
+
+    /** Draws the light of 2D scenes */
+    TUniquePtr<class MVulkanFlatLights> FlatLights;
+
+    /** Runs the post processes of 2D scenes */
+    TUniquePtr<class MVulkanFlatPosts> FlatPosts;
+
+    /** Draws grids of tiles among the sprites */
+    TUniquePtr<class MVulkanTiles> Tiles;
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;

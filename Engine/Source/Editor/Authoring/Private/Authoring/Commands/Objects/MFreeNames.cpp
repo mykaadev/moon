@@ -22,7 +22,7 @@ FString MFreeNames::Take(FStringView Base)
         {
             return FString::Format("{} {}", Parts.Stem, Number);
         };
-        Name = GetName(TakenNumbers.FindOrAdd(FString(Parts.Stem)).Take(Parts.Number + 1, [this, &GetName](int32 Number)
+        Name = GetName(TakenNumbers.FindOrAdd(Parts.Stem).Take(Parts.Number + 1, [this, &GetName](int32 Number)
         {
             return Uses.FindRef(GetName(Number)) > 0;
         }));

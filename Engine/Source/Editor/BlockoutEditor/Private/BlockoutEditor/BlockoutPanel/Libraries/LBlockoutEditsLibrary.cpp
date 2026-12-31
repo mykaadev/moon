@@ -5,6 +5,7 @@
 #include "Blockout/Components/CBlockoutMeshComponent.h"
 #include "Blockout/Libraries/LBlockoutSolidsLibrary.h"
 #include "BlockoutEditor/BlockoutPanel/Libraries/LBlockoutDraftsLibrary.h"
+#include "BlockoutEditor/BlockoutPanel/Objects/MBlockoutDrag.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "UI/Libraries/LUILibrary.h"
@@ -24,31 +25,8 @@ static constexpr float SelectedMark = 11.0f;
 /** From which cosine of the angle between them two faces face one way */
 static constexpr float SameWay = 0.9999f;
 
-/** The place on the line from A to B that is nearest to the sight line of Input */
-static FVector FindNearest(const FToolViewInput& Input, const FVector& A, const FVector& B)
-{
-    const FVector Way = B - A;
-    const FVector From = A - Input.RayStart;
-    const FVector FlatWay = Way - Input.RayDirection * FVector::DotProduct(Way, Input.RayDirection);
-    const FVector FlatFrom = From - Input.RayDirection * FVector::DotProduct(From, Input.RayDirection);
-    const float Squared = FlatWay.LengthSquared();
-    return A + Way * (Squared > 1.0e-6f ? LMathLibrary::Clamp(-FVector::DotProduct(FlatFrom, FlatWay) / Squared, 0.0f, 1.0f) : 0.0f);
-}
-
 bool LBlockoutEditsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
 {
-    if (Data.Drag.bOn)
-    {
-        LUILibrary::HoldShortcut("Esc");
-        const bool bCancel = LUILibrary::IsShortcutPressed("Esc", true);
-        if (bCancel || !Input.bHeld)
-        {
-            EndDrag(Data, Editor, bCancel);
-            return true;
-        }
-        UpdateDrag(Data, Editor, Input);
-        return true;
-    }
     Data.SlicePoint.Reset();
     Data.Hover = Input.bOver ? FindParts(Data, Input) : FBlockoutParts();
     if (Data.Action == EBlockoutAction::Slice)
@@ -105,7 +83,9 @@ bool LBlockoutEditsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContext
             Editor.Select(Data.Hover.Entity);
         }
         Data.Selected.Location = Data.Hover.Location;
-        BeginDrag(Data, Input);
+        const bool bFaces = !Data.Selected.Faces.IsEmpty();
+        Editor.BeginDrag(bFaces && Input.bShift ? "Extrude Faces" : bFaces ? "Pull Faces" : !Data.Selected.Edges.IsEmpty() ? "Move Edges" : "Move Points",
+            MakeUnique<MBlockoutDrag>(Data, Editor, Input));
     }
     return true;
 }
@@ -206,7 +186,9 @@ FBlockoutParts LBlockoutEditsLibrary::FindParts(const FBlockoutPanelData& Data, 
         }
         for (const FBlockoutEdge& Edge : LBlockoutSolidsLibrary::GatherEdges(Solid))
         {
-            if (Compare(FindNearest(Input, Solid.Points[Edge.First], Solid.Points[Edge.Second])))
+            const FVector From = Solid.Points[Edge.First];
+            const FVector To = Solid.Points[Edge.Second];
+            if (Compare(From + (To - From) * Input.FindNearest(From, To)))
             {
                 Best.Edges.Add(Edge);
             }
@@ -235,146 +217,6 @@ void LBlockoutEditsLibrary::FindSlice(FBlockoutPanelData& Data, const FToolViewI
         Data.SlicePoint = Start + Direction * Along;
         Data.SliceNormal = Direction;
     }
-}
-
-/** True when a face of Before looks the other way or covers nothing in After, such as the top of a box under its bottom */
-static bool TurnsFaces(const FBlockoutSolid& Before, const FBlockoutSolid& After)
-{
-    for (int32 Face = 0; Face < Before.Faces.Num(); ++Face)
-    {
-        if (FVector::DotProduct(LBlockoutSolidsLibrary::GetNormal(Before, Face), LBlockoutSolidsLibrary::GetNormal(After, Face)) <= 0.0f)
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-void LBlockoutEditsLibrary::BeginDrag(FBlockoutPanelData& Data, const FToolViewInput& Input)
-{
-    const FBlockoutSolid& Solid = Data.Selected.Entity.GetComponent<CBlockoutMeshComponent>().Solid;
-    Data.Drag = FBlockoutDrag();
-    Data.Drag.bOn = true;
-    Data.Drag.Before = Solid;
-    Data.Drag.Start = Data.Selected.Location;
-    Data.Drag.bExtrude = Input.bShift && !Data.Selected.Faces.IsEmpty();
-    if (!Data.Selected.Faces.IsEmpty())
-    {
-        Data.Drag.Axis = LBlockoutSolidsLibrary::GetWorldNormal(Solid, Data.Hover.Faces[0], Data.Selected.Entity.ComputeWorldTransform());
-        Data.Drag.PullAxis = LBlockoutDraftsLibrary::GetPullAxis(Input, Data.Drag.Axis);
-    }
-}
-
-void LBlockoutEditsLibrary::UpdateDrag(FBlockoutPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
-{
-    FBlockoutDrag& Drag = Data.Drag;
-    const FEntity Entity = Data.Selected.Entity;
-    if (!Entity.IsValid() || !Entity.HasComponent<CBlockoutMeshComponent>())
-    {
-        EndDrag(Data, Editor, false);
-        return;
-    }
-    const FTransform Space = Entity.ComputeWorldTransform();
-    const float Grid = Input.bCtrl ? 0.0f : Data.Settings.Grid;
-    const TArray<int32> Points = GetPoints(Drag.Before, Data.Selected);
-    FVector Offset;
-    if (!Data.Selected.Faces.IsEmpty())
-    {
-        const TOptional<float> Along = LBlockoutDraftsLibrary::FindAlong(Input, Drag.Start, Drag.PullAxis);
-        if (!Along.IsSet())
-        {
-            return;
-        }
-
-        // A face that looks along an axis of the world goes to the grid itself; a slanted one moves in steps of it
-        const bool bStraight = LMathLibrary::Abs(Drag.Axis.X) > 0.9999f || LMathLibrary::Abs(Drag.Axis.Y) > 0.9999f || LMathLibrary::Abs(Drag.Axis.Z) > 0.9999f;
-        const float From = bStraight ? FVector::DotProduct(Space.TransformPosition(Drag.Before.Points[Points[0]]), Drag.Axis) : 0.0f;
-        Offset = Drag.Axis * (LBlockoutDraftsLibrary::Snap(From + *Along, Grid) - From);
-        if (LMathLibrary::Abs(*Along) < Grid * 0.5f)
-        {
-            Offset = FVector();
-        }
-    }
-    else
-    {
-        // Over the ground, or with Shift up and down
-        const FVector Way = Input.bShift ? FVector::Up() : FVector();
-        const FVector Grabbed = Space.TransformPosition(Drag.Before.Points[Points[0]]);
-        FVector Target = Grabbed;
-        if (Input.bShift)
-        {
-            const TOptional<float> Along = LBlockoutDraftsLibrary::FindAlong(Input, Drag.Start, Way);
-            if (!Along.IsSet())
-            {
-                return;
-            }
-            Target.Z = LBlockoutDraftsLibrary::Snap(Grabbed.Z + *Along, Grid);
-        }
-        else
-        {
-            FBlockoutGround Ground;
-            Ground.Origin = Drag.Start;
-            const TOptional<FVector2> Moved = LBlockoutDraftsLibrary::FindPlace(Ground, Input, 0.0f);
-            if (!Moved.IsSet())
-            {
-                return;
-            }
-            Target.X = LBlockoutDraftsLibrary::Snap(Grabbed.X + Moved->X, Grid);
-            Target.Y = LBlockoutDraftsLibrary::Snap(Grabbed.Y + Moved->Y, Grid);
-            if (Moved->Length() < Grid * 0.5f)
-            {
-                Target = Grabbed;
-            }
-        }
-        Offset = Target - Grabbed;
-    }
-    if ((Offset - Drag.Offset).Length() < 0.001f)
-    {
-        return;
-    }
-    const FVector Local = Space.InverseTransformPosition(Space.Location + Offset);
-    FBlockoutSolid Solid = Drag.Before;
-    if (Drag.bExtrude)
-    {
-        LBlockoutSolidsLibrary::ExtrudeFaces(Solid, Data.Selected.Faces, Local);
-    }
-    else
-    {
-        LBlockoutSolidsLibrary::MovePoints(Solid, Points, Local);
-        if (TurnsFaces(Drag.Before, Solid))
-        {
-            return;
-        }
-    }
-    if (!Drag.bMoved)
-    {
-        Drag.bMoved = true;
-        Editor.GetTransactions().Begin(Drag.bExtrude  ? "Extrude Faces"
-                : !Data.Selected.Faces.IsEmpty() ? "Pull Faces"
-                : !Data.Selected.Edges.IsEmpty() ? "Move Edges"
-                                                 : "Move Points",
-            EChangeSource::Editor);
-        Editor.GetTransactions().Modify(Entity);
-    }
-    Drag.Offset = Offset;
-    Entity.EditComponent<CBlockoutMeshComponent>().Solid = MoveTemp(Solid);
-}
-
-void LBlockoutEditsLibrary::EndDrag(FBlockoutPanelData& Data, IEditorContext& Editor, bool bCancel)
-{
-    const bool bMoved = Data.Drag.bMoved;
-    const bool bBack = bCancel || Data.Drag.Offset.Length() < 0.001f;
-    Data.Drag = FBlockoutDrag();
-    if (!bMoved || !Editor.GetTransactions().IsOpen())
-    {
-        return;
-    }
-    if (bBack)
-    {
-        (void)Editor.GetTransactions().Cancel();
-        return;
-    }
-    Editor.GetTransactions().End();
 }
 
 TArray<int32> LBlockoutEditsLibrary::GetPoints(const FBlockoutSolid& Solid, const FBlockoutParts& Parts)
@@ -822,9 +664,6 @@ void LBlockoutEditsLibrary::AddShapes(const FBlockoutPanelData& Data, FColor Col
         }
         return;
     }
-    if (!Data.Drag.bOn)
-    {
-        AddParts(Data.Hover, 2.0f, Color);
-    }
+    AddParts(Data.Hover, 2.0f, Color);
     AddParts(Data.Selected, 3.0f, FColor::White());
 }

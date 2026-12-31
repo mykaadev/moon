@@ -33,12 +33,15 @@ enum class EPropertySpecifier : uint8
     MeshPartOf,      // the sibling asset id whose mesh's parts a string names
     Options,         // the list that a string is picked from
     Suggestions,     // the list that helps to type a string
+    MultiLine,       // a string whose field shows several lines
+    Outline,         // a list of 2D points that has handles in the viewport
     Localized,       // the category of the words for players that a string holds
     ClampMin,        // the smallest value the editor and a setting accept
     ClampMax,        // the largest value the editor and a setting accept
     Kind,            // the base of a kind, whose types the build finds
     AutoId,          // a string that tools fill with a new id
     Advanced,        // kept behind the editor's More button until it is changed
+    Shows,           // the property whose value stands for the whole type where people pick one
 };
 
 // One specifier of MPROPERTY or MSTRUCT, with its text or number
@@ -111,6 +114,9 @@ public: // Functions
     /** The previous name of the member, or of a type of a kind, so files that use it still load */
     static constexpr FPropertySpecifier Redirect(FStringView OldName) { return FPropertySpecifier(EPropertySpecifier::Redirect, OldName); }
 
+    /** For a type of a kind that only holds a value of another kind, in the property Name: tools show that value in its place, and offer its types to pick */
+    static constexpr FPropertySpecifier Shows(FStringView Name) { return FPropertySpecifier(EPropertySpecifier::Shows, Name); }
+
     /** The type of asset an asset id may hold; the editor offers only those */
     static constexpr FPropertySpecifier AssetType(FName Type) { return FPropertySpecifier(EPropertySpecifier::AssetType, Type.GetText()); }
 
@@ -129,6 +135,13 @@ public: // Functions
     /** For a string that people type, with a menu of texts to take instead: a list as Options has it, such as Suggestions("InputActions"), or what
      * a property has on the entities of the world, such as Suggestions("Collider3D.Layer") */
     static constexpr FPropertySpecifier Suggestions(FStringView List) { return FPropertySpecifier(EPropertySpecifier::Suggestions, List); }
+
+    /** For a string with several lines, such as code: its field is as tall as the text */
+    static constexpr FPropertySpecifier MultiLine = FPropertySpecifier(EPropertySpecifier::MultiLine);
+
+    /** For a TArray<FVector2>, the corners around an area on the scene's 2D plane, from the entity and turned with it: the viewport has handles to
+     * move, add and delete them */
+    static constexpr FPropertySpecifier Outline = FPropertySpecifier(EPropertySpecifier::Outline);
 
     /** For a text or a list of texts that players read, such as Localized("Items.Names"): languages translate it, under that category */
     static constexpr FPropertySpecifier Localized(FStringView Category) { return FPropertySpecifier(EPropertySpecifier::Localized, Category); }

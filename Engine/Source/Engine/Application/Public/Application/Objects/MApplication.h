@@ -271,8 +271,8 @@ private: // Variables
     /** The view the game's camera culls by while culling is frozen, or unset */
     TOptional<FFrozenCulling> FrozenCulling;
 
-    /** The console, which changes the settings */
-    MConsole Console = MConsole(Settings);
+    /** The console, which changes the settings and runs the commands */
+    MConsole Console = MConsole(Settings, Registries.GetRegistry<MCommandRegistry>());
 
     /** The splash while the application starts, or null */
     TUniquePtr<class MSplash> Splash;

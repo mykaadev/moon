@@ -35,6 +35,9 @@ public struct FGraphPoint
 
     // The seconds that the world has run
     public float Time;
+
+    // The values of the scene, which ReadSceneValue reads
+    public FSceneValue* Values;
 };
 
 // What a graph says of a point
@@ -80,6 +83,7 @@ public FGraphPoint GetGraphPoint(FSurfacePoint Input, FSurfaceChange Change, boo
     At.Distance = length(ToEye);
     At.ToEye = ToEye / max(At.Distance, 1e-4);
     At.Time = Draw.Scene.Time;
+    At.Values = Draw.Scene.Values;
     return At;
 }
 
@@ -157,6 +161,13 @@ public FGraphPoint StepDown(FGraphPoint At)
     At.Texture += At.TextureAcrossY;
     At.World += At.WorldAcrossY;
     return At;
+}
+
+// The value at Place among those of the scene; Else when the scene does not have it
+public float3 ReadSceneValue(FGraphPoint At, float Place, float3 Else)
+{
+    const FSceneValue Value = At.Values[uint(Place)];
+    return Value.bGiven != 0 ? Value.Value : Else;
 }
 
 // The image Number at Place, which changes by AcrossX and AcrossY from one pixel to the next

@@ -1,0 +1,13 @@
+[Object]
+Id = "6cfc8378-c9f9-5f3a-9415-1c92cee05766"
+Name = "Wall Aslant"
+Format = 1
+Folder = "Walls"
+
+[Components.Transform]
+Local.Location = [-300.0, 480.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.5000000, 0.8660254]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [460.0, 50.0]

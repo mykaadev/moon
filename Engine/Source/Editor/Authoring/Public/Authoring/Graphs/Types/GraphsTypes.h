@@ -96,6 +96,14 @@ struct FGraphNodeView final
     FVector2 LinesPlace;
     float LinesEnd = 0.0f;
 
+    /** The top left corner of the picture of what it gives, from that of the box; not set for none */
+    TOptional<FVector2> PicturePlace;
+
+    /** The texture that the picture is a part of, 0 while there is none, and the corners of that part from 0 to 1 */
+    uint64 PictureTexture = 0;
+    FVector2 PictureMin;
+    FVector2 PictureMax = FVector2(1.0f, 1.0f);
+
     /** What is wrong with it, shown below the box in red; empty for nothing, and for a box that says it in another way */
     FString Problem;
 

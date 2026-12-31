@@ -107,50 +107,75 @@ float LEntityPropertiesLibrary::ReadNumber(const FEntityProperty& Property, cons
     }
 }
 
-TResult<FString> LEntityPropertiesLibrary::ReadText(FEntity Entity, FStringView Path)
+TResult<const void*> LEntityPropertiesLibrary::FindShown(FEntity Entity, FStringView Path, const FEntityProperty*& OutProperty)
 {
     const MComponentRegistry* const Types = Entity.IsValid() ? Entity.GetWorld()->GetComponentTypes() : nullptr;
     if (Types == nullptr)
     {
         return MakeError("No entity has {}.", Path);
     }
-    const TResult<FEntityProperty> Property = Parse(*Types, Path);
+    const TResult<const FEntityProperty*> Property = Types->FindProperty(Path);
     ENGINE_RETURN_IF_ERROR(Property);
-    const void* const Value = FindValue(*Property, Entity);
+    OutProperty = *Property;
+    const void* const Value = FindValue(*OutProperty, Entity);
     if (Value == nullptr)
     {
-        return MakeError("'{}' has no {} component.", Entity.GetName(), Property->Type->Struct->DisplayName);
+        return MakeError("'{}' has no {} component.", Entity.GetName(), OutProperty->Type->Struct->DisplayName);
     }
+    return Value;
+}
+
+TResult<FString> LEntityPropertiesLibrary::ReadText(FEntity Entity, FStringView Path)
+{
+    const FEntityProperty* Property = nullptr;
+    const TResult<const void*> Value = FindShown(Entity, Path, Property);
+    ENGINE_RETURN_IF_ERROR(Value);
     switch (Property->GetType())
     {
-    case EPropertyType::Float:  return FString::Format("{}", *static_cast<const float*>(Value));
-    case EPropertyType::String: return FString(*static_cast<const FString*>(Value));
+    case EPropertyType::Float:  return FString::Format("{}", *static_cast<const float*>(*Value));
+    case EPropertyType::String: return FString(*static_cast<const FString*>(*Value));
     case EPropertyType::Enum:
     {
         const FEnumInfo& Enum = *Property->Steps.Last()->Enum;
-        const int32 Index = Enum.Find(Enum.GetValue(Value));
+        const int32 Index = Enum.Find(Enum.GetValue(*Value));
         return Index != IndexNone ? FString(Enum.Names[Index]) : FString();
     }
-    default: return LPropertyTextLibrary::WriteValue(*Property->Steps.Last(), Value);
+    default: return LPropertyTextLibrary::WriteValue(*Property->Steps.Last(), *Value);
     }
+}
+
+TResult<bool> LEntityPropertiesLibrary::Compare(FEntity Entity, FStringView Path, EComparison How, FStringView Than)
+{
+    const FEntityProperty* Property = nullptr;
+    const TResult<const void*> Value = FindShown(Entity, Path, Property);
+    ENGINE_RETURN_IF_ERROR(Value);
+
+    // Rules ask in every step, and most of them about a number or a switch, which need no text
+    const EPropertyType Type = Property->GetType();
+    if (Type == EPropertyType::Bool)
+    {
+        return Compare(*static_cast<const bool*>(*Value) ? FStringView("true") : FStringView("false"), How, Than);
+    }
+    if (Type == EPropertyType::Float || Type == EPropertyType::Int32)
+    {
+        if (const TOptional<double> Limit = Than.TrimStartAndEnd().ToDouble(); Limit.IsSet())
+        {
+            return Compare(ReadNumber(*Property, *Value), How, static_cast<float>(*Limit));
+        }
+    }
+    const TResult<FString> Text = ReadText(Entity, Path);
+    ENGINE_RETURN_IF_ERROR(Text);
+    return Compare(*Text, How, Than);
 }
 
 TResult<void> LEntityPropertiesLibrary::WriteText(FEntity Entity, FStringView Path, FStringView Text)
 {
-    const MComponentRegistry* const Types = Entity.IsValid() ? Entity.GetWorld()->GetComponentTypes() : nullptr;
-    if (Types == nullptr)
-    {
-        return MakeError("No entity has {}.", Path);
-    }
-    const TResult<FEntityProperty> Property = Parse(*Types, Path);
-    ENGINE_RETURN_IF_ERROR(Property);
+    const FEntityProperty* Property = nullptr;
+    const TResult<const void*> Found = FindShown(Entity, Path, Property);
+    ENGINE_RETURN_IF_ERROR(Found);
 
     // The entity is not const, so neither is what it holds
-    void* const Value = const_cast<void*>(FindValue(*Property, Entity));
-    if (Value == nullptr)
-    {
-        return MakeError("'{}' has no {} component.", Entity.GetName(), Property->Type->Struct->DisplayName);
-    }
+    void* const Value = const_cast<void*>(*Found);
     const FString Trimmed(Text.TrimStartAndEnd());
     switch (Property->GetType())
     {

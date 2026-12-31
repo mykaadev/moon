@@ -19,6 +19,7 @@ Binaries/Development/MyGame -Scene=Arena -r.VSync=false
 | Run console commands at the start | `-Exec="stat fps;show colliders"` |
 | Get more messages in the log | `-Verbose` |
 | Save a picture and stop | `-Offscreen -ExitAfterFrames=60 -Screenshot=Arena.png` |
+| Run without sound, such as for a test | `-NoSound` |
 | Measure the speed | `-Benchmark=30`. See [Profiling](Profiling.md) |
 
 Capital letters make no difference in the name of an argument. If you give an argument two times, the last one wins. Put quotes around a value that contains a space.
@@ -188,6 +189,10 @@ With `-Json`, the answer has a `rows` field with an object for each row, and a `
 | `asset.reimport <asset>` | Import the asset again from the file it was imported from. It keeps its id and settings |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.duplicate <asset>` | Copy an asset. The copy gets `_2` after its name. Input: `--folder` |
+| `table.make --folder=Rules/Items` | Put the data files of a folder into one [table](../Toolkit/DataFiles.md). `--asset` takes single files, with commas between them. References stay correct |
+| `table.split Items` | Turn the rows of a table into files again, in a folder with the name of the table |
+| `table.show Items` | Show the rows of a table with their values |
+| `table.paste Items --file=Items.txt` | Change and add rows from a text file as a spreadsheet saves it: a tab between cells, a line for each row, and the names of the columns in the first line |
 | `asset.cook` | Prepare models so that they load faster, and make the shaders of material graphs |
 | `asset.show Crystal` | Show the values in a data asset. Input: `--path=Price` for one of them |
 | `asset.set Crystal --path=Price --value=120` | Change one value in a data asset. The path can go into a list, such as `OnUse[0].Volume` |
@@ -255,7 +260,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | Command | Effect |
 | --- | --- |
 | `script.wait --frames=10` | Wait for this number of frames |
-| `script.wait --seconds=2` | Wait for this number of seconds, such as for a save |
+| `script.wait --seconds=2` | Wait for this number of seconds of the game. A script can run faster than a real clock |
 | `script.wait --tasks` | Wait until the work in the background ends |
 | `script.expect --entity=Rock` | Fail if there is no entity with this name. While the game plays, this looks in the world of the game |
 | `script.expect --entity=Rock --missing` | Fail if there is one |
@@ -283,7 +288,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `editor.state` | Show what is open, selected, playing and not saved |
 | `log.list --count=20` | Show the newest lines of the Output Log. `--level=warning` gives only problems, and `--since=120` only the lines after number 120 |
 | `setting.list --search=vsync`, `setting.set r.VSync --value=false` | Show settings, or change one until the editor closes |
-| `edit.undo --title=Rename Entity` | Undo the last change, but only if it has this title |
+| `edit.undo --title=Rename Entity` | Undo the last change of the tab in front, but only if it has this title |
 | `asset.view Sounds/Hit`, `asset.play` | Open a sound in its own tab and play it |
 | `asset.editTogether Rock,Tree` | Show the properties that several assets share, to change them at once |
 | `asset.open Rock`, `asset.references Rock` | Open an asset in its own tab, or show what uses it |

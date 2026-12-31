@@ -1,4 +1,5 @@
 #include "EditorFramework/Properties/Libraries/LPropertiesLibrary.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "EditorFramework/Properties/Libraries/LPropertiesStepsLibrary.h"
 
 #include "Assets/Registries/MAssetRegistry.h"
@@ -238,9 +239,9 @@ bool LPropertiesLibrary::Pick(const FPropertyRowView& Row, const FPropertyGridCo
     if (Property.Type == EPropertyType::AnyOf)
     {
         FAnyValue& Value = *static_cast<FAnyValue*>(Row.Value);
-        const TArray<const FKindEntry*> Types = LPropertiesStepsLibrary::GetTypeChoices(*Property.Kind);
-        const FKindType* const Picked = Index > 0 && Index <= Types.Num() ? Types[Index - 1]->Type : nullptr;
-        const bool bSame = Value.GetProblem().IsEmpty() && Value.GetStruct() == (Picked != nullptr ? Picked->Struct : nullptr);
+        const TArray<FKindChoice> Types = LKindChoicesLibrary::Gather(*Property.Kind);
+        const FKindChoice* const Picked = Index > 0 && Index <= Types.Num() ? &Types[Index - 1] : nullptr;
+        const bool bSame = Value.GetProblem().IsEmpty() && (Picked != nullptr ? Picked->IsIn(Value) : !Value.IsSet());
         if (bSame && !Row.bOthersDiffer)
         {
             return false;
@@ -253,7 +254,7 @@ bool LPropertiesLibrary::Pick(const FPropertyRowView& Row, const FPropertyGridCo
         }
         if (Picked != nullptr)
         {
-            Value.ChangeType(*Picked);
+            Picked->PutIn(Value);
         }
         else
         {
@@ -305,13 +306,13 @@ bool LPropertiesLibrary::AppendElement(const FPropertyRowView& Row, const FPrope
 bool LPropertiesLibrary::AppendType(const FPropertyRowView& Row, int32 Index, const FPropertyEditFunction& OnBeforeEdit)
 {
     const FListInfo& List = *Row.Property->List;
-    const TArray<const FKindEntry*> Types = LPropertiesStepsLibrary::GetTypeChoices(*List.Element.Kind);
+    const TArray<FKindChoice> Types = LKindChoicesLibrary::Gather(*List.Element.Kind);
     if (!Types.IsValidIndex(Index))
     {
         return false;
     }
     (void)AppendElement(Row, OnBeforeEdit);
-    static_cast<FAnyValue*>(List.GetElement(Row.Value, List.GetNum(Row.Value) - 1))->SetType(*Types[Index]->Type);
+    Types[Index].PutIn(*static_cast<FAnyValue*>(List.GetElement(Row.Value, List.GetNum(Row.Value) - 1)));
     return true;
 }
 

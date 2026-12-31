@@ -11,6 +11,7 @@
 #include "Flows/Libraries/LFlowsLibrary.h"
 #include "Flows/Subsystems/SFlowsSubsystem.h"
 #include "Flows/Types/FlowSteps.h"
+#include "World/Actions/Types/Actions.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/DataFiles/Libraries/LDataFilesLibrary.h"
 #include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
@@ -143,13 +144,13 @@ public: // Functions
         Kinds.Register<FFlowStep, FFlowGetValueStep>("FlowGetValue");
         Kinds.Register<FFlowStep, FFlowSetPropertyStep>("FlowSetProperty");
         Kinds.Register<FFlowStep, FFlowGetPropertyStep>("FlowGetProperty");
-        Kinds.Register<FFlowStep, FFlowSwitchStep>("FlowSwitch");
         Kinds.Register<FFlowStep, FFlowMoveStep>("FlowMove");
         Kinds.Register<FFlowStep, FFlowSendStep>("FlowSend");
         Kinds.Register<FFlowStep, FFlowWaitForSignalStep>("FlowWaitForSignal");
-        Kinds.Register<FFlowStep, FFlowEffectStep>("FlowEffect");
+        Kinds.Register<FFlowStep, FFlowDoStep>("FlowDo");
         Kinds.Register<FFlowStep, FFlowLogStep>("FlowLog");
         Kinds.Register<FFlowStep, FAskStep>("Ask");
+        Kinds.Register<FAction, FSwitchAction>("Switch");
         Kinds.Register<FCondition, FValueCondition>("Value");
         LFlowsLibrary::Register<FFlow>(Registries);
         LFlowsLibrary::Register<FTalk>(Registries);

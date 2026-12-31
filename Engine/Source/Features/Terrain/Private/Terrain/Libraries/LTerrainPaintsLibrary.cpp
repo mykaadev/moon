@@ -140,14 +140,30 @@ FImage LTerrainPaintsLibrary::MakeImage(const FTerrainSculpt& Sculpt, const FTer
     Image.Width = Rect.Columns;
     Image.Height = Rect.Rows;
     Image.Pixels.SetNum(Rect.Columns * Rect.Rows * 4);
-    for (int32 Row = 0; Row < Rect.Rows; ++Row)
+
+    // Most of a large terrain has no paint, so only the tiles that have some are gone through
+    static constexpr int32 Side = FTerrainTile::Side;
+    const int32 Across = Sculpt.GetTilesAcross();
+    for (int32 Index = 0; Index < Sculpt.PaintTiles.Num(); ++Index)
     {
-        for (int32 Column = 0; Column < Rect.Columns; ++Column)
+        const FTerrainPaintTile* const Tile = Sculpt.PaintTiles[Index].Get();
+        if (Tile == nullptr || (Tile->Surfaces >> (Group * 4) & 0xFu) == 0)
         {
-            for (int32 Channel = 0; Channel < 4; ++Channel)
+            continue;
+        }
+        const int32 TileColumn = Index % Across * Side;
+        const int32 TileRow = Index / Across * Side;
+        const int32 LastRow = LMathLibrary::Min(TileRow + Side, Rect.Row + Rect.Rows);
+        const int32 LastColumn = LMathLibrary::Min(TileColumn + Side, Rect.Column + Rect.Columns);
+        for (int32 Row = LMathLibrary::Max(TileRow, Rect.Row); Row < LastRow; ++Row)
+        {
+            for (int32 Column = LMathLibrary::Max(TileColumn, Rect.Column); Column < LastColumn; ++Column)
             {
-                Image.Pixels[(Row * Rect.Columns + Column) * 4 + Channel] =
-                    Sculpt.GetPaint(Group * 4 + Channel, Rect.Column + Column, Rect.Row + Row);
+                const int32 Pixel = ((Row - Rect.Row) * Rect.Columns + Column - Rect.Column) * 4;
+                for (int32 Channel = 0; Channel < 4; ++Channel)
+                {
+                    Image.Pixels[Pixel + Channel] = Tile->GetWeight(Group * 4 + Channel, (Row - TileRow) * Side + Column - TileColumn);
+                }
             }
         }
     }

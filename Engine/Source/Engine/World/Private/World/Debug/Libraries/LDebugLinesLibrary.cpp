@@ -1,11 +1,7 @@
 #include "World/Debug/Libraries/LDebugLinesLibrary.h"
 
-/** The straight pieces a circle is drawn with */
-static constexpr int32 CircleSegments = 24;
-
-/** How long the head of an arrow is, and how far it goes to each side, as shares of the arrow */
-static constexpr float HeadLength = 0.3f;
-static constexpr float HeadSide = 0.12f;
+/** How wide the edges of triangles are, in pixels: thin, as a mesh has many close together */
+static constexpr float TriangleThickness = 1.5f;
 
 void LDebugLinesLibrary::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To, float Thickness)
 {
@@ -18,24 +14,25 @@ void LDebugLinesLibrary::AddLine(TArray<FDebugShape>& Out, FColor Color, const F
     Out.Add(MoveTemp(Line));
 }
 
-void LDebugLinesLibrary::AddArrow(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To, float Thickness)
+void LDebugLinesLibrary::AddArrow(
+    TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To, float Thickness, const FDebugArrowHead& Head)
 {
-    const FVector Way = To - From;
-    const float Length = Way.Length();
-    if (Length < LMathLibrary::SmallNumber)
+    if (From != To)
     {
-        return;
+        AddLine(Out, Color, From, To, Thickness);
+        Out.Last().Type = EDebugShape::Arrow3D;
+        Out.Last().Head = Head;
     }
+}
 
-    // Four strokes back from the tip, so the head shows from every side
-    const FVector Along = Way / Length;
-    const FVector Side = FVector::CrossProduct(Along, LMathLibrary::Abs(Along.Z) < 0.9f ? FVector::Up() : FVector::Forward()).GetSafeNormal();
-    const FVector Other = FVector::CrossProduct(Along, Side);
-    AddLine(Out, Color, From, To, Thickness);
-    for (const FVector& Across : {Side, -Side, Other, -Other})
-    {
-        AddLine(Out, Color, To, To - Way * HeadLength + Across * (Length * HeadSide), Thickness);
-    }
+void LDebugLinesLibrary::AddPoint(TArray<FDebugShape>& Out, FColor Color, const FVector& At, float Size)
+{
+    FDebugShape Point;
+    Point.Type = EDebugShape::Point3D;
+    Point.From = At;
+    Point.Thickness = Size;
+    Point.Color = Color;
+    Out.Add(MoveTemp(Point));
 }
 
 void LDebugLinesLibrary::AddLoop(TArray<FDebugShape>& Out, FColor Color, TArrayView<const FVector> Points, float Thickness)
@@ -49,26 +46,32 @@ void LDebugLinesLibrary::AddLoop(TArray<FDebugShape>& Out, FColor Color, TArrayV
 void LDebugLinesLibrary::AddTriangle(
     TArray<FDebugShape>& Out, FColor Color, const FVector& A, const FVector& B, const FVector& C)
 {
-    AddLine(Out, Color, A, B);
-    AddLine(Out, Color, B, C);
-    AddLine(Out, Color, C, A);
+    AddLine(Out, Color, A, B, TriangleThickness);
+    AddLine(Out, Color, B, C, TriangleThickness);
+    AddLine(Out, Color, C, A, TriangleThickness);
 }
 
-void LDebugLinesLibrary::AddCircle(
-    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius)
+void LDebugLinesLibrary::AddCircle(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B,
+    float Radius, float Thickness, int32 Segments)
+{
+    AddArc(Out, Color, Center, A, B, Radius, Thickness, Segments, Segments);
+}
+
+void LDebugLinesLibrary::AddArc(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B,
+    float Radius, float Thickness, int32 Pieces, int32 Segments)
 {
     FVector Last = Center + A * Radius;
-    for (int32 Segment = 1; Segment <= CircleSegments; ++Segment)
+    for (int32 Segment = 1; Segment <= Pieces; ++Segment)
     {
-        const float Angle = 2.0f * LMathLibrary::Pi * static_cast<float>(Segment) / static_cast<float>(CircleSegments);
+        const float Angle = 2.0f * LMathLibrary::Pi * static_cast<float>(Segment) / static_cast<float>(Segments);
         const FVector Next = Center + (A * LMathLibrary::Cos(Angle) + B * LMathLibrary::Sin(Angle)) * Radius;
-        AddLine(Out, Color, Last, Next);
+        AddLine(Out, Color, Last, Next, Thickness);
         Last = Next;
     }
 }
 
 void LDebugLinesLibrary::AddBox(
-    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation)
+    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation, float Thickness)
 {
     // Corner I is high on X for bit 0, Y for bit 1, Z for bit 2
     TStaticArray<FVector, 8> Corners;
@@ -82,34 +85,33 @@ void LDebugLinesLibrary::AddBox(
         {
             if ((Corner & Bit) == 0)
             {
-                AddLine(Out, Color, Corners[Corner], Corners[Corner | Bit]);
+                AddLine(Out, Color, Corners[Corner], Corners[Corner | Bit], Thickness);
             }
         }
     }
 }
 
-void LDebugLinesLibrary::AddSphere(
-    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius)
+void LDebugLinesLibrary::AddSphere(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius,
+    float Thickness, int32 Segments)
 {
     const FVector Forward = Rotation.RotateVector(FVector::Forward());
     const FVector Right = Rotation.RotateVector(FVector::Right());
     const FVector Up = Rotation.RotateVector(FVector::Up());
-    AddCircle(Out, Color, Center, Forward, Right, Radius);
-    AddCircle(Out, Color, Center, Forward, Up, Radius);
-    AddCircle(Out, Color, Center, Right, Up, Radius);
+    AddCircle(Out, Color, Center, Forward, Right, Radius, Thickness, Segments);
+    AddCircle(Out, Color, Center, Forward, Up, Radius, Thickness, Segments);
+    AddCircle(Out, Color, Center, Right, Up, Radius, Thickness, Segments);
 }
 
 void LDebugLinesLibrary::AddCapsule(TArray<FDebugShape>& Out, FColor Color, const FVector& Start, const FVector& End,
-    const FQuat& Rotation, float Radius)
+    const FQuat& Rotation, float Radius, float Thickness, int32 Segments)
 {
-    AddSphere(Out, Color, Start, Rotation, Radius);
     if (Start == End)
     {
+        AddSphere(Out, Color, Start, Rotation, Radius, Thickness, Segments);
         return;
     }
-    AddSphere(Out, Color, End, Rotation, Radius);
 
-    // Four lines along the sides, square to the capsule's axis
+    // Square to the capsule's axis
     const FVector Along = (End - Start).GetSafeNormal();
     const FVector Up = Rotation.RotateVector(FVector::Up());
     const FVector Forward = Rotation.RotateVector(FVector::Forward());
@@ -117,8 +119,20 @@ void LDebugLinesLibrary::AddCapsule(TArray<FDebugShape>& Out, FColor Color, cons
         ? FVector::CrossProduct(Along, Up).GetSafeNormal()
         : FVector::CrossProduct(Along, Forward).GetSafeNormal();
     const FVector Other = FVector::CrossProduct(Along, Side);
+
+    // An even number of pieces, so the half circles end at the sides
+    const int32 Half = LMathLibrary::Max(Segments / 2, 1);
+
+    // A ring and two half circles at each end, and four lines along the sides
+    for (const FVector& Across : {Side, Other})
+    {
+        AddArc(Out, Color, Start, Across, -Along, Radius, Thickness, Half, 2 * Half);
+        AddArc(Out, Color, End, Across, Along, Radius, Thickness, Half, 2 * Half);
+    }
+    AddCircle(Out, Color, Start, Side, Other, Radius, Thickness, 2 * Half);
+    AddCircle(Out, Color, End, Side, Other, Radius, Thickness, 2 * Half);
     for (const FVector Offset : {Side, -Side, Other, -Other})
     {
-        AddLine(Out, Color, Start + Offset * Radius, End + Offset * Radius);
+        AddLine(Out, Color, Start + Offset * Radius, End + Offset * Radius, Thickness);
     }
 }

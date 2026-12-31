@@ -1,0 +1,17 @@
+[Object]
+Id = "d4295b36-958c-58cc-a9fe-70fe55c9bb3f"
+Name = "Basin"
+Format = 1
+Folder = "Hall"
+
+[Components.Transform]
+Local.Location = [1150.0, 0.0, 0.0]
+Local.Scale = [2.0, 2.0, 0.6]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#7F98A0FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

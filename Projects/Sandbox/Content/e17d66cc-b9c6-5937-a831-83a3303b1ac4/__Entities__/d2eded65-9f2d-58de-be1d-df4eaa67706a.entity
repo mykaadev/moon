@@ -1,0 +1,21 @@
+[Object]
+Id = "d2eded65-9f2d-58de-be1d-df4eaa67706a"
+Name = "Far Wall"
+Format = 1
+Folder = "Bell"
+
+[Components.Transform]
+Local.Location = [-3270.0, 0.0, 0.0]
+Local.Scale = [0.6, 34.0, 9.0]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#B9B2A6FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.SoundSurface]
+Absorbs = 0.03
+LetsThrough = 0.05

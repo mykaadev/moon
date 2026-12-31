@@ -10,6 +10,12 @@ public: // Functions
     /** Writes the shader of Graph, from its Surface back to all that it needs */
     [[nodiscard]] static FMaterialCode Write(const struct FMaterialGraph& Graph);
 
+    /** The mistake in the code of a node that the compiler's message Error is about; empty for one that no code of a person made */
+    [[nodiscard]] static TOptional<struct FGraphProblem> ReadMistake(FStringView Error);
+
+    /** Writes a surface that shows what each node of Graph with a picture gives. A node with a problem has none */
+    [[nodiscard]] static struct FMaterialPreviews WritePreviews(const struct FMaterialGraph& Graph);
+
     /** True when a link ends at Input of the node */
     [[nodiscard]] bool IsLinked(FStringView Input) const;
 
@@ -30,6 +36,15 @@ public: // Functions
     /** What the link that ends at Input gives; without one, the code Else */
     [[nodiscard]] FMaterialTerm ReadOr(FStringView Input, const FMaterialTerm& Else);
 
+    /** What the Set Value with the name Name keeps */
+    [[nodiscard]] FMaterialTerm ReadNamed(FStringView Name);
+
+    /** The value that the scene has under Name; Else in a scene without it */
+    [[nodiscard]] FMaterialTerm ReadScene(FStringView Name, const FMaterialTerm& Else);
+
+    /** Works out Code, which a person wrote, and gives its Width numbers. It knows each of Values by the name in Names at the same place */
+    [[nodiscard]] FMaterialTerm Call(int32 Width, FStringView Code, const TArray<FString>& Names, const TArray<FMaterialTerm>& Values);
+
     /** Makes First and Second as wide as the wider one, and gives how wide that is */
     int32 Match(FMaterialTerm& First, FMaterialTerm& Second);
 
@@ -39,6 +54,7 @@ public: // Functions
     /** Keeps a value beside the material, and gives the code that reads it. With a Name materials can change it */
     [[nodiscard]] FMaterialTerm Keep(float Value, FStringView Name = "");
     [[nodiscard]] FMaterialTerm Keep(FVector2 Value);
+    [[nodiscard]] FMaterialTerm Keep(const FVector& Value);
     [[nodiscard]] FMaterialTerm Keep(FColor Value, FStringView Name = "");
 
     /** Keeps the image Id, of which the code reads Read, and gives the code of its number, which ReadImage in MaterialGraph.slang takes */
@@ -59,6 +75,9 @@ public: // Functions
 
     /** Says that what the node gives changes with the time or the eye, though the mesh stays where it is */
     void MarkMoving() { bMoving = true; }
+
+    /** Says that what the node gives changes with the way that the surface faces, so that its picture shows a ball */
+    void MarkFacing() { bFacing = true; }
 
     /** Says what is wrong with the node, in words for a person */
     void Fail(FStringView Message);
@@ -84,8 +103,14 @@ private: // Functions
     /** Writes the whole shader */
     void WriteAll();
 
+    /** Writes the function that gives the color of the picture of the node Node; false when it has none */
+    [[nodiscard]] bool WritePreview(int32 Node, FStringView Name);
+
     /** What the link that ends at Input gives */
     [[nodiscard]] FMaterialTerm ReadLink(FStringView Input);
+
+    /** What Output of the node Node gives, which Input of the node that is written now takes */
+    [[nodiscard]] FMaterialTerm ReadOutput(int32 Node, FStringView Output, FStringView Input);
 
     /** The code that the shader starts with */
     [[nodiscard]] FStringView GetImports() const;
@@ -115,6 +140,9 @@ private: // Variables
     /** What it becomes */
     FMaterialCode Made;
 
+    /** The place of its Surface; IndexNone while pictures are written */
+    int32 Surface = IndexNone;
+
     /** The functions that are written now: the last one gets the code */
     TArray<FFunction> Functions;
 
@@ -133,8 +161,14 @@ private: // Variables
     TMap<FString, int32> NodesById;
     TMap<FString, int32> LinksByEnd;
 
+    /** The nodes that keep a value, by its name */
+    TMap<FString, int32> NodesByName;
+
     /** Whether a node so far said that what it gives changes with the time or the eye */
     bool bMoving = false;
+
+    /** The same for the way that the surface faces */
+    bool bFacing = false;
 
     /** How many names it gave */
     int32 NameCount = 0;

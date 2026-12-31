@@ -103,6 +103,15 @@ public: // Functions
     /** Deletes the selection, after a question when something outside it would break */
     [[nodiscard]] static TResult<FString> Delete(FContentBrowserData& Data, class MEditor& Editor);
 
+    /** True when what is selected can go into a data table: a folder with data assets, or only such assets */
+    [[nodiscard]] static bool CanMakeTable(const FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Makes one table of what is selected, and shows it */
+    [[nodiscard]] static TResult<FString> MakeTable(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Makes a file of each row of the selected table, and shows them */
+    [[nodiscard]] static TResult<FString> SplitTable(FContentBrowserData& Data, class MEditor& Editor);
+
     /** Makes a folder in the shown one and starts typing its name */
     [[nodiscard]] static TResult<FString> MakeFolder(FContentBrowserData& Data, class MEditor& Editor);
 

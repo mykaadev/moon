@@ -3,6 +3,8 @@
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FTransform.h"
+#include "Rendering/Types/FFlatFog.h"
+#include "Rendering/Types/FFoundLights.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Debug/Types/DebugTypes.h"
 #include "World/Types/FScenePlane.h"
@@ -22,6 +24,10 @@ struct FRenderSprite final
     /** Its place from the back to the front */
     int32 DrawOrder = 0;
 
+    /** How far off the plane it is, in centimeters, and how thick the fog before it is */
+    float Depth = 0.0f;
+    float Fog = 0.0f;
+
     /** The facing, in radians counterclockwise from the screen's right */
     float Angle = 0.0f;
 
@@ -31,6 +37,12 @@ struct FRenderSprite final
     /** The part of the texture it shows, in pixels; a zero size for the whole texture */
     FVector2 RegionPosition;
     FVector2 RegionSize;
+
+    /** False for one that the lights of the scene do not light */
+    bool bLit = true;
+
+    /** How it is bent, in place of its center, size and angle; null for a flat one */
+    TSharedPtr<const struct FSpritePose> Pose;
 };
 
 // The camera a frame is seen through
@@ -61,6 +73,9 @@ struct FRenderFrame final
     /** How far the frame is between the last step and the next, from 0 to 1, which places what moves */
     float Alpha = 1.0f;
 
+    /** The fog of a 2D scene; unset for none */
+    TOptional<FFlatFog> FlatFog;
+
     /** The point and spot lights of active entities */
     TArray<FRenderLight> Lights;
 
@@ -79,14 +94,14 @@ struct FRenderFrame final
     /** True when the frame draws a 3D scene: meshes, 3D debug shapes, or a perspective camera */
     bool bScene = false;
 
-    /** True when effects lie among the 2D sprites; false when they are in the 3D scene */
+    /** The post processes of a 2D scene, which run over its sprites too. Those of a 3D scene are in Scene */
+    TArray<FPostProcessRun> FlatPostProcesses;
+
+    /** True when effects lie among the sprites of a 2D scene; false when they are in the 3D scene */
     bool bFlatEffects = false;
 
-    /** True when more than one directional light shines, of which only the brightest lights the scene */
-    bool bSeveralSuns = false;
-
-    /** True when more than one sky light is active, of which only the brightest lights the scene */
-    bool bSeveralSkies = false;
+    /** The suns and skies of the world */
+    FFoundLights Found;
 
     /** True when the reach of each point and spot light is drawn over the scene */
     bool bLightRanges = false;

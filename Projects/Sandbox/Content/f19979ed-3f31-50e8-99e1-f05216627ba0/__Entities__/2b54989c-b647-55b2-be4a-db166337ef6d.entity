@@ -1,0 +1,24 @@
+[Object]
+Id = "2b54989c-b647-55b2-be4a-db166337ef6d"
+Name = "Crate"
+Format = 1
+Folder = "Floating"
+
+[Components.Transform]
+Local.Location = [0.0, 110.0, 120.0]
+Local.Rotation = [0.2474, 0.0, 0.0, 0.9689]
+
+[Components.Sprite]
+Texture = "c78e3ab3-cf2a-4363-be38-e80cd536948b"
+Size = [54.0, 54.0]
+Tint = "#FFFFFFFF"
+DrawOrder = -1
+
+[Components.Body2D]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [54.0, 54.0]
+
+[Components.Floating]
+UnderWater = 0.4

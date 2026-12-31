@@ -91,7 +91,7 @@ Physics.AddForce(Balloon, FVector::Up() * 98000.0f);    // A steady push. Call i
 | `AddImpulse`, `AddImpulseAt` | Kilograms times centimeters per second | A kick, a shot, an explosion |
 | `AddForce`, `AddForceAt` | Kilograms times centimeters per second squared | Wind, a rocket, a magnet |
 
-The push happens in the next physics step. Only a `Dynamic` body moves.
+The push happens in the next physics step. Only a `Dynamic` body moves. To let it float on water, add a [Floating](Water.md#let-things-float) component.
 
 To move a body to a different place immediately, change its transform and set `bTeleport`. Without `bTeleport`, the picture shows the body as it slides to the new place.
 
@@ -162,20 +162,22 @@ These functions ignore sensors.
 
 For a person or an animal that walks, runs and jumps, add a [Character](Gameplay.md#character). It needs no code. To make a different type of movement, use `MoveCharacter` yourself.
 
-A character is not a body that falls and rolls: your code decides where it goes. `MoveCharacter` moves a capsule for one fixed step. It slides along walls, walks up steps and slopes, and stops at what is too steep. It changes nothing in the world, so you put the result into the transform.
+A character is not a body that falls and rolls: your code decides where it goes. `MoveCharacter` of the solids of the world moves a capsule for one fixed step, in 3D and in 2D. It slides along walls, walks up steps and slopes, and stops at what is too steep. It changes nothing in the world, so you put the result into the transform.
 
 ```cpp
-FCharacterMove3D Move;
+#include "World/Solids/Objects/MWorldSolids.h"
+
+FCharacterMove Move;
 Move.Character = GetEntity();
 Move.Location = Middle;      // The middle of the capsule
 Move.Radius = 35.0f;
 Move.Height = 180.0f;
 Move.Velocity = Velocity;
 Move.bOnGround = bOnGround;
-const FCharacterMoved3D Moved = Physics->MoveCharacter(Move, FixedDeltaTime);
+const FCharacterMoved Moved = GetWorld().GetSolids().MoveCharacter(Move, FixedDeltaTime);
 ```
 
-`FCharacterMoved3D` contains the new location and velocity, the entity that the character stands on, and everything that it touched.
+`FCharacterMoved` contains the new location and velocity, the entity that the character stands on, and everything that it touched.
 
 ### Ignore some objects in a search
 
@@ -190,13 +192,13 @@ A layer changes only searches. Objects on different layers still collide with ea
 
 ### Change the gravity
 
-Click an empty place in the viewport of the editor. **Details** then shows the **World Settings**. Under **Physics 3D**, set **Gravity**. The Moon is `(0, 0, -162)`, and space is `(0, 0, 0)`.
+Click an empty place in the viewport of the editor. **Details** then shows the **World Settings**. Set **Gravity**. It pulls bodies, characters, cloth and particles. The Moon is `(0, 0, -162)`, and space is `(0, 0, 0)`.
 
 To change the gravity of one body, use its `GravityScale`.
 
 ### Let something fly very fast
 
-No body moves faster than **Max Speed** in the same settings: 400 m/s, or `40000`. For a rocket, make it larger. Keep it low in other games, because a limit keeps piles of things calm.
+No body moves faster than **Max Speed** under **Physics 3D** in the **World Settings**: 400 m/s, or `40000`. For a rocket, make it larger. Keep it low in other games, because a limit keeps piles of things calm.
 
 ### Make a door with a hinge
 
@@ -304,7 +306,7 @@ void BPatrolBehavior::OnOriginShifted(const FVector& Offset)
 
 ## Debug
 
-In the editor, open **Show** in the viewport and turn on **Static Colliders**, **Moving Bodies** or **Triggers**. In a game, open the command bar and type `show colliders`, `show bodies` or `show triggers`. `show contacts` and `show velocities` also help.
+In the editor, open **Show > Physics** in the viewport and turn on **Static Colliders**, **Moving Bodies** or **Triggers**. In a game, open the command bar and type `show colliders`, `show bodies` or `show triggers`. `show contacts` and `show velocities` also help.
 
 The **Physics** panel lists each body with its type, shape and speed, and if it is awake. Its **Contacts** tab lists what touches now. Open it with **Window > Debug > Physics**.
 

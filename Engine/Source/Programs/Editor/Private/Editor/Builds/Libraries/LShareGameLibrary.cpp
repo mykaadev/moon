@@ -22,7 +22,7 @@ void LShareGameLibrary::ReadProject(FShareGameView& View, const MEditor& Editor)
     }
     else
     {
-        View.Title = Editor.GetProjectName();
+        View.Title = Editor.GetProjectTitle();
         View.Facts = Project.GetError().Message;
         View.Icon = FAssetId();
     }

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
+#include "EditorFramework/AssetEditors/Types/FOpenAssetFile.h"
 #include "GameUI/Objects/MWidgetScreen.h"
 #include "GameUI/Types/GameUITypes.h"
 
@@ -40,22 +40,13 @@ struct FWidgetPreviewView final
 };
 
 // The widget editor's state. Its library writes it; its view reads it to draw
-struct FWidgetEditorData final
+struct FWidgetEditorData final : FOpenAssetFile
 {
-    /** The .widget file that is open */
-    FAssetId Asset;
-
-    /** Why the file cannot be read; empty when it can */
-    FString Problem;
-
     /** The screen, with a change that is being made; null when the file cannot be read */
     TUniquePtr<MWidgetScreen> Screen;
 
     /** The chosen widget, by its place in the tree; IndexNone for the screen itself */
     int32 Selected = IndexNone;
-
-    /** True when the file does not have the last change yet */
-    bool bChanged = false;
 
     /** The picture size it is shown at, by its place among the resolutions */
     int32 Resolution = 0;

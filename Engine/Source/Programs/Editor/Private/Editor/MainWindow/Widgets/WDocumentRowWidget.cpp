@@ -14,7 +14,7 @@ WDocumentRowWidget::WDocumentRowWidget(MEditor& InEditor)
 void WDocumentRowWidget::Draw()
 {
     const FDocumentRowView Row = Editor.GetTool<MMainWindowTool>().GetDocumentRow();
-    if (LUILibrary::BeginTopBar("Documents", RowHeight, EUISurface::Base))
+    if (LUILibrary::BeginTopBar("Documents", RowHeight, EUISurface::Chrome))
     {
         DrawTabs(Row);
         DrawTabMenu(Row);
@@ -30,8 +30,7 @@ void WDocumentRowWidget::DrawTabs(const FDocumentRowView& Row)
         const WUICanvasWidget Canvas("DocumentRow", FVector2(LUILibrary::GetAvailableSize().X, LUILibrary::Scaled(RowHeight)));
         const FVector2 Size = Canvas.GetSize();
         const FVector2 Mouse = Canvas.GetMousePosition();
-        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.Base);
-        Canvas.Line(FVector2(0.0f, Size.Y - 0.5f), FVector2(Size.X, Size.Y - 0.5f), Colors.LineSoft);
+        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.Chrome);
 
         // The tabs keep room for + after them, and scroll with the wheel when they need more
         TArray<float> Widths;
@@ -59,7 +58,7 @@ void WDocumentRowWidget::DrawTabs(const FDocumentRowView& Row)
 
         // Then + opens another scene, over the tabs that do not fit
         const bool bOverPlus = Canvas.IsHovered() && Mouse.X > End && Mouse.X < End + LUILibrary::Scaled(PlusPixels);
-        Canvas.FillRect(FVector2(End, 0.0f), FVector2(Size.X, Size.Y - 1.0f), Colors.Base);
+        Canvas.FillRect(FVector2(End, 0.0f), Size, Colors.Chrome);
         Canvas.Text(FVector2(End + LUILibrary::Scaled(10.0f), (Size.Y - LUILibrary::GetLineHeight(EUIFont::Text)) * 0.5f), "+",
             bOverPlus ? Colors.Text : Colors.TextMuted);
         if (bOverPlus)
@@ -88,18 +87,19 @@ void WDocumentRowWidget::DrawTab(const WUICanvasWidget& Canvas, const FDocumentR
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float TextTop = (Size.Y - LUILibrary::GetLineHeight(EUIFont::Text)) * 0.5f;
     const float CloseWidth = LUILibrary::Scaled(ClosePixels);
-    Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, Size.Y), Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
-    if (Tab.bActive)
+
+    // The active tab has the color of the panel under it and round corners at its top; those at its bottom lie outside the row
+    if (Tab.bActive || bHovered)
     {
-        Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, LUILibrary::Scaled(2.0f)), Colors.Accent);
+        const float Rounding = LUILibrary::Scaled(LUILibrary::GetStyle().Metrics.Rounding + 2.0f);
+        Canvas.FillRect(FVector2(Left, LUILibrary::Scaled(3.0f)), FVector2(Left + Width, Size.Y + Rounding), Tab.bActive ? Colors.Panel : Colors.Hover, Rounding);
     }
     if (Tab.bUnsaved)
     {
         Canvas.FillCircle(FVector2(Left + LUILibrary::Scaled(4.0f), Size.Y * 0.5f), LUILibrary::Scaled(2.5f), Colors.Accent);
     }
-    Canvas.Line(FVector2(Left + Width - 0.5f, LUILibrary::Scaled(5.0f)), FVector2(Left + Width - 0.5f, Size.Y - LUILibrary::Scaled(5.0f)), Colors.LineSoft);
     Canvas.Text(FVector2(Left + LUILibrary::Scaled(10.0f), TextTop), LUILibrary::IconText(Tab.Icon),
-        Tab.bActive ? Tab.IconColor : FColor::Lerp(Colors.Base, Tab.IconColor, 0.6f));
+        Tab.bActive ? Tab.IconColor : FColor::Lerp(Colors.Chrome, Tab.IconColor, 0.6f));
     Canvas.Text(FVector2(Left + LUILibrary::Scaled(28.0f), TextTop), Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
     const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - LUILibrary::Scaled(4.0f);
     if (Tab.bCanClose)

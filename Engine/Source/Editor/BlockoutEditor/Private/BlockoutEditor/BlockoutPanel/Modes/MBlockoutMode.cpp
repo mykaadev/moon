@@ -11,7 +11,6 @@ MBlockoutMode::MBlockoutMode(IEditorContext& InEditor, FBlockoutPanelData& InDat
 
 void MBlockoutMode::Leave()
 {
-    LBlockoutEditsLibrary::EndDrag(Data, Editor, false);
     Data.Draft = FBlockoutDraft();
     Data.Hover = FBlockoutParts();
     Data.Next.Reset();
@@ -36,15 +35,13 @@ bool MBlockoutMode::HandleViewInput(const FToolViewInput& Input)
 {
     if (Editor.GetViewTool() != MBlockoutTool::ToolId || Editor.IsPlaying())
     {
-        // What was pulled so far stays, as when the button is let go
-        LBlockoutEditsLibrary::EndDrag(Data, Editor, false);
         return false;
     }
     if (Data.Action == EBlockoutAction::Shape || Data.Action == EBlockoutAction::Outline)
     {
         return LBlockoutDraftsLibrary::HandleInput(Data, Editor, Input);
     }
-    if (Input.bOver && !Data.Selected.Faces.IsEmpty() && !Data.Drag.bOn)
+    if (Input.bOver && !Data.Selected.Faces.IsEmpty())
     {
         // Over the picture, Delete takes the faces away, not their entity
         LUILibrary::HoldShortcut("Del");

@@ -6,10 +6,12 @@
 #include "Physics3D/Components/CJoint3DComponent.h"
 #include "Physics3D/Components/CWheel3DComponent.h"
 #include "Physics3D/Types/Physics3DTypes.h"
+#include "World/Objects/MTouchingPairs.h"
 #include "World/Objects/MWorld.h"
+#include "World/Types/TEntityMap.h"
 
 // The 3D physics of a world: each entity with a Body 3D or Collider 3D has a body
-class SPhysics3DSubsystem final : public SSubsystem
+class SPhysics3DSubsystem final : public SSubsystem, public ISolids
 {
 public: // Functions
     /** Registers the subsystem with Types, made on the first Body 3D or Collider 3D */
@@ -53,22 +55,30 @@ public: // Functions
     [[nodiscard]] TOptional<FHit3D> CastSphere(
         const FVector& From, const FVector& To, float Radius, FEntity Ignored = {}, uint64 Layers = AllLayers) const;
 
-    /** Where the line From to To meets the last collider on Layers that does not move by itself, such as the ground under a house */
-    [[nodiscard]] TOptional<FVector> FindLastStill(const FVector& From, const FVector& To, uint64 Layers = AllLayers) const;
-
-    /** A number for the colliders on Layers near the box from Min to Max that do not move by themselves. It is another one when some
-     * came, went or moved. Quick, to tell whether something has to be looked at again */
-    [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max, uint64 Layers = AllLayers) const;
-
-    /** True when no collider on Layers comes close to the box from Min to Max. Quicker than any cast, to leave many of them out at once */
-    [[nodiscard]] bool IsClear(const FVector& Min, const FVector& Max, uint64 Layers = AllLayers) const;
-
     /** The entities whose colliders on Layers overlap a ball of Radius around Center, no sensors */
     [[nodiscard]] TArray<FEntity> OverlapSphere(const FVector& Center, float Radius, uint64 Layers = AllLayers) const;
 
     /** The entities whose colliders on Layers overlap a box around Center, no sensors */
     [[nodiscard]] TArray<FEntity> OverlapBox(
         const FVector& Center, const FVector& Size, const FQuat& Rotation, uint64 Layers = AllLayers) const;
+
+    //~ Begin ISolids
+    [[nodiscard]] TOptional<FSolidHit> FindSolid(const FVector& From, const FVector& To) const override;
+    [[nodiscard]] TOptional<FVector> FindLastStill(const FVector& From, const FVector& To) const override;
+    [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max) const override;
+    [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
+    [[nodiscard]] bool HasSolid(const FVector& Min, const FVector& Max) const override;
+    void AddBodies(MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const override;
+    [[nodiscard]] TOptional<FCharacterBody> FindCharacterBody(FEntity Entity) const override;
+    [[nodiscard]] FCharacterMoved MoveCharacter(const FCharacterMove& Move, float DeltaTime) const override;
+    TOptional<float> Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse) override;
+    [[nodiscard]] TOptional<FLooseBody> FindLooseBody(FEntity Entity) const override;
+    void AddForceAt(FEntity Entity, const FVector& Force, const FVector& Point) override;
+    //~ End ISolids
+    [[nodiscard]] ISolids* GetSolids() override { return this; }
+
+    /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
+    [[nodiscard]] FEntity FindShapeEntity(uint64 ShapeId) const;
 
     /** Pushes Entity's dynamic body once at its center of mass; Impulse in kg times cm per second */
     void AddImpulse(FEntity Entity, const FVector& Impulse);
@@ -78,12 +88,6 @@ public: // Functions
 
     /** Pushes Entity's dynamic body through the next step; call it each fixed step it lasts */
     void AddForce(FEntity Entity, const FVector& Force);
-
-    /** Pushes Entity's dynamic body through the next step at Point */
-    void AddForceAt(FEntity Entity, const FVector& Force, const FVector& Point);
-
-    /** Where a character ends up for Move over DeltaTime seconds; it changes nothing */
-    [[nodiscard]] FCharacterMoved3D MoveCharacter(const FCharacterMove3D& Move, float DeltaTime) const;
 
     /** The bit of the collider layer named Layer, for casts and overlaps; 0 for an unused name */
     [[nodiscard]] uint64 GetLayerMask(FStringView Layer) const;
@@ -253,23 +257,6 @@ private: // Types
         bool bForce = false;
     };
 
-    /** A touching pair, and how many of their shapes touch */
-    struct FTouch
-    {
-        /** True when the pair is A and B, in either order */
-        [[nodiscard]] bool IsPair(FEntity InA, FEntity InB) const
-        {
-            return (A == InA && B == InB) || (A == InB && B == InA);
-        }
-
-        /** The two entities, in the order they began to touch */
-        FEntity A;
-        FEntity B;
-
-        /** How many pairs of their shapes touch: a body of several shapes touches once */
-        int32 ShapePairs = 0;
-    };
-
 private: // Functions
     /** Makes the Box3D world, which can split its step over Jobs when they have workers */
     void MakePhysicsWorld();
@@ -279,6 +266,9 @@ private: // Functions
 
     /** Makes, changes and removes bodies to follow entities; StepTime is 0 when no step comes */
     void TakeFromEntities(MWorld& World, float StepTime);
+
+    /** Puts the entities that something else than the last step moved on the list Changes */
+    void AddMoved(MWorld& World);
 
     /** Takes Entity's changes: makes, changes, switches or destroys its body */
     void TakeEntity(FEntity Entity, float StepTime);
@@ -380,9 +370,6 @@ private: // Functions
     /** Reads the sensors that a body went into or left in the step */
     void ReadSensorEvents();
 
-    /** Ends each forgotten pair whose shapes did not begin touching again */
-    void EndForgottenTouches();
-
     /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
     void DrawDebug(MWorld& World);
 
@@ -398,14 +385,8 @@ private: // Functions
     [[nodiscard]] TArray<FEntity> OverlapProxy(
         const FVector& Center, const struct b3ShapeProxy& Proxy, uint64 Layers) const;
 
-    /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
-    [[nodiscard]] FEntity FindShapeEntity(uint64 ShapeId) const;
-
     /** The entity of the body with the stored body id BodyId, or an invalid handle */
     [[nodiscard]] FEntity FindBodyEntity(uint64 BodyId) const;
-
-    /** Counts one touching pair of shapes of A and B; true when A and B began or stopped touching */
-    bool SetTouching(FEntity A, FEntity B, bool bTouching);
 
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
@@ -454,7 +435,10 @@ private: // Variables
     /** The bodies; the last one takes the place of a removed one */
     TArray<FBody> Bodies;
 
-    /** The world's change list of entities with changed physics data; none before first update */
+    /** The change list of the entities that moved, also those that the step moved */
+    int32 Moves = IndexNone;
+
+    /** The change list of the entities whose body, collider or other physics data changed, and not by the step itself */
     int32 Changes = IndexNone;
 
     /** How many entities with a body, or that had one, the last take took */
@@ -473,16 +457,13 @@ private: // Variables
     TArray<FPush> Pushes;
 
     /** Where each entity's body is in Bodies, by the entity's number */
-    TMap<uint32, int32> BodyIndices;
+    TEntityMap<int32> BodyIndices;
 
     /** The contacts that began in the last step */
     TArray<FContact3D> Contacts;
 
-    /** The pairs that touch now, in the order they began to */
-    TArray<FTouch> Touching;
-
-    /** The pairs that stopped touching in the last step */
-    TArray<FTouch> Ended;
+    /** The pairs that touch now, and those that stopped touching in the last step */
+    MTouchingPairs Touches;
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector Gravity;

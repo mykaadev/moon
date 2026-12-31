@@ -125,15 +125,17 @@ void MApplication::RunFrame(MApplicationClient& Client)
         Window->ApplySettings(Settings.GetSettings<FWindowSettings>());
     }
 
-    // Actions use real time and game time uses p.TimeScale; benchmarks use a fixed step
-    const float DeltaTime = Clock.BeginFrame(Benchmark.IsValid() || Desc.Golden.IsSet(), GetFixedDeltaTime());
+    // Actions use real time and game time uses p.TimeScale. Benchmarks, picture tests and command files use a fixed step, so they do
+    // the same on a slow computer
+    const bool bFixedStep = Benchmark.IsValid() || Desc.Golden.IsSet() || Desc.bScripted;
+    const float DeltaTime = Clock.BeginFrame(bFixedStep, GetFixedDeltaTime());
     Session.RunPhase(EFramePhase::BeginFrame, DeltaTime);
     // The game clock stands still while a run waits for assets, so every run starts the same
     const bool bWaiting = LoadWait.IsSet() && !LoadWait->IsOver();
     const bool bGameClockStill = LoadWait.IsSet() && LoadWait->IsHolding();
     const float GameDeltaTime = bGameClockStill ? 0.0f : DeltaTime * LMathLibrary::Clamp(GetTimeScale(), 0.0f, 10.0f);
     Renderer->NewUIFrame();
-    UIContext->BeginFrame();
+    UIContext->BeginFrame(DeltaTime);
     StartBenchmarkPhase(EBenchmarkPhase::FixedSteps);
     RunFixedSteps(Client, GameDeltaTime);
     StartBenchmarkPhase(EBenchmarkPhase::Update);

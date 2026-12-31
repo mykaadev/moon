@@ -1,0 +1,25 @@
+[Object]
+Id = "ac2be35c-ec32-506d-a75b-baedf3b3f6d7"
+Name = "Chain Weight"
+Format = 1
+Folder = "Chain"
+
+[Components.Transform]
+Local.Location = [0.0, -620.0, 140.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [60.0, 60.0]
+Offset = [0.0, -30.0]
+DrawOrder = 1
+Tint = "#D8A040FF"
+
+[Components.Body2D]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [60.0, 60.0]
+Offset = [0.0, -30.0]
+
+[Components.Joint2D]
+Other = "90d62d31-8a21-5751-a6d7-b11aa6910587"

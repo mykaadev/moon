@@ -1,10 +1,10 @@
 # 1. Getting Started
 
-**Guide 1 of 12** · Next: [Creating a Project](02-CreatingAProject.md)
+**Guide 1 of 26** · Next: [Creating a Project](02-CreatingAProject.md)
 
 In this guide, you build moon and play a sample game. You need about half an hour, and most of it is the computer's work.
 
-The twelve guides are one course. From guide 2 to guide 11, you make *CoinPilot*, a small 2D game. The player flies a ship and collects coins.
+The guides are two courses. From guide 2 to guide 11, you make *CoinPilot*, a small 2D game. The player flies a ship and collects coins. From guide 13 on, you make *Island*, a 3D game, where the player explores a place that you built.
 
 ## Before you start
 

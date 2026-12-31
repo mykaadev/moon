@@ -20,7 +20,6 @@ public: // Functions
 
     MEditorMode* GetMode() override { return &Mode; }
 
-    bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const override;
 
     /** The terrain whose surfaces show: the selected one, or the only one; invalid for neither */
     [[nodiscard]] FEntity FindPainted() const;

@@ -1,0 +1,12 @@
+[Object]
+Id = "a02a9899-9b69-564c-a119-bdb822a33d7a"
+Name = "Pit"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.0, 2250.0, -155.0]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [700.0, 90.0]

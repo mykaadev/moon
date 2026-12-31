@@ -21,13 +21,6 @@ WInputEditorWidget::WInputEditorWidget(MEditor& InEditor, FInputEditorData& InDa
 
 void WInputEditorWidget::Draw(FVector2 Size)
 {
-    if (!Data.Problem.IsEmpty())
-    {
-        LUILibrary::BeginRegion("InputEditor.Problem", Size);
-        LUILibrary::TextWrapped(FString::Format("The file cannot be read. {}", Data.Problem), EUITone::Error);
-        LUILibrary::EndRegion();
-        return;
-    }
     WMenuListWidget::Notify(LInputEditorLibrary::BeginFrame(Data, Editor));
     const float Contexts = LMathLibrary::Round(Size.X * ContextShare);
     const float Actions = LMathLibrary::Round(Size.X * ActionShare);
@@ -187,7 +180,7 @@ void WInputEditorWidget::DrawKey(const FInputRowView& Row, int32 Index)
         {
             LInputEditorLibrary::Select(Data, EInputList::Keys, Index);
             LInputEditorLibrary::SetDirection(*LInputEditorLibrary::FindKey(Data), (Row.Direction + 1) % Ways.Num());
-            WMenuListWidget::Notify(LInputEditorLibrary::Save(Data, Editor, FString::Format("Turn {}", Row.Name)));
+            LInputEditorLibrary::MarkChanged(Data, FString::Format("Turn {}", Row.Name));
         }
         LUILibrary::Tooltip("What the key drives. Click for the next way");
     }
@@ -198,7 +191,7 @@ void WInputEditorWidget::DrawKey(const FInputRowView& Row, int32 Index)
     if (LUILibrary::IconButton(EUIIcon::X, "Remove This Binding\nRemoves this key from the action."))
     {
         LInputEditorLibrary::Select(Data, EInputList::Keys, Index);
-        WMenuListWidget::Notify(LInputEditorLibrary::Delete(Data, Editor, EInputList::Keys));
+        LInputEditorLibrary::Delete(Data, EInputList::Keys);
     }
 }
 
@@ -214,7 +207,7 @@ void WInputEditorWidget::DrawNameField()
     };
     if (LUILibrary::ValueField("InputEditor.Name", Name, Options) != EUIFieldEvent::None)
     {
-        WMenuListWidget::Notify(LInputEditorLibrary::EndNaming(Data, Editor, Name));
+        WMenuListWidget::Notify(LInputEditorLibrary::EndNaming(Data, Name));
     }
 }
 
@@ -227,7 +220,7 @@ void WInputEditorWidget::DrawMenus()
     }
     const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
     {
-        return LInputEditorLibrary::RunMenuItem(Data, Editor, Data.List, Item);
+        return LInputEditorLibrary::RunMenuItem(Data, Data.List, Item);
     };
     if (LUILibrary::BeginPopupMenu(RowMenuId))
     {
@@ -257,6 +250,6 @@ void WInputEditorWidget::RunKeys()
     }
     if (LUILibrary::IsShortcutPressed("Del"))
     {
-        WMenuListWidget::Notify(LInputEditorLibrary::Delete(Data, Editor, Data.List));
+        LInputEditorLibrary::Delete(Data, Data.List);
     }
 }

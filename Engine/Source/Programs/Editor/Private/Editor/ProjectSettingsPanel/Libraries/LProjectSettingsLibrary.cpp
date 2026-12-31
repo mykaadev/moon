@@ -245,7 +245,7 @@ TResult<FString> LProjectSettingsLibrary::Reset(MEditor& Editor, FStringView Nam
 
 void LProjectSettingsLibrary::ToggleUnfolded(FProjectSettingsData& Data, FStringView Name)
 {
-    if (Data.Unfolded.Remove(FString(Name)) == 0)
+    if (Data.Unfolded.Remove(Name) == 0)
     {
         Data.Unfolded.Add(FString(Name));
     }

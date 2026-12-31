@@ -16,6 +16,8 @@ MMeshPartition::MMeshPartition(MJobSystem* InJobs, MAssetLoader& InLoader, EPiec
 
 MMeshPartition::~MMeshPartition()
 {
+    // Only the meshes that are being made right now are waited for
+    Wanted->Store(false);
     for (const FJobHandle& Job : Running)
     {
         Jobs->Wait(Job);
@@ -48,6 +50,7 @@ void MMeshPartition::SetPieces(const TArray<FMeshPiece>& InPieces, FPieceBuild B
         Piece.Source = Source;
         PickDetail(Piece);
     }
+    bSettled = false;
     BuildMesh = MakeShared<const FPieceBuild>(MoveTemp(Build));
 }
 
@@ -60,8 +63,18 @@ void MMeshPartition::SetMaterials(TArray<FMeshMaterial> InMaterials, uint64 InKe
     }
 }
 
+void MMeshPartition::SetViews(TArray<FDetailView> InViews)
+{
+    bSettled = bSettled && Views.IsEmpty() && InViews.IsEmpty();
+    Views = MoveTemp(InViews);
+}
+
 TArray<int32> MMeshPartition::Update()
 {
+    if (bSettled)
+    {
+        return {};
+    }
     Running.RemoveAll([](const FJobHandle& Job)
     {
         return MJobSystem::IsDone(Job);
@@ -80,7 +93,7 @@ TArray<int32> MMeshPartition::Update()
             Piece.Build.Reset();
             if (!Loader.FindMeshData(Build->Id).IsValid())
             {
-                Loader.AddMeshData(Build->Id, MoveTemp(Build->Mesh));
+                Loader.AddMeshData(Build->Id, MoveTemp(Build->Mesh), Build->Shape);
             }
             Show(Piece, Build->Id, Build->Key, Build->Level);
         }
@@ -107,6 +120,7 @@ TArray<int32> MMeshPartition::Update()
     }
     if (Waiting.IsEmpty())
     {
+        bSettled = Views.IsEmpty() && !IsBuilding();
         return Changed;
     }
     ENGINE_TRACE_COUNTER("MeshPartition.Builds", Waiting.Num());
@@ -167,6 +181,7 @@ TSharedPtr<MMeshPartition::LBuildLibrary> MMeshPartition::MakeBuild(int32 Index)
     {
         Build->Source = Loader.FindMeshData(Piece.Shown);
         Build->Error = Piece.ShownLevel < Piece.Level ? Build->Error : 0.0f;
+        Build->Shape = Build->Error == 0.0f ? Loader.GetShape(Piece.Shown) : 0;
     }
     return Build;
 }
@@ -227,11 +242,11 @@ void MMeshPartition::Start(TArray<TSharedPtr<LBuildLibrary>> Builds)
     const int32 Count = Builds.Num();
     for (const TSharedPtr<LBuildLibrary>& Build : Builds)
     {
-        BuildCount += Build->Source.IsValid() && Build->Error == 0.0f ? 0 : 1;
+        BuildCount += Build->Shape != 0 ? 0 : 1;
     }
-    const FJobWork Work = [Builds = MoveTemp(Builds), Make = BuildMesh, bCut = Use == EPieceUse::Draw](int32 Begin, int32 End, int32)
+    const FJobWork Work = [Builds = MoveTemp(Builds), Make = BuildMesh, Needed = Wanted, bCut = Use == EPieceUse::Draw](int32 Begin, int32 End, int32)
     {
-        for (int32 Index = Begin; Index < End; ++Index)
+        for (int32 Index = Begin; Index < End && Needed->Load(); ++Index)
         {
             ENGINE_TRACE_SCOPE("MeshPartition.Build");
             LBuildLibrary& Build = *Builds[Index];
