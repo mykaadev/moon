@@ -39,6 +39,15 @@ public: // Variables
     /** True for each gamepad button that is down */
     TStaticArray<bool, GamepadButtonCount> GamepadButtons;
 
+    /** The number of touch inputs that are on or off */
+    static constexpr int32 TouchCount = static_cast<int32>(ETouchInput::DragX);
+
+    /** True for each touch input that is on */
+    TStaticArray<bool, TouchCount> Touches;
+
+    /** How far the finger that drags moved in this frame, X right and Y up, in heights of the picture */
+    FVector2 TouchDrag;
+
     /** The value of each gamepad axis, in EGamepadInput order: sticks -1 to 1, triggers 0 to 1 */
     TStaticArray<float, GamepadAxisCount> GamepadAxes;
 };

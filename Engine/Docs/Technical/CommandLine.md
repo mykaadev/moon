@@ -273,6 +273,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.expect --vsync` | Fail unless frames wait for the display, as `r.VSync` asks |
 | `script.key --key=W` | Press a key and let go, through the window events. `--down` or `--up` does one half |
 | `script.mouse --at=120,60` | Click there. `--panel` counts from the corner of that panel. In place of a point, `--on=Button/Tidy` clicks the middle of a widget with that name, and `--on=wait` a node of a graph. `--do` picks another button, or `down`, `move` and `up` for a drag, with `--button=right` for another button. `--wheel` turns the wheel |
+| `script.touch --at=120,60` | Tap there with a finger. `--on` and `--panel` name the place as for the mouse. `--do=down`, `--do=move` and `--do=up` make a swipe or a drag over several lines, and `--finger=2` is a second finger at the same time |
 | `script.type --text=Probe` | Type text into the field you edit |
 | `script.drop --file=A.png` | Drop a file on the window. The path starts at the folder of the script |
 | `script.expect --asset=Ship --path=Scale --value=1.0` | Fail if this import setting of the asset is different |

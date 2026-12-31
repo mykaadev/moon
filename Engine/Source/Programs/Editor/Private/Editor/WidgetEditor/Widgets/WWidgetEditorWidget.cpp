@@ -228,7 +228,7 @@ void WWidgetEditorWidget::DrawPicture(FVector2 Resolution)
         }
     }
     const FUIColors& Colors = LUILibrary::GetStyle().Colors;
-    Data.PictureScale = Data.Screen->GetScale(Picture.Y);
+    Data.PictureScale = Data.Screen->GetScale(Picture);
     {
         const WUICanvasWidget Shown(Canvas.GetOrigin() + Corner, Picture, EUICanvasLayer::CurrentPanel);
         Shown.FillRect(FVector2::Zero(), Picture, Colors.Base);

@@ -52,4 +52,7 @@ public: // Variables
 
     /** True for the chosen button, and for what is inside it */
     bool bFocused = false;
+
+    /** The mouse button or the finger that holds it; null for none */
+    const struct FWidgetHold* Hold = nullptr;
 };

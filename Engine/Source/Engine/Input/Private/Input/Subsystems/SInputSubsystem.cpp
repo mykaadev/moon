@@ -1,7 +1,12 @@
 #include "Input/Subsystems/SInputSubsystem.h"
 
+#include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Input/Libraries/LInputActionFileLibrary.h"
+#include "Input/Objects/MToolsPointerOwner.h"
 #include "Platform/Objects/MWindow.h"
+#include "UI/Libraries/LUILibrary.h"
+#include "UI/Objects/MUIContext.h"
+#include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
 
 #include <SDL3/SDL_events.h>
@@ -10,6 +15,9 @@
 #include <SDL3/SDL_scancode.h>
 
 static constexpr FLogCategory LogInput = FLogCategory("Input");
+
+// The number of the finger that the left mouse button is; no platform counts so far
+static constexpr uint64 MouseFinger = ~0ull;
 
 bool SInputSubsystem::IsKeyDown(EKey Key) const
 {
@@ -115,12 +123,12 @@ FVector2 SInputSubsystem::GetAxis2D(FInputActionId Action) const
 
 FString SInputSubsystem::GetActionKeys(FInputActionId Action) const
 {
-    // The keyboard and the mouse are used together, a gamepad in place of both
-    const bool bGamepad = !GamepadName.IsEmpty();
+    // The keyboard and the mouse are used together
     TArray<FString> Names;
     for (const FInputBinding& Binding : Actions.GetBindings(Action))
     {
-        if ((Binding.Input.Device == EInputDevice::Gamepad) == bGamepad)
+        const EInputDevice Device = Binding.Input.Device == EInputDevice::Mouse ? EInputDevice::Keyboard : Binding.Input.Device;
+        if (Device == PlayerDevice)
         {
             Names.AddUnique(Binding.Input.GetLabel());
         }
@@ -163,6 +171,23 @@ void SInputSubsystem::BeginFrame()
     bMouseCaptured = bCaptureAsked && !bMouseFreed;
     bCaptureAsked = false;
     AskWindowHold();
+
+    // The panels of the tools lie over all that the game draws, so they are asked first
+    Pointers.Offer(*Tools);
+    Pointers.BeginFrame();
+}
+
+void SInputSubsystem::Initialize(MSession& Session)
+{
+    Settings = Session.FindSubsystem<MSettingRegistry>();
+}
+
+void SInputSubsystem::DriveAction(FStringView Name, FVector2 Value)
+{
+    if (const FInputActionId Action = Actions.FindAction(Name); Action.IsValid())
+    {
+        Actions.Drive(Action, Value);
+    }
 }
 
 void SInputSubsystem::ListenTo(MWindow& InWindow, TArray<EKey> InToolKeys)
@@ -230,6 +255,8 @@ void SInputSubsystem::RegisterSubsystem(MComponentRegistry& Types)
     Types.RegisterSubsystem<SInputSubsystem>(Type);
 }
 
+SInputSubsystem::SInputSubsystem() : Tools(MakeUnique<MToolsPointerOwner>()) {}
+
 SInputSubsystem::~SInputSubsystem()
 {
     Deinitialize();
@@ -238,6 +265,7 @@ SInputSubsystem::~SInputSubsystem()
 void SInputSubsystem::Deinitialize()
 {
     CloseGamepad();
+    Settings = nullptr;
     if (Window != nullptr)
     {
         Window->RemoveEventListener(EventListenerId);
@@ -270,23 +298,30 @@ void SInputSubsystem::OnWindowEvent(const SDL_Event& Event)
 
     case SDL_EVENT_MOUSE_MOTION:
         OnMouseMotion(FVector2(Event.motion.xrel, Event.motion.yrel));
+        if (!bMouseCaptured)
+        {
+            MovePointers(FVector2(Event.motion.x, Event.motion.y));
+        }
         break;
 
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
-        // Clicks on the tools' panels do not reach gameplay, unless it holds the mouse; releases always do
-        if (bHearsAll || bMouseCaptured || !Window->IsMouseTaken() || !Event.button.down)
-        {
-            OnMouseButtonEvent(Event.button.button, Event.button.down);
-        }
+        OnMouseButton(Event.button);
         break;
 
     case SDL_EVENT_MOUSE_WHEEL:
-        // The hidden cursor of a held mouse may rest over a panel, which then gets no say
-        if (bHearsAll || bMouseCaptured || !Window->IsMouseTaken())
+        // The hidden cursor of a held mouse may rest over something, which then gets no say
+        if (bHearsAll || bMouseCaptured || !Pointers.ClaimWheel(FVector2(Event.wheel.mouse_x, Event.wheel.mouse_y)))
         {
             OnMouseWheel(Event.wheel.y);
         }
+        break;
+
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+        OnFinger(Event.tfinger);
         break;
 
     case SDL_EVENT_GAMEPAD_ADDED:
@@ -305,6 +340,68 @@ void SInputSubsystem::OnWindowEvent(const SDL_Event& Event)
     default:
         break;
     }
+}
+
+void SInputSubsystem::OnMouseButton(const SDL_MouseButtonEvent& Event)
+{
+    // A press that the game does not get never went down for it. Releases always reach it. On the panels of the tools the mouse stays one
+    const FVector2 Position = FVector2(Event.x, Event.y);
+    const bool bFinger = Event.button == SDL_BUTTON_LEFT && GetTouchSettings().bMouseIsFinger && !Tools->ClaimWheel(Position);
+    const EPointerKind Kind = bFinger ? EPointerKind::Finger : EPointerKind::Mouse;
+    if (!Event.down)
+    {
+        Pointers.End(EPointerKind::Mouse, Event.button);
+        if (Event.button == SDL_BUTTON_LEFT)
+        {
+            Pointers.End(EPointerKind::Finger, MouseFinger);
+        }
+        OnMouseButtonEvent(Event.button, false);
+    }
+    else if (bHearsAll || bMouseCaptured)
+    {
+        OnMouseButtonEvent(Event.button, true);
+    }
+    else if (Pointers.Begin(Kind, bFinger ? MouseFinger : Event.button, Position) && !bFinger)
+    {
+        OnMouseButtonEvent(Event.button, true);
+    }
+}
+
+void SInputSubsystem::OnFinger(const SDL_TouchFingerEvent& Event)
+{
+    // The platform tells places in parts of the window
+    const FVector2 Position = FVector2(Event.x, Event.y) * Window->GetSizeInPoints();
+    if (Event.type == SDL_EVENT_FINGER_DOWN)
+    {
+        PlayerDevice = EInputDevice::Touch;
+        Pointers.Begin(EPointerKind::Finger, Event.fingerID, Position);
+        return;
+    }
+    Pointers.Move(EPointerKind::Finger, Event.fingerID, Position, GetTapDistance());
+    if (Event.type != SDL_EVENT_FINGER_MOTION)
+    {
+        Pointers.End(EPointerKind::Finger, Event.fingerID, Event.type == SDL_EVENT_FINGER_CANCELED);
+    }
+}
+
+void SInputSubsystem::MovePointers(FVector2 Position)
+{
+    for (uint64 Button = SDL_BUTTON_LEFT; Button <= SDL_BUTTON_X2; ++Button)
+    {
+        Pointers.Move(EPointerKind::Mouse, Button, Position, GetTapDistance());
+    }
+    Pointers.Move(EPointerKind::Finger, MouseFinger, Position, GetTapDistance());
+}
+
+const FTouchSettings& SInputSubsystem::GetTouchSettings() const
+{
+    static const FTouchSettings Usual;
+    return Settings != nullptr ? Settings->GetSettings<FTouchSettings>() : Usual;
+}
+
+float SInputSubsystem::GetTapDistance() const
+{
+    return GetTouchSettings().TapDistance * Window->GetUIScale();
 }
 
 bool SInputSubsystem::IsToolKey(uint32 Scancode) const
@@ -337,6 +434,7 @@ void SInputSubsystem::OnKeyEvent(uint32 Scancode, bool bIsDown)
         // A press that ends in the frame it came in still counts: the key stays down until the next frame
         const int32 Index = ToIndex(Key.GetValue());
         HeldKeys[Index] = bIsDown;
+        PlayerDevice = bIsDown ? EInputDevice::Keyboard : PlayerDevice;
         Current.Keys[Index] = bIsDown || WasKeyPressed(Key.GetValue());
     }
 }
@@ -350,6 +448,7 @@ void SInputSubsystem::OnMouseButtonEvent(uint8 Button, bool bIsDown)
     {
         const EMouseButton Pressed = Buttons[Button - 1];
         HeldMouseButtons[static_cast<int32>(Pressed)] = bIsDown;
+        PlayerDevice = bIsDown ? EInputDevice::Keyboard : PlayerDevice;
         Current.MouseButtons[static_cast<int32>(Pressed)] = bIsDown || WasMouseButtonPressed(Pressed);
     }
 }
@@ -367,6 +466,7 @@ void SInputSubsystem::OnGamepadAdded(uint32 InstanceId)
         return;
     }
     GamepadInstanceId = InstanceId;
+    PlayerDevice = EInputDevice::Gamepad;
     const char* const Name = SDL_GetGamepadName(Gamepad);
     GamepadName = FString(Name != nullptr ? Name : "Gamepad");
     LLogLibrary::Info(LogInput, "Using the gamepad '{}'.", GamepadName);
@@ -406,6 +506,7 @@ void SInputSubsystem::CloseGamepad()
     }
     Gamepad = nullptr;
     GamepadInstanceId = 0;
+    PlayerDevice = PlayerDevice == EInputDevice::Gamepad ? EInputDevice::Keyboard : PlayerDevice;
     GamepadName.Clear();
     Current.GamepadButtons.Fill(false);
     Current.GamepadAxes.Fill(0.0f);
@@ -417,6 +518,7 @@ void SInputSubsystem::ReleaseAll()
     Current.MouseButtons.Fill(false);
     HeldKeys.Fill(false);
     HeldMouseButtons.Fill(false);
+    Pointers.CancelAll();
     bMouseCaptured = false;
     bCaptureAsked = false;
     AskWindowHold();
@@ -424,23 +526,10 @@ void SInputSubsystem::ReleaseAll()
 
 void SInputSubsystem::OnFrame(float DeltaTime)
 {
-    // The gamepad is read once a frame. Its buttons and axes are in the order of EGamepadInput
-    if (Gamepad != nullptr)
-    {
-        for (int32 Index = 0; Index < FInputDeviceState::GamepadButtonCount; ++Index)
-        {
-            Current.GamepadButtons[Index] = SDL_GetGamepadButton(Gamepad, static_cast<SDL_GamepadButton>(Index));
-        }
-        for (int32 Index = 0; Index < FInputDeviceState::GamepadAxisCount; ++Index)
-        {
-            const SDL_GamepadAxis Axis = static_cast<SDL_GamepadAxis>(Index);
-            const float Value = LMathLibrary::Clamp(static_cast<float>(SDL_GetGamepadAxis(Gamepad, Axis)) / 32767.0f, -1.0f, 1.0f);
-
-            // The platform counts down as positive on the sticks; up is positive here
-            const bool bVertical = Axis == SDL_GAMEPAD_AXIS_LEFTY || Axis == SDL_GAMEPAD_AXIS_RIGHTY;
-            Current.GamepadAxes[Index] = bVertical ? -Value : Value;
-        }
-    }
+    // First, as a button on the screen drives an action in this frame already
+    Pointers.Update(DeltaTime);
+    ReadGamepad();
+    ReadTouch();
 
     // Actions read mouse motion only while the game holds the mouse; Y is flipped to up positive
     Current.MouseMotion = bMouseCaptured ? FVector2(MouseMotion.X, -MouseMotion.Y) : FVector2::Zero();
@@ -449,10 +538,66 @@ void SInputSubsystem::OnFrame(float DeltaTime)
     if (bActionsMuted)
     {
         const FInputDeviceState Idle;
+        Actions.ClearDriven();
         Actions.Update(Idle, Idle, DeltaTime);
         return;
     }
     Actions.Update(Current, Previous, DeltaTime);
+}
+
+void SInputSubsystem::ReadGamepad()
+{
+    // It is read once a frame. Its buttons and axes are in the order of EGamepadInput
+    if (Gamepad == nullptr)
+    {
+        return;
+    }
+    bool bUsed = false;
+    for (int32 Index = 0; Index < FInputDeviceState::GamepadButtonCount; ++Index)
+    {
+        Current.GamepadButtons[Index] = SDL_GetGamepadButton(Gamepad, static_cast<SDL_GamepadButton>(Index));
+        bUsed = bUsed || Current.GamepadButtons[Index];
+    }
+    for (int32 Index = 0; Index < FInputDeviceState::GamepadAxisCount; ++Index)
+    {
+        const SDL_GamepadAxis Axis = static_cast<SDL_GamepadAxis>(Index);
+        const float Value = LMathLibrary::Clamp(static_cast<float>(SDL_GetGamepadAxis(Gamepad, Axis)) / 32767.0f, -1.0f, 1.0f);
+
+        // The platform counts down as positive on the sticks; up is positive here
+        const bool bVertical = Axis == SDL_GAMEPAD_AXIS_LEFTY || Axis == SDL_GAMEPAD_AXIS_RIGHTY;
+        Current.GamepadAxes[Index] = bVertical ? -Value : Value;
+        bUsed = bUsed || LMathLibrary::Abs(Value) >= MInputActions::PressThreshold;
+    }
+    PlayerDevice = bUsed ? EInputDevice::Gamepad : PlayerDevice;
+}
+
+void SInputSubsystem::ReadTouch()
+{
+    if (Window == nullptr)
+    {
+        return;
+    }
+
+    // Most games run without a finger most of the time
+    const bool bFingers = Pointers.GetAll().ContainsByPredicate([](const FPointer& Pointer) { return Pointer.Kind == EPointerKind::Finger; });
+    if (!bFingers)
+    {
+        Current.Touches.Fill(false);
+        Current.TouchDrag = FVector2::Zero();
+        return;
+    }
+    PlayerDevice = EInputDevice::Touch;
+    const bool bSwipes = Actions.Reads([](FInputSource Source)
+    {
+        return Source.Device == EInputDevice::Touch && Source.Code >= static_cast<uint8>(ETouchInput::SwipeLeft) && Source.Code <= static_cast<uint8>(ETouchInput::SwipeDown);
+    });
+    FVector2 Position;
+    FVector2 Size = Window->GetSizeInPoints();
+    if (FVector2 Shown; MUIContext::FindCurrent() != nullptr && LUILibrary::GetGameArea(Position, Shown) && Shown.Y > 0.0f)
+    {
+        Size = Shown;
+    }
+    Gestures.Update(FTouchInput(Pointers.GetAll(), GetTouchSettings(), Window->GetUIScale(), Size.Y, bSwipes), Current);
 }
 
 TOptional<EKey> SInputSubsystem::FindKey(uint32 Scancode)

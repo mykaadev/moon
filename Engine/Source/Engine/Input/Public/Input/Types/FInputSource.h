@@ -17,6 +17,9 @@ public: // Functions
     /** A gamepad input */
     static constexpr FInputSource FromGamepad(EGamepadInput Input) { return FInputSource(EInputDevice::Gamepad, static_cast<uint8>(Input)); }
 
+    /** What a finger does */
+    static constexpr FInputSource FromTouch(ETouchInput Input) { return FInputSource(EInputDevice::Touch, static_cast<uint8>(Input)); }
+
     /** True when it names an input of its device */
     [[nodiscard]] bool IsValid() const;
 
@@ -58,7 +61,7 @@ public: // Variables
     /** The device */
     EInputDevice Device = EInputDevice::Keyboard;
 
-    /** The input on the device: an EKey, an EMouseInput or an EGamepadInput; 255 names none */
+    /** The input on the device: an EKey, an EMouseInput, an EGamepadInput or an ETouchInput; 255 names none */
     uint8 Code = 255;
 };
 

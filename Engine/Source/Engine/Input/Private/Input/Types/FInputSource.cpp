@@ -41,6 +41,14 @@ static constexpr FStringView GamepadInputNames[] = {
     "LeftTrigger", "RightTrigger",
     "LeftStick", "RightStick",
 };
+
+/** The names of the touch inputs in files, in the order of ETouchInput */
+static constexpr FStringView TouchInputNames[] = {
+    "Press",
+    "Tap", "SwipeLeft", "SwipeRight", "SwipeUp", "SwipeDown",
+    "DragX", "DragY",
+    "Drag",
+};
 // clang-format on
 
 static_assert(GetArrayCount(KeyNames) == static_cast<int32>(EKey::Count),
@@ -50,12 +58,13 @@ static_assert(GetArrayCount(MouseInputNames) == static_cast<int32>(EMouseInput::
 
 static_assert(GetArrayCount(GamepadInputNames) == static_cast<int32>(EGamepadInput::Count),
     "Every gamepad input needs a file name.");
+static_assert(GetArrayCount(TouchInputNames) == static_cast<int32>(ETouchInput::Count), "Every touch input needs a file name.");
 
 /** The names of the devices in files, in the order of EInputDevice */
-static constexpr FStringView DeviceNames[] = {"Keyboard", "Mouse", "Gamepad"};
+static constexpr FStringView DeviceNames[] = {"Keyboard", "Mouse", "Gamepad", "Touch"};
 
 /** The input names of each device, in the order of EInputDevice */
-static constexpr TArrayView<const FStringView> DeviceInputNames[] = {KeyNames, MouseInputNames, GamepadInputNames};
+static constexpr TArrayView<const FStringView> DeviceInputNames[] = {KeyNames, MouseInputNames, GamepadInputNames, TouchInputNames};
 
 static_assert(GetArrayCount(DeviceNames) == static_cast<int32>(EInputDevice::Count), "Every device needs a file name.");
 static_assert(GetArrayCount(DeviceInputNames) == static_cast<int32>(EInputDevice::Count), "Every device needs input names.");
@@ -68,7 +77,7 @@ bool FInputSource::IsValid() const
 bool FInputSource::Is2D() const
 {
     return *this == FromGamepad(EGamepadInput::LeftStick) || *this == FromGamepad(EGamepadInput::RightStick)
-        || *this == FromMouse(EMouseInput::Motion);
+        || *this == FromMouse(EMouseInput::Motion) || *this == FromTouch(ETouchInput::Drag);
 }
 
 bool FInputSource::IsAnalog() const
@@ -78,7 +87,8 @@ bool FInputSource::IsAnalog() const
 
 bool FInputSource::IsMotion() const
 {
-    return Device == EInputDevice::Mouse && Code >= static_cast<uint8>(EMouseInput::MotionX);
+    return (Device == EInputDevice::Mouse && Code >= static_cast<uint8>(EMouseInput::MotionX))
+        || (Device == EInputDevice::Touch && Code >= static_cast<uint8>(ETouchInput::DragX));
 }
 
 bool FInputSource::Overlaps(const FInputSource& Other) const
@@ -91,6 +101,10 @@ bool FInputSource::HasAxis(const FInputSource& Axis) const
     if (*this == FromMouse(EMouseInput::Motion))
     {
         return Axis == FromMouse(EMouseInput::MotionX) || Axis == FromMouse(EMouseInput::MotionY);
+    }
+    if (*this == FromTouch(ETouchInput::Drag))
+    {
+        return Axis == FromTouch(ETouchInput::DragX) || Axis == FromTouch(ETouchInput::DragY);
     }
     if (*this == FromGamepad(EGamepadInput::LeftStick))
     {

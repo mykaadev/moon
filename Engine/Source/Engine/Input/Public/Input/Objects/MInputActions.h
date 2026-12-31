@@ -40,6 +40,15 @@ public: // Functions
     /** Evaluates every action from this frame's and the last frame's device states */
     void Update(const FInputDeviceState& Current, const FInputDeviceState& Previous, float DeltaTime);
 
+    /** Adds Value to Action in the next Update, as an input that is held would, such as a button on the screen. Nothing while no context that maps the action is on */
+    void Drive(FInputActionId Action, FVector2 Value) { Driven.Add(FDrive(Action, Value)); }
+
+    /** Forgets what Drive added since the last Update */
+    void ClearDriven() { Driven.Clear(); }
+
+    /** True when a context that is on reads an input for which Matches is true */
+    [[nodiscard]] bool Reads(const TFunction<bool(FInputSource)>& Matches) const;
+
     /** True while the action fires */
     [[nodiscard]] bool IsActive(FInputActionId Action) const;
 
@@ -126,6 +135,16 @@ private:
         FString Context;
     };
 
+    /** An action that something on the screen drives */
+    struct FDrive final
+    {
+        /** The action */
+        FInputActionId Action;
+
+        /** What it adds */
+        FVector2 Value;
+    };
+
     /** An action and its value */
     struct FAction final
     {
@@ -147,7 +166,7 @@ private:
         /** True while an event told that it started, and none yet that it ended */
         bool bTold = false;
 
-        /** The input that made it fire first in this frame, for events */
+        /** The input that made it fire first in this frame, for events; none for something on the screen */
         FInputSource FiredBy;
     };
 
@@ -169,6 +188,9 @@ private:
     /** Advances the binding State by one frame with its input's value Raw and the devices of the last frame */
     static void UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, const FInputDeviceState& Previous, float DeltaTime);
 
+    /** Adds what the screen drives to the actions that an active context maps */
+    void ApplyDriven(float DeltaTime);
+
     /** Limits Action's summed value to its type's range and records when it started or ended */
     void FinishAction(FAction& Action);
 
@@ -181,6 +203,9 @@ private: // Variables
 
     /** The number the next activated context gets */
     uint64 NextActivationNumber = 1;
+
+    /** What the screen drives in the next update */
+    TArray<FDrive> Driven;
 
     /** What happened in the last update */
     TArray<FInputActionEvent> Events;

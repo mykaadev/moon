@@ -72,12 +72,32 @@ enum class EGamepadInput : uint8
 };
 // clang-format on
 
+// What fingers on a touch screen do in the game, outside of its screens' buttons. Each finger does one of tap, swipe and drag
+enum class ETouchInput : uint8
+{
+    Press, // A finger is down, whatever it does
+
+    Tap, // A finger came and went quickly in one place; for one frame, as it goes
+    SwipeLeft,
+    SwipeRight,
+    SwipeUp,
+    SwipeDown, // A finger went a short way quickly; for one frame, as soon as it is sure
+
+    DragX, // How far it moved right in this frame, in heights of the picture
+    DragY, // How far it moved up in this frame, in heights of the picture
+
+    Drag, // Both axes of the drag at once
+
+    Count, // The number of inputs; not an input
+};
+
 // The type of device an input comes from
 enum class EInputDevice : uint8
 {
     Keyboard,
     Mouse,
     Gamepad,
+    Touch,
     Count, // The number of devices; not a device
 };
 

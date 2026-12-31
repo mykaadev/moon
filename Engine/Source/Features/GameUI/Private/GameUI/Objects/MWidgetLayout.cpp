@@ -70,8 +70,23 @@ void MWidgetLayout::PlaceAll(const FWidgetLayoutInput& Input)
     }
     FInside Screen;
     Screen.Values = 1;
-    Screen.Box.Size = Input.Size / Input.Scale;
+    Screen.Box = GetSafeBox(Input);
+    Screen.bWholeScreen = true;
     PlaceNodes(Input, 0, Input.Tree.Nodes.Num(), Screen);
+}
+
+FWidgetRect MWidgetLayout::GetSafeBox(const FWidgetLayoutInput& Input)
+{
+    const bool bAll = Input.Safe.Size.X <= 0.0f || Input.Safe.Size.Y <= 0.0f;
+    FWidgetRect Box;
+    Box.Position = bAll ? FVector2::Zero() : Input.Safe.Position / Input.Scale;
+    Box.Size = (bAll ? Input.Size : Input.Safe.Size) / Input.Scale;
+    return Box;
+}
+
+bool MWidgetLayout::CoversScreen(const FWidgetNode& Node, const FInside& Inside)
+{
+    return Inside.bWholeScreen && Node.Anchor == EWidgetAnchor::Fill && Node.Offset == FVector2::Zero() && Node.Follow.IsEmpty();
 }
 
 void MWidgetLayout::PlaceNodes(const FWidgetLayoutInput& Input, int32 First, int32 End, const FInside& Inside)
@@ -123,6 +138,12 @@ int32 MWidgetLayout::PlaceNode(const FWidgetLayoutInput& Input, int32 Index, con
         Place.Around = FWidgetRect();
         Place.Around.Position = *Point / Input.Scale;
     }
+    if (CoversScreen(Node, Inside))
+    {
+        // A background goes on behind a notch; what is inside it does not
+        Place.Around.Position = FVector2::Zero();
+        Place.Around.Size = Input.Size / Input.Scale;
+    }
     Place.Rect = LWidgetLayoutLibrary::Place(Place.Around, Node.Anchor, Node.Offset, Size);
     Place.Rect.bShown = bShown;
     return Places.Add(MoveTemp(Place));
@@ -131,7 +152,7 @@ int32 MWidgetLayout::PlaceNode(const FWidgetLayoutInput& Input, int32 Index, con
 void MWidgetLayout::PlaceInside(const FWidgetLayoutInput& Input, int32 First, int32 End, int32 Place, const FInside& Inside)
 {
     const FWidgetContent* const What = Input.Tree.Nodes[First - 1].What.Get();
-    const FWidgetRect Box = Places[Place].Rect;
+    const FWidgetRect Box = CoversScreen(Input.Tree.Nodes[First - 1], Inside) ? GetSafeBox(Input) : Places[Place].Rect;
     TArray<FWidgetSlot> Slots;
     if (What != nullptr)
     {
@@ -143,6 +164,7 @@ void MWidgetLayout::PlaceInside(const FWidgetLayoutInput& Input, int32 First, in
     }
     FInside Next = Inside;
     Next.Parent = Place;
+    Next.bWholeScreen = CoversScreen(Input.Tree.Nodes[First - 1], Inside);
     float Scrolled = 0.0f;
     if (What != nullptr && What->Scrolls())
     {
@@ -186,6 +208,7 @@ const MWidgetLayout::FScroll& MWidgetLayout::UpdateScroll(uint64 Id, int32 Place
     }
     Scroll->Place = Place;
     Scroll->Height = Height;
+    Scroll->Shown = Places[Place].Rect.Size.Y;
     Scroll->Offset = LMathLibrary::Clamp(Scroll->Offset, 0.0f, LMathLibrary::Max(Height - Places[Place].Rect.Size.Y, 0.0f));
     return *Scroll;
 }
@@ -208,6 +231,47 @@ int32 MWidgetLayout::FindAt(FVector2 Point, const TFunction<bool(const FWidgetPl
         }
     }
     return IndexNone;
+}
+
+int32 MWidgetLayout::FindHoldableAt(FVector2 Point, bool bFinger) const
+{
+    return FindAt(Point, [this, bFinger](const FWidgetPlace& Place)
+    {
+        const FWidgetNode& Node = Tree->Nodes[Place.Node];
+        return (Node.What.IsSet() && Node.What.Get()->TakesPresses()) || (bFinger && HasMore(Place));
+    });
+}
+
+bool MWidgetLayout::CanScrollAt(FVector2 Point) const
+{
+    return FindAt(Point, [this](const FWidgetPlace& Place) { return HasMore(Place); }) != IndexNone;
+}
+
+bool MWidgetLayout::HasMore(const FWidgetPlace& Place) const
+{
+    return Scrolls.ContainsByPredicate([&Place](const FScroll& Known)
+    {
+        return Known.Id == Place.Id && Known.Place != IndexNone && Known.Height > Known.Shown;
+    });
+}
+
+int32 MWidgetLayout::FindById(uint64 Id) const
+{
+    return Places.IndexOfByPredicate([Id](const FWidgetPlace& Place) { return Place.Id == Id && Place.Rect.bShown; });
+}
+
+bool MWidgetLayout::ScrollAround(int32 At, float Units)
+{
+    for (; At != IndexNone; At = Places[At].Parent)
+    {
+        FScroll* const Scroll = Scrolls.FindByPredicate([At](const FScroll& Known) { return Known.Place == At; });
+        if (Scroll != nullptr && Scroll->Height > Scroll->Shown)
+        {
+            Scroll->Offset += Units;
+            return true;
+        }
+    }
+    return false;
 }
 
 int32 MWidgetLayout::FindButtonAt(FVector2 Point) const

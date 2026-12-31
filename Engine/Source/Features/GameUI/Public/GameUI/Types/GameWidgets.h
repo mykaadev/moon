@@ -37,8 +37,50 @@ struct MSTRUCT(DisplayName("Button"), Tooltip("Words that the player can choose"
     FButtonContent() { Align = EWidgetAlign::Center; }
 
     [[nodiscard]] bool IsButton() const override { return true; }
+    void OnHeld(const FWidgetHold& Hold, SInputSubsystem& Input) const override;
     [[nodiscard]] FVector2 GetNewSize() const override { return FVector2(200.0f, 40.0f); }
     [[nodiscard]] FUIIcon GetIcon() const override { return EUIIcon::MousePointer; }
+
+    /** The action that it drives while it is held; empty for none */
+    MPROPERTY(EditAnywhere, Tooltip("The input action that it fires for as long as it is held, such as Jump on a touch screen. Empty for a button of a menu"))
+    FString Action;
+};
+
+// A knob that a finger or the mouse moves, for an action with a direction
+struct MSTRUCT(DisplayName("Stick"), Tooltip("A knob that a finger moves, to walk on a touch screen")) FStickContent final : public FWidgetContent
+{
+    void Draw(const FWidgetDrawing& Drawing) const override;
+    [[nodiscard]] bool TakesPresses() const override { return true; }
+    void OnHeld(const FWidgetHold& Hold, SInputSubsystem& Input) const override;
+    [[nodiscard]] FVector2 GetNewSize() const override { return FVector2(160.0f, 160.0f); }
+    void StartNew(FStringView) override { Action = "Move"; }
+    [[nodiscard]] FUIIcon GetIcon() const override { return EUIIcon::Gamepad; }
+
+    /** Where the middle of the stick is, in points: that of its box, or where the finger went down */
+    [[nodiscard]] FVector2 GetMiddle(const FWidgetRect& Rect, const FWidgetHold* Hold) const;
+
+    /** Where the knob is from the middle: X right and Y up, at most 1 long */
+    [[nodiscard]] FVector2 GetValue(const FWidgetHold& Hold) const;
+
+    /** The action that it drives */
+    MPROPERTY(EditAnywhere, Tooltip("The input action that it drives, such as Move. An Axis2D or a Delta2D gets both directions"))
+    FString Action;
+
+    /** How far the knob goes from the middle */
+    MPROPERTY(EditAnywhere, ClampMin(1.0f), Tooltip("How far the knob goes from the middle, in units of the screen"))
+    float Reach = 60.0f;
+
+    /** How large the knob is */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("How far the edge of the knob is from its middle, in units of the screen"))
+    float Knob = 28.0f;
+
+    /** How far the knob moves before the action gets anything, as a part of Reach */
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), Tooltip("The part of the way that does nothing yet, so a finger at rest does not walk"))
+    float DeadZone = 0.15f;
+
+    /** True when it comes to the finger */
+    MPROPERTY(EditAnywhere, Tooltip("The stick appears where the finger goes down, anywhere in its box, and hides when it goes up. Make the box as large as half of the screen"))
+    bool bComesToFinger = false;
 };
 
 // A box that a number fills from the left

@@ -39,6 +39,9 @@ private:
     /** Draws the scene menu while it is open: a window with a row for each scene */
     void DrawSceneMenu();
 
+    /** Loads the controls for a touch screen, which the game goes on without when they cannot load */
+    void LoadTouchControls(MApplication& Application);
+
     /** Runs the commands whose turn came in the world's View Tours */
     void RunViewTours(MApplication& Application);
 
@@ -107,6 +110,9 @@ private: // Variables
 
     /** The name tags over the copies of the scene's stress grids */
     TUniquePtr<class WSandboxNameTagsWidget> NameTags;
+
+    /** The sticks and buttons for a player with a touch screen; null when they could not load */
+    TUniquePtr<class MWidgetScreen> TouchControls;
 
     /** Shows what the talks of the scene say */
     TUniquePtr<class MSandboxTalker> Talker;

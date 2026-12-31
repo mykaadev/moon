@@ -3,6 +3,8 @@
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Input/Objects/MInputActions.h"
+#include "Input/Objects/MPointers.h"
+#include "Input/Objects/MTouchGestures.h"
 #include "Input/Types/FInputDeviceState.h"
 #include "Input/Types/InputTypes.h"
 #include "World/Subsystems/SSubsystem.h"
@@ -15,7 +17,7 @@ public: // Functions
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
     /** No devices down and no actions */
-    SInputSubsystem() = default;
+    SInputSubsystem();
 
     /** Disconnects, unless the session did so already */
     ~SInputSubsystem() override;
@@ -101,6 +103,15 @@ public: // Functions
     /** The actions, their contexts and what happened to them this frame, for tools */
     [[nodiscard]] const MInputActions& GetActions() const { return Actions; }
 
+    /** Lets something on the screen drive the action named Name in this frame, as a key that is held would; nothing for a name that is no action */
+    void DriveAction(FStringView Name, FVector2 Value);
+
+    /** The mouse buttons and the fingers that are down, and what they belong to */
+    [[nodiscard]] MPointers& GetPointers() { return Pointers; }
+
+    /** What the player used last: Keyboard for the keyboard and the mouse, Gamepad or Touch */
+    [[nodiscard]] EInputDevice GetPlayerDevice() const { return PlayerDevice; }
+
     /** The state of every device in this frame, for tools */
     [[nodiscard]] const FInputDeviceState& GetDevices() const { return Current; }
 
@@ -110,11 +121,14 @@ public: // Functions
     /** The name of Key as a US keyboard shows it, such as "F1", "A" or "Space", for menus and hints */
     [[nodiscard]] static FStringView GetKeyName(EKey Key);
 
-    /** The inputs that drive Action, for people, such as "W / Mouse Left": those of the gamepad while one is connected */
+    /** The inputs that drive Action, for people, such as "W / Mouse Left": those of the device that the player used last */
     [[nodiscard]] FString GetActionKeys(FInputActionId Action) const;
 
     /** Remembers this frame's state as previous, clears motion and wheel */
     void BeginFrame();
+
+    /** Finds the touch settings of Session */
+    void Initialize(class MSession& Session) override;
 
     /** Listens to Window's events, except what the UI keeps; ToolKeys always get through */
     void ListenTo(class MWindow& InWindow, TArray<EKey> InToolKeys);
@@ -149,7 +163,7 @@ public: // Functions
     /** Marks every key and button as up, and lets the mouse go */
     void ReleaseAll();
 
-    /** Reads the gamepad, then evaluates the actions */
+    /** Tells what is on the screen of its presses, reads the gamepad and the fingers, then evaluates the actions */
     void OnFrame(float DeltaTime) override;
 
     /** The key for a platform scancode, or nothing for a key that has no EKey */
@@ -158,6 +172,27 @@ public: // Functions
 private:
     /** Hands a platform event to the devices, unless the UI keeps it */
     void OnWindowEvent(const union SDL_Event& Event);
+
+    /** Hands the press or release of a mouse button, the event Event, to what it belongs to */
+    void OnMouseButton(const struct SDL_MouseButtonEvent& Event);
+
+    /** Hands what a finger does, the event Event, to what it belongs to */
+    void OnFinger(const struct SDL_TouchFingerEvent& Event);
+
+    /** Moves the presses of the mouse to Position, in window points */
+    void MovePointers(FVector2 Position);
+
+    /** Reads the buttons and axes of the gamepad */
+    void ReadGamepad();
+
+    /** Makes taps, swipes and drags of the fingers */
+    void ReadTouch();
+
+    /** The times and distances of touch */
+    [[nodiscard]] const FTouchSettings& GetTouchSettings() const;
+
+    /** How far a press may go and still be a tap, in window points */
+    [[nodiscard]] float GetTapDistance() const;
 
     /** True when the key with the platform Scancode is one of the tool keys */
     [[nodiscard]] bool IsToolKey(uint32 Scancode) const;
@@ -192,6 +227,21 @@ private: // Variables
 
     /** The actions of the .input files */
     MInputActions Actions;
+
+    /** The mouse buttons and the fingers that are down */
+    MPointers Pointers;
+
+    /** What presses on the panels of the tools belong to */
+    TUniquePtr<class MPointerOwner> Tools;
+
+    /** Makes taps, swipes and drags of fingers */
+    MTouchGestures Gestures;
+
+    /** The settings, or null outside of a session */
+    const class MSettingRegistry* Settings = nullptr;
+
+    /** What the player used last */
+    EInputDevice PlayerDevice = EInputDevice::Keyboard;
 
     /** The gamepad in use, or null */
     struct SDL_Gamepad* Gamepad = nullptr;

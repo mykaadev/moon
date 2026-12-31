@@ -32,6 +32,9 @@ struct FWidgetLayoutInput final
 
     /** The size of words in the style of a widget, in units of the screen */
     TFunction<FVector2(const FWidgetNode& Node, FStringView Words)> MeasureText;
+
+    /** The part of the canvas that no notch covers, in points; no size for all of it */
+    FWidgetRect Safe;
 };
 
 // Where the widgets of a screen are: laid out for each drawing, with the button that has the focus and how far lists are scrolled
@@ -52,6 +55,9 @@ public: // Types
 
         /** The height of what is inside it, in units of the screen */
         float Height = 0.0f;
+
+        /** Its own height, in units of the screen */
+        float Shown = 0.0f;
     };
 
 public: // Functions
@@ -78,6 +84,12 @@ public: // Functions
 
     /** The topmost shown place at Point for which Matches is true, or IndexNone */
     [[nodiscard]] int32 FindAt(FVector2 Point, const TFunction<bool(const FWidgetPlace&)>& Matches) const;
+
+    /** The topmost widget at Point that a press can hold, or IndexNone. With bFinger a list that has more than it shows counts too */
+    [[nodiscard]] int32 FindHoldableAt(FVector2 Point, bool bFinger) const;
+
+    /** The shown place with the Id Id, or IndexNone */
+    [[nodiscard]] int32 FindById(uint64 Id) const;
 
     /** The topmost button at Point, or IndexNone */
     [[nodiscard]] int32 FindButtonAt(FVector2 Point) const;
@@ -109,6 +121,12 @@ public: // Functions
     /** Scrolls the widget at Point by Turn of the mouse wheel; the next layout shows it */
     void Scroll(FVector2 Point, float Turn);
 
+    /** True when a widget at Point has more than it shows, so the wheel scrolls it */
+    [[nodiscard]] bool CanScrollAt(FVector2 Point) const;
+
+    /** Scrolls the nearest list around the place At, or at it, by Units; false when none there has more than it shows */
+    bool ScrollAround(int32 At, float Units);
+
 private: // Types
     /** Where widgets are placed */
     struct FInside final
@@ -131,11 +149,23 @@ private: // Types
         /** The box, in units of the screen */
         FWidgetRect Box;
 
+        /** True while the box stands for the whole screen: it is the safe area, and a widget that fills it reaches the edges of the picture */
+        bool bWholeScreen = false;
+
         /** False when the box is out of the one that cuts it, so nobody sees them */
         bool bInView = true;
     };
 
 private: // Functions
+    /** True when what is at Place scrolls, and has more than it shows */
+    [[nodiscard]] bool HasMore(const FWidgetPlace& Place) const;
+
+    /** The part of the screen that nothing covers, in units */
+    [[nodiscard]] static FWidgetRect GetSafeBox(const FWidgetLayoutInput& Input);
+
+    /** True when Node covers the whole picture, also what a notch covers */
+    [[nodiscard]] static bool CoversScreen(const FWidgetNode& Node, const FInside& Inside);
+
     /** What a widget or an item is known by: its Index in what Outer stands for */
     [[nodiscard]] static uint64 MakeId(uint64 Outer, int32 Index);
 

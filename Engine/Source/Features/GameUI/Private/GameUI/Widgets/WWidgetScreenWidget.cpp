@@ -5,6 +5,8 @@
 #include "GameUI/Libraries/LWidgetLayoutLibrary.h"
 #include "GameUI/Objects/MWidgetScreen.h"
 #include "GameUI/Types/FWidgetDrawing.h"
+#include "GameUI/Types/FWidgetHold.h"
+#include "Input/Subsystems/SInputSubsystem.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIWidgetRecorder.h"
 #include "UI/Widgets/WUICanvasWidget.h"
@@ -63,15 +65,19 @@ void WWidgetScreenWidget::DrawWidget(const WUICanvasWidget& Canvas, const MWidge
     const FWidgetNode& Node = Screen.Tree.Nodes[Place.Node];
     const FWidgetStyle& Style = LWidgetLayoutLibrary::FindStyle(Screen.Styles, Node.Style);
     const FWidgetValues& Values = Screen.Layout.GetValues(Place);
-    const FColor Background = Index == Screen.Layout.GetFocused() ? Style.FocusBackground : Style.Background;
+    const FWidgetHold* const Hold = Screen.FindHold(Place);
+
+    // A finger chooses what it touches, so on a touch screen nothing waits to be chosen
+    const bool bShowsFocus = Screen.Input.GetPlayerDevice() != EInputDevice::Touch;
+    const FColor Background = (bShowsFocus && Index == Screen.Layout.GetFocused()) || (Hold != nullptr && Node.IsButton()) ? Style.FocusBackground : Style.Background;
     if (Background.A > 0)
     {
-        Canvas.FillRect(Place.Rect.Position, Place.Rect.Position + Place.Rect.Size, Background);
+        Canvas.FillRect(Place.Rect.Position, Place.Rect.Position + Place.Rect.Size, Background, Style.Rounding * Scale);
     }
     if (Node.What.IsSet())
     {
         Node.What.Get()->Draw(FWidgetDrawing(Canvas, Place.Rect, Values, Style, Place.Words, Screen.Localization, Screen.Assets, Values.FindColor(Node.Color),
-            Screen.GetStyleFont(Node.Style), Scale, Screen.Layout.IsFocused(Index)));
+            Screen.GetStyleFont(Node.Style), Scale, bShowsFocus && Screen.Layout.IsFocused(Index), Hold));
     }
 }
 

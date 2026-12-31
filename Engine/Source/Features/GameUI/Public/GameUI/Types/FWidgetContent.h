@@ -24,6 +24,12 @@ struct MSTRUCT(Kind, DisplayName("Widget")) FWidgetContent
     /** True for a widget that the mouse and the keys can choose */
     [[nodiscard]] virtual bool IsButton() const { return false; }
 
+    /** True for a widget that a mouse button or a finger can hold. A press that goes down on it is its own until it goes up, so the game does not see it */
+    [[nodiscard]] virtual bool TakesPresses() const { return IsButton(); }
+
+    /** Runs in each frame that Hold holds it, before the game reads its actions: it can drive them in Input */
+    virtual void OnHeld([[maybe_unused]] const struct FWidgetHold& Hold, [[maybe_unused]] class SInputSubsystem& Input) const {}
+
     /** The size of what it holds, in units of the screen: it is used where the size of the widget is 0. Words need no code for it */
     [[nodiscard]] virtual FVector2 Measure([[maybe_unused]] const class FWidgetValues& Values) const { return FVector2(); }
 

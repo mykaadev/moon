@@ -26,13 +26,13 @@ In each frame, the engine reads the input, moves the world, and draws it.
 
 <!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Platform/Private/Platform/Objects/MWindow.cpp", "from": "bool MWindow::PumpEvents(", "to": null, "mark": ["HandOutQueued", "SDL_PollEvent", "SDL_EVENT_QUIT", "HandOut(Event)", "ApplyHoldMouse"], "checked": "7e5144ce096e"} -->
 
-The window collects every event since the last frame and hands each to the window's listeners: the interface, then the input. Keys and text queued by an automated run go first, as if typed. The interface records what it keeps, and the input skips those presses, so typing in a text box does not reach the game.
+The window collects every event since the last frame and hands each to the window's listeners: the interface, then the input. Keys, clicks and touches queued by an automated run go first, as if a person made them. The interface records that it keeps the keyboard, and the input skips those keys, so typing in a text box does not reach the game.
 
 [`Engine/Source/Engine/Platform/Private/Platform/Objects/MWindow.cpp`](../../Source/Engine/Platform/Private/Platform/Objects/MWindow.cpp)
 
 ## From keys to actions
 
-<!-- stop {"id": "actions", "file": "Engine/Source/Engine/Input/Private/Input/Objects/MInputActions.cpp", "from": "void MInputActions::Update(", "to": null, "mark": ["GetReadOrder()", "ReadBinding", "UpdateBinding", "FinishAction"], "checked": "7aedf8a3e97a"} -->
+<!-- stop {"id": "actions", "file": "Engine/Source/Engine/Input/Private/Input/Objects/MInputActions.cpp", "from": "void MInputActions::Update(", "to": null, "mark": ["GetReadOrder()", "ReadBinding", "UpdateBinding", "FinishAction"], "checked": "9e5d96e996aa"} -->
 
 The engine reads the active contexts in order of priority, and calculates the value of each action. A context can hide a key from the contexts below it. The actions of one context can share a key.
 

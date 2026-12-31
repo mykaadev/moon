@@ -14,6 +14,14 @@ enum class EMouseButton : uint8
     Count, // The number of buttons; not a button
 };
 
+// What a finger does on a touch screen
+enum class EFingerStep : uint8
+{
+    Down, // It touches the screen
+    Move, // It goes on to another place
+    Up,   // It leaves the screen
+};
+
 // How to start a program
 struct FProcessDesc final
 {

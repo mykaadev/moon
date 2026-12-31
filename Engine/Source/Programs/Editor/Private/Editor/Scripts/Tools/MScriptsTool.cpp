@@ -139,9 +139,24 @@ void MScriptsTool::RegisterCommands()
         "wheel", "number", "Notches to turn the wheel in place of a click, such as -3 toward the user"));
     MouseCommand.Run = [this](const FCommandArguments& Arguments)
     {
-        return RunMouse(Arguments);
+        return RunAt(Arguments, [this, Arguments](FVector2 Place) { return UseMouse(Arguments, Place); });
     };
     RegisterCommand(MoveTemp(MouseCommand));
+
+    FCommandDesc TouchCommand("script.touch", "Script: Touch the Screen");
+    TouchCommand.Category = "Script";
+    TouchCommand.Description = "Taps with a finger, as on a touch screen, or only down, move or up for a swipe or a drag over several lines. "
+                               "Fingers with other numbers can be down at the same time.";
+    TouchCommand.Inputs.Add(FCommandInput::MakeOptional("on", "widget", "The name of what to touch, or its type and its name, such as Button/Tidy"));
+    TouchCommand.Inputs.Add(FCommandInput::MakeOptional("at", "x,y", "Points from the panel's top left corner, such as 120,60; with --on, from its middle"));
+    TouchCommand.Inputs.Add(FCommandInput::MakeOptional("panel", "panel id", "left out: from the window's corner"));
+    TouchCommand.Inputs.Add(FCommandInput::MakeOptional("do", "tap | down | move | up", "left out: tap"));
+    TouchCommand.Inputs.Add(FCommandInput::MakeOptional("finger", "number", "From 1; left out: 1"));
+    TouchCommand.Run = [this](const FCommandArguments& Arguments)
+    {
+        return RunAt(Arguments, [this, Arguments](FVector2 Place) { return UseFinger(Arguments, Place); });
+    };
+    RegisterCommand(MoveTemp(TouchCommand));
 
     RegisterExpect();
 
@@ -396,7 +411,7 @@ TResult<FCommandResult> MScriptsTool::RunType(const FCommandArguments& Arguments
     return FCommandResult(FString::Format("Typed '{}'.", Text));
 }
 
-TResult<FCommandResult> MScriptsTool::RunMouse(const FCommandArguments& Arguments)
+TResult<FCommandResult> MScriptsTool::RunAt(const FCommandArguments& Arguments, TFunction<TResult<FCommandResult>(FVector2)> Use)
 {
     const FString* const On = Arguments.FindArgument("on");
     FVector2 Place;
@@ -413,12 +428,12 @@ TResult<FCommandResult> MScriptsTool::RunMouse(const FCommandArguments& Argument
     }
     if (On != nullptr)
     {
-        return LScriptWidgetsLibrary::RunLater(Editor, [this, Arguments, Place, Name = *On]() -> TResult<FCommandResult>
+        return LScriptWidgetsLibrary::RunLater(Editor, [this, Use, Place, Name = *On]() -> TResult<FCommandResult>
         {
             FVector2 Min;
             FVector2 Max;
             ENGINE_RETURN_IF_ERROR(LScriptWidgetsLibrary::Find(Editor, Name, Min, Max));
-            return UseMouse(Arguments, (Min + Max) * 0.5f + Place);
+            return Use((Min + Max) * 0.5f + Place);
         });
     }
     if (const FString* const Panel = Arguments.FindArgument("panel"))
@@ -430,14 +445,36 @@ TResult<FCommandResult> MScriptsTool::RunMouse(const FCommandArguments& Argument
         }
         Place += Origin.GetValue();
     }
-    return UseMouse(Arguments, Place);
+    return Use(Place);
+}
+
+TResult<FCommandResult> MScriptsTool::UseFinger(const FCommandArguments& Arguments, FVector2 Place)
+{
+    const TOptional<int64> Finger = Arguments.GetArgumentOr("finger", "1").View().ToInt64();
+    if (!Finger.IsSet() || *Finger < 1 || *Finger > 10)
+    {
+        return MakeError("--finger takes a number from 1 to 10, not '{}'.", Arguments.GetArgumentOr("finger", ""));
+    }
+    const FString What = Arguments.GetArgumentOr("do", "tap");
+    if (What != "tap" && What != "down" && What != "move" && What != "up")
+    {
+        return MakeError("--do takes tap, down, move or up, not '{}'.", What);
+    }
+    MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
+    if (What != "up")
+    {
+        Window.QueueFinger(static_cast<int32>(*Finger), What == "move" ? EFingerStep::Move : EFingerStep::Down, Place);
+    }
+    if (What == "tap" || What == "up")
+    {
+        Window.QueueFinger(static_cast<int32>(*Finger), EFingerStep::Up, Place);
+    }
+    return FCommandResult(FString::Format("Finger {} {} at {:.0f}, {:.0f}.", *Finger, What, Place.X, Place.Y));
 }
 
 TResult<FCommandResult> MScriptsTool::UseMouse(const FCommandArguments& Arguments, FVector2 Place)
 {
-    MUIContext& UI = Editor.GetApplication().GetUI();
-
-    // Buttons go through the window, so the mouse is placed a frame earlier
+    // The mouse is there a frame before it presses, so what is below it knows
     MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
     if (const FString* const Wheel = Arguments.FindArgument("wheel"))
     {
@@ -446,7 +483,8 @@ TResult<FCommandResult> MScriptsTool::UseMouse(const FCommandArguments& Argument
         {
             return MakeError("--wheel takes a number of notches, such as -3, not '{}'.", *Wheel);
         }
-        UI.AddMousePosition(Place);
+        Window.QueueMousePosition(Place);
+        Window.QueueWait();
         Window.QueueMouseWheel(static_cast<float>(Notches.GetValue()));
         return FCommandResult(FString::Format("Wheel {} at {:.0f}, {:.0f}.", *Wheel, Place.X, Place.Y));
     }
@@ -463,13 +501,17 @@ TResult<FCommandResult> MScriptsTool::UseMouse(const FCommandArguments& Argument
         return MakeError("--button takes left, right or middle, not '{}'.", Name);
     }
     const EMouseButton Button = Name == "right" ? EMouseButton::Right : (Name == "middle" ? EMouseButton::Middle : EMouseButton::Left);
-    UI.AddMousePosition(Place);
 
     // While the view holds the mouse to turn or move, only the way it went counts
     if (Window.IsHoldingMouse())
     {
         Window.QueueMouseMotion(Place - Data.MousePlace);
     }
+    else
+    {
+        Window.QueueMousePosition(Place);
+    }
+    Window.QueueWait();
     Data.MousePlace = Place;
     for (int32 Index = 0; Index < Clicks; ++Index)
     {

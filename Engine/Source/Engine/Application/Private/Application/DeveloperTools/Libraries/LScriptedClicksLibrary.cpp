@@ -1,6 +1,6 @@
 #include "Application/DeveloperTools/Libraries/LScriptedClicksLibrary.h"
 
-#include "UI/Objects/MUIContext.h"
+#include "Platform/Objects/MWindow.h"
 
 TResult<TArray<FScriptedClick>> LScriptedClicksLibrary::Parse(FStringView Text)
 {
@@ -30,11 +30,12 @@ TResult<TArray<FScriptedClick>> LScriptedClicksLibrary::Parse(FStringView Text)
     return Clicks;
 }
 
-void LScriptedClicksLibrary::Apply(TArrayView<const FScriptedClick> Clicks, uint64 FrameCount, MUIContext& UI)
+void LScriptedClicksLibrary::Apply([[maybe_unused]] TArrayView<const FScriptedClick> Clicks, [[maybe_unused]] uint64 FrameCount, [[maybe_unused]] MWindow& Window)
 {
+#if !ENGINE_BUILD_SHIPPING
     for (const FScriptedClick& Click : Clicks)
     {
-        const bool bRight = Click.Type == EScriptedClickType::Right;
+        const EMouseButton Button = Click.Type == EScriptedClickType::Right ? EMouseButton::Right : EMouseButton::Left;
         switch (Click.Type)
         {
             // A move, a press or a release happens only at its frame
@@ -43,10 +44,10 @@ void LScriptedClicksLibrary::Apply(TArrayView<const FScriptedClick> Clicks, uint
             case EScriptedClickType::Up:
                 if (Click.Frame == FrameCount)
                 {
-                    UI.AddMousePosition(Click.Position);
+                    Window.QueueMousePosition(Click.Position);
                     if (Click.Type != EScriptedClickType::Move)
                     {
-                        UI.AddMouseButton(false, Click.Type == EScriptedClickType::Down);
+                        Window.QueueMouseButton(Button, Click.Type == EScriptedClickType::Down);
                     }
                 }
                 break;
@@ -56,20 +57,21 @@ void LScriptedClicksLibrary::Apply(TArrayView<const FScriptedClick> Clicks, uint
             case EScriptedClickType::Right:
                 if (Click.Frame == FrameCount + 1)
                 {
-                    UI.AddMousePosition(Click.Position);
+                    Window.QueueMousePosition(Click.Position);
                 }
                 else if (Click.Frame == FrameCount)
                 {
-                    UI.AddMousePosition(Click.Position);
-                    UI.AddMouseButton(bRight, true);
+                    Window.QueueMousePosition(Click.Position);
+                    Window.QueueMouseButton(Button, true);
                 }
                 else if (Click.Frame + 1 == FrameCount)
                 {
-                    UI.AddMouseButton(bRight, false);
+                    Window.QueueMouseButton(Button, false);
                 }
                 break;
         }
     }
+#endif
 }
 
 TOptional<EScriptedClickType> LScriptedClicksLibrary::ParseType(FStringView Text)

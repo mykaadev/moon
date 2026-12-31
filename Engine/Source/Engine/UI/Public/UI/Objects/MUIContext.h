@@ -164,6 +164,21 @@ public: // Functions
     /** Lets the mouse's presses and wheel reach the listeners after the UI until the next frame begins */
     void PassMouse() { bPassesMouse = true; }
 
+    /** Lets fingers in the box of Size at Position, in window points, reach the listeners after the UI; for the panel that is drawn now, in this frame */
+    void ShareArea(FVector2 Position, FVector2 Size);
+
+    /** True while the mouse belongs to the UI, such as over a panel */
+    [[nodiscard]] bool KeepsMouse() const;
+
+    /** True when what goes down at Position, in window points, belongs to the UI. It needs no mouse there, so it also answers for a finger */
+    [[nodiscard]] bool KeepsPlace(FVector2 Position) const;
+
+    /** A finger is down at Position, in window points: the UI takes it as the left mouse button */
+    void HoldFinger(FVector2 Position);
+
+    /** The finger is gone */
+    void ReleaseFinger();
+
     /** Moves the UI's mouse to Position, in window points, as an automated run's click does */
     void AddMousePosition(FVector2 Position);
 
@@ -340,6 +355,15 @@ private: // Variables
 
     /** True when something drawn in this frame passes the mouse on */
     bool bPassesMouse = false;
+
+    /** The window that shares an area, by its id; 0 for none, and when a frame begins */
+    uint32 SharedWindow = 0;
+
+    /** The corner of the shared area, in window points */
+    FVector2 SharedPosition;
+
+    /** The size of the shared area, in points */
+    FVector2 SharedSize;
 
     /** The corner and the size of the panel that shows the game, and frames since it did; more than one while it is hidden */
     FVector2 GamePosition;

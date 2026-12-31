@@ -50,6 +50,8 @@ Some actions are more than on or off. Set the **Type** of the action:
 | **Axis 2D** | A direction: walk |
 | **Delta 1D**, **Delta 2D** | How far to move in this frame: zoom, or look around with the mouse |
 
+A touch screen is a device too: click the arrow beside a key, and choose **Tap**, **Swipe Left** or **Drag** under **Touch**. For a stick and buttons on the screen, see [Touch Controls](TouchControls.md).
+
 For a direction, each key has a button in its row, such as **Up** or **Left**. Click it until it is right. A stick needs only one row, because it moves both ways.
 
 ## Change when it fires

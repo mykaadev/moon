@@ -71,7 +71,7 @@ MUIContext::~MUIContext()
     if (PlatformWindow != nullptr)
     {
         PlatformWindow->RemoveEventListener(EventListenerId);
-        PlatformWindow->SetInputTaken(false, false);
+        PlatformWindow->SetKeyboardTaken(false);
         ImGui_ImplSDL3_Shutdown();
     }
     ImGui::DestroyContext(ImGuiState);
@@ -90,6 +90,7 @@ void MUIContext::BeginFrame(float DeltaTime)
     static constexpr float LeastTime = 1.0e-4f;
     ImGui::GetIO().DeltaTime = LMathLibrary::Max(DeltaTime, LeastTime);
     bPassesMouse = false;
+    SharedWindow = 0;
     FramesSinceGame = bGameInPanel ? LMathLibrary::Min(FramesSinceGame + 1, 2) : 0;
 
     // A press that leaves a field waits one frame, so the field writes before anything changes
@@ -179,13 +180,54 @@ void MUIContext::OnWindowEvent(const SDL_Event& Event)
         ReloadIcons();
     }
 
-    // The listeners after the UI skip the presses it keeps; a game's picture in a panel passes them on
-    const ImGuiIO& IO = ImGui::GetIO();
-    PlatformWindow->SetInputTaken(IO.WantCaptureKeyboard, IO.WantCaptureMouse && !bPassesMouse);
+    // The listeners after the UI skip the keys it keeps
+    PlatformWindow->SetKeyboardTaken(ImGui::GetIO().WantCaptureKeyboard);
     if (!PlatformWindow->IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
     {
         ImGui_ImplSDL3_ProcessEvent(&Event);
     }
+}
+
+bool MUIContext::KeepsMouse() const
+{
+    // A game's picture in a panel passes the mouse on
+    return ImGui::GetIO().WantCaptureMouse && !bPassesMouse;
+}
+
+bool MUIContext::KeepsPlace(FVector2 Position) const
+{
+    // An open menu takes the press beside it, which closes it
+    if (ImGui::GetCurrentContext()->OpenPopupStack.Size > 0)
+    {
+        return true;
+    }
+    ImGuiWindow* Under = nullptr;
+    ImGui::FindHoveredWindowEx(LUIImGuiLibrary::ToVec2(Position), false, &Under, nullptr);
+    const bool bShared = Under != nullptr && Under->ID == SharedWindow && Position.X >= SharedPosition.X && Position.Y >= SharedPosition.Y
+        && Position.X < SharedPosition.X + SharedSize.X && Position.Y < SharedPosition.Y + SharedSize.Y;
+    return Under != nullptr && !bShared;
+}
+
+void MUIContext::ShareArea(FVector2 Position, FVector2 Size)
+{
+    SharedWindow = ImGui::GetCurrentWindow()->ID;
+    SharedPosition = Position;
+    SharedSize = Size;
+}
+
+void MUIContext::HoldFinger(FVector2 Position)
+{
+    ImGui::GetIO().AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+    AddMousePosition(Position);
+    AddMouseButton(false, true);
+}
+
+void MUIContext::ReleaseFinger()
+{
+    // A finger that is gone rests over nothing
+    AddMouseButton(false, false);
+    ImGui::GetIO().AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+    ImGui::GetIO().AddMouseSourceEvent(ImGuiMouseSource_Mouse);
 }
 
 void MUIContext::ReloadIcons()

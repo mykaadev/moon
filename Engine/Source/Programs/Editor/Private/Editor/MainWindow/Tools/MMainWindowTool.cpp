@@ -9,6 +9,7 @@
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Misc/Libraries/LBuildLibrary.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/AssetTabs/Tools/MAssetTabsTool.h"
 #include "Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.h"
 #include "Editor/Builds/Tools/MBuildsTool.h"
@@ -28,6 +29,7 @@
 #include "EditorFramework/EditorSettings/Types/EditorSettingsTypes.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
+#include "Input/Types/FTouchSettings.h"
 #include "Platform/Libraries/LPlatformShellLibrary.h"
 #include "ProjectBuild/Objects/MProjectBuildTask.h"
 #include "Projects/Libraries/LProjectsLibrary.h"
@@ -116,6 +118,9 @@ TArray<FMenuItem> MMainWindowTool::BuildPlayOptions()
     Items.Add(MoveTemp(FromHere));
     Items.Add(LMenusLibrary::Command(Editor, "play.keep"));
     Items.Add(LMenusLibrary::Separator());
+    FMenuItem Touch = LMenusLibrary::Command(Editor, "play.touch");
+    Touch.bChecked = Editor.GetApplication().GetSubsystem<MSettingRegistry>().GetSettings<FTouchSettings>().bMouseIsFinger;
+    Items.Add(MoveTemp(Touch));
     Items.Add(LMenusLibrary::SubmenuBegin("Game Speed"));
     const float Current = Editor.GetPlay().GetTimeScale();
     for (const FStringView Scale : {"0.1", "0.25", "0.5", "1", "2"})

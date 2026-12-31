@@ -20,6 +20,9 @@ TResult<TUniquePtr<MWindow>> MWindow::Create(const FWindowDesc& Desc)
 
     // Held mouse motion gets the system's mouse speed, so it moves as far as the free cursor would
     SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
+
+    // A finger is a finger: the platform would also tell of the first one as if it were the mouse
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     if (OpenCount == 0 && !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         return MakeError("Cannot start SDL: {}.", SDL_GetError());
@@ -57,6 +60,27 @@ FVector2 MWindow::GetSizeInPixels() const
     int Height = 0;
     SDL_GetWindowSizeInPixels(Handle, &Width, &Height);
     return FVector2(static_cast<float>(Width), static_cast<float>(Height));
+}
+
+FVector2 MWindow::GetSizeInPoints() const
+{
+    int Width = 0;
+    int Height = 0;
+    SDL_GetWindowSize(Handle, &Width, &Height);
+    return FVector2(static_cast<float>(Width), static_cast<float>(Height));
+}
+
+void MWindow::GetSafeArea(FVector2& OutPosition, FVector2& OutSize) const
+{
+    SDL_Rect Area;
+    if (!SDL_GetWindowSafeArea(Handle, &Area))
+    {
+        OutPosition = FVector2::Zero();
+        OutSize = GetSizeInPoints();
+        return;
+    }
+    OutPosition = FVector2(static_cast<float>(Area.x), static_cast<float>(Area.y));
+    OutSize = FVector2(static_cast<float>(Area.w), static_cast<float>(Area.h));
 }
 
 void MWindow::ApplySettings(const FWindowSettings& Settings)
@@ -232,6 +256,29 @@ void MWindow::QueueText(FStringView Text)
     QueuedInputs.Add(MoveTemp(Input));
 }
 
+void MWindow::QueueWait()
+{
+    FQueuedInput Input;
+    Input.bWait = true;
+    QueuedInputs.Add(MoveTemp(Input));
+}
+
+void MWindow::QueueMousePosition(FVector2 Position)
+{
+    FQueuedInput Input;
+    Input.Place = Position;
+    QueuedInputs.Add(MoveTemp(Input));
+}
+
+void MWindow::QueueFinger(int32 Finger, EFingerStep Step, FVector2 Position)
+{
+    FQueuedInput Input;
+    Input.Finger = Finger;
+    Input.Place = Position;
+    Input.bDown = Step != EFingerStep::Up;
+    QueuePress(MoveTemp(Input));
+}
+
 void MWindow::QueueMouseButton(EMouseButton Button, bool bDown)
 {
     // The platform's number of each button, in the order of EMouseButton
@@ -240,7 +287,6 @@ void MWindow::QueueMouseButton(EMouseButton Button, bool bDown)
     FQueuedInput Input;
     Input.MouseButton = Numbers[static_cast<int32>(Button)];
     Input.bDown = bDown;
-    Input.bWaits = true;
     QueuePress(MoveTemp(Input));
 }
 
@@ -248,11 +294,15 @@ void MWindow::QueuePress(FQueuedInput Input)
 {
     const int32 Held = HeldInputs.IndexOfByPredicate([&Input](const FQueuedInput& Other)
     {
-        return Other.Scancode == Input.Scancode && Other.MouseButton == Input.MouseButton;
+        return Other.Scancode == Input.Scancode && Other.MouseButton == Input.MouseButton && Other.Finger == Input.Finger;
     });
     if (Input.bDown && Held == IndexNone)
     {
         HeldInputs.Add(Input);
+    }
+    else if (Input.bDown)
+    {
+        HeldInputs[Held].Place = Input.Place;
     }
     else if (!Input.bDown && Held != IndexNone)
     {
@@ -265,7 +315,7 @@ bool MWindow::IsQueuedButtonHeld() const
 {
     return HeldInputs.ContainsByPredicate([](const FQueuedInput& Input)
     {
-        return Input.MouseButton != 0;
+        return Input.MouseButton != 0 || Input.Finger != 0;
     });
 }
 
@@ -284,7 +334,6 @@ void MWindow::QueueMouseWheel(float Notches)
 {
     FQueuedInput Input;
     Input.Wheel = Notches;
-    Input.bWaits = true;
     QueuedInputs.Add(MoveTemp(Input));
 }
 
@@ -304,6 +353,25 @@ void MWindow::QueueDrop(FStringView Path)
 
 void MWindow::HandOutQueued()
 {
+    TArray<FQueuedInput> Queued = MoveTemp(QueuedInputs);
+    QueuedInputs.Clear();
+    for (int32 Index = 0; Index < Queued.Num(); ++Index)
+    {
+        if (!Queued[Index].bWait)
+        {
+            HandOutOne(Queued[Index]);
+            continue;
+        }
+        for (int32 Left = Index + 1; Left < Queued.Num(); ++Left)
+        {
+            QueuedInputs.Add(MoveTemp(Queued[Left]));
+        }
+        return;
+    }
+}
+
+void MWindow::HandOutOne(const FQueuedInput& Input)
+{
     // The modifier flag of each modifier key, so a queued Ctrl held down makes the next S a Ctrl+S
     static constexpr struct
     {
@@ -319,80 +387,96 @@ void MWindow::HandOutQueued()
         {SDL_SCANCODE_LGUI, SDL_KMOD_LGUI},
         {SDL_SCANCODE_RGUI, SDL_KMOD_RGUI},
     };
-
-    TArray<FQueuedInput> Queued = MoveTemp(QueuedInputs);
-    QueuedInputs.Clear();
-    bool bLater = false;
-    for (FQueuedInput& Input : Queued)
+    const SDL_WindowID WindowId = SDL_GetWindowID(Handle);
+    const FVector2 Mouse = QueuedPlace.IsSet() ? *QueuedPlace : FVector2::Zero();
+    SDL_Event Made;
+    SDL_zero(Made);
+    if (Input.Text.IsSet())
     {
-        bLater = bLater || Input.bWaits;
-        if (bLater)
-        {
-            Input.bWaits = false;
-            QueuedInputs.Add(MoveTemp(Input));
-            continue;
-        }
-        SDL_Event Made;
-        if (Input.Text.IsSet())
-        {
-            Made.type = SDL_EVENT_TEXT_INPUT;
-            Made.text.windowID = SDL_GetWindowID(Handle);
-            Made.text.text = Input.Text->GetCStr();
-        }
-        else if (Input.MouseButton != 0)
-        {
-            Made.type = Input.bDown ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
-            Made.button.windowID = SDL_GetWindowID(Handle);
-            Made.button.which = 0;
-            Made.button.button = Input.MouseButton;
-            Made.button.down = Input.bDown;
-            Made.button.clicks = 1;
-        }
-        else if (Input.Wheel.IsSet())
-        {
-            Made.type = SDL_EVENT_MOUSE_WHEEL;
-            Made.wheel.windowID = SDL_GetWindowID(Handle);
-            Made.wheel.which = 0;
-            Made.wheel.x = 0.0f;
-            Made.wheel.y = Input.Wheel.GetValue();
-            Made.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
-        }
-        else if (Input.Motion.IsSet())
-        {
-            Made.type = SDL_EVENT_MOUSE_MOTION;
-            Made.motion.windowID = SDL_GetWindowID(Handle);
-            Made.motion.which = 0;
-            Made.motion.state = 0;
-            Made.motion.x = 0.0f;
-            Made.motion.y = 0.0f;
-            Made.motion.xrel = Input.Motion->X;
-            Made.motion.yrel = Input.Motion->Y;
-        }
-        else if (Input.Dropped.IsSet())
-        {
-            Made.type = SDL_EVENT_DROP_FILE;
-            Made.drop.windowID = SDL_GetWindowID(Handle);
-            Made.drop.data = Input.Dropped->GetCStr();
-        }
-        else
-        {
-            const SDL_Scancode Scancode = static_cast<SDL_Scancode>(Input.Scancode);
-            for (const auto& Key : ModifierKeys)
-            {
-                if (Key.Scancode == Scancode)
-                {
-                    QueuedModifiers = Input.bDown ? (QueuedModifiers | Key.Modifier) : (QueuedModifiers & ~Key.Modifier);
-                }
-            }
-            Made.type = Input.bDown ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
-            Made.key.windowID = SDL_GetWindowID(Handle);
-            Made.key.scancode = Scancode;
-            Made.key.mod = QueuedModifiers;
-            Made.key.key = SDL_GetKeyFromScancode(Scancode, QueuedModifiers, true);
-            Made.key.down = Input.bDown;
-        }
-        HandOut(Made);
+        Made.type = SDL_EVENT_TEXT_INPUT;
+        Made.text.windowID = WindowId;
+        Made.text.text = Input.Text->GetCStr();
     }
+    else if (Input.MouseButton != 0)
+    {
+        Made.type = Input.bDown ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        Made.button.windowID = WindowId;
+        Made.button.button = Input.MouseButton;
+        Made.button.down = Input.bDown;
+        Made.button.clicks = 1;
+        Made.button.x = Mouse.X;
+        Made.button.y = Mouse.Y;
+    }
+    else if (Input.Wheel.IsSet())
+    {
+        Made.type = SDL_EVENT_MOUSE_WHEEL;
+        Made.wheel.windowID = WindowId;
+        Made.wheel.y = Input.Wheel.GetValue();
+        Made.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
+        Made.wheel.mouse_x = Mouse.X;
+        Made.wheel.mouse_y = Mouse.Y;
+    }
+    else if (Input.Motion.IsSet())
+    {
+        Made.type = SDL_EVENT_MOUSE_MOTION;
+        Made.motion.windowID = WindowId;
+        Made.motion.x = Mouse.X;
+        Made.motion.y = Mouse.Y;
+        Made.motion.xrel = Input.Motion->X;
+        Made.motion.yrel = Input.Motion->Y;
+    }
+    else if (Input.Finger != 0)
+    {
+        // The platform tells the places of fingers in parts of the window. One that is down already moves
+        const FVector2 Size = GetSizeInPoints();
+        const bool bWasDown = QueuedFingers.Contains(Input.Finger);
+        Made.type = !Input.bDown ? SDL_EVENT_FINGER_UP : (bWasDown ? SDL_EVENT_FINGER_MOTION : SDL_EVENT_FINGER_DOWN);
+        Made.tfinger.windowID = WindowId;
+        Made.tfinger.touchID = 1;
+        Made.tfinger.fingerID = static_cast<SDL_FingerID>(Input.Finger);
+        Made.tfinger.x = Input.Place->X / LMathLibrary::Max(Size.X, 1.0f);
+        Made.tfinger.y = Input.Place->Y / LMathLibrary::Max(Size.Y, 1.0f);
+        Made.tfinger.pressure = Input.bDown ? 1.0f : 0.0f;
+        QueuedFingers.Remove(Input.Finger);
+        if (Input.bDown)
+        {
+            QueuedFingers.Add(Input.Finger);
+        }
+    }
+    else if (Input.Place.IsSet())
+    {
+        Made.type = SDL_EVENT_MOUSE_MOTION;
+        Made.motion.windowID = WindowId;
+        Made.motion.x = Input.Place->X;
+        Made.motion.y = Input.Place->Y;
+        Made.motion.xrel = QueuedPlace.IsSet() ? Input.Place->X - Mouse.X : 0.0f;
+        Made.motion.yrel = QueuedPlace.IsSet() ? Input.Place->Y - Mouse.Y : 0.0f;
+        QueuedPlace = Input.Place;
+    }
+    else if (Input.Dropped.IsSet())
+    {
+        Made.type = SDL_EVENT_DROP_FILE;
+        Made.drop.windowID = WindowId;
+        Made.drop.data = Input.Dropped->GetCStr();
+    }
+    else
+    {
+        const SDL_Scancode Scancode = static_cast<SDL_Scancode>(Input.Scancode);
+        for (const auto& Key : ModifierKeys)
+        {
+            if (Key.Scancode == Scancode)
+            {
+                QueuedModifiers = Input.bDown ? (QueuedModifiers | Key.Modifier) : (QueuedModifiers & ~Key.Modifier);
+            }
+        }
+        Made.type = Input.bDown ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        Made.key.windowID = WindowId;
+        Made.key.scancode = Scancode;
+        Made.key.mod = QueuedModifiers;
+        Made.key.key = SDL_GetKeyFromScancode(Scancode, QueuedModifiers, true);
+        Made.key.down = Input.bDown;
+    }
+    HandOut(Made);
 }
 #endif
 

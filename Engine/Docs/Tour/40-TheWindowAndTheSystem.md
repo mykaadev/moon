@@ -24,7 +24,7 @@ The code of a game never talks to Windows. It asks a few small classes for a win
 
 ## Making the window
 
-<!-- stop {"id": "system-window", "file": "Engine/Source/Engine/Platform/Private/Platform/Objects/MWindow.cpp", "from": "TResult<TUniquePtr<MWindow>> MWindow::Create(", "to": null, "mark": ["Desc.bOffscreen", "SDL_Init", "OpenCount", "SDL_CreateWindow", "MakeError"], "checked": "6a2b2fabf3a3"} -->
+<!-- stop {"id": "system-window", "file": "Engine/Source/Engine/Platform/Private/Platform/Objects/MWindow.cpp", "from": "TResult<TUniquePtr<MWindow>> MWindow::Create(", "to": null, "mark": ["Desc.bOffscreen", "SDL_Init", "OpenCount", "SDL_CreateWindow", "MakeError"], "checked": "be8410e3a466"} -->
 
 The library SDL opens the window and knows the differences between the systems. The class around it keeps SDL out of the rest: its header only names a few types of SDL. The first window starts the library, and the destructor of the last one stops it. If something fails, the caller gets a text and no window. With `bOffscreen`, the same code works without a screen, as in tests.
 

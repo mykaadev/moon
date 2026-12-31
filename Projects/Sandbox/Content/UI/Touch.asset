@@ -1,0 +1,54 @@
+[Asset]
+Id = "5f0b7c52-3f5e-4c7f-9c0e-6a4f0d1be502"
+Type = "Widget"
+#~ data
+# What a player without keys moves with. It shows from the first touch until a key or a gamepad is used
+
+[Widget]
+Styles = "5f0b7c52-3f5e-4c7f-9c0e-6a4f0d1be503"
+Width = 640.0
+
+[[Node]]
+Name = "Controls"
+Anchor = "Fill"
+Visible = "Input.Touch"
+
+[[Node]]
+Name = "Walk"
+Parent = "Controls"
+Style = "Stick"
+What = { Type = "StickContent", Action = "SquareMove" }
+Anchor = "BottomLeft"
+Offset = [48.0, 48.0]
+Size = [180.0, 180.0]
+Visible = "Square"
+
+[[Node]]
+Name = "Color"
+Parent = "Controls"
+Style = "Button"
+What = { Type = "ButtonContent", Text = "Color", Action = "SquareColor" }
+Anchor = "BottomRight"
+Offset = [72.0, 72.0]
+Size = [120.0, 120.0]
+Visible = "Square"
+
+[[Node]]
+Name = "Fly"
+Parent = "Controls"
+Style = "Stick"
+What = { Type = "StickContent", Action = "FreeCameraMove" }
+Anchor = "BottomLeft"
+Offset = [48.0, 48.0]
+Size = [180.0, 180.0]
+Visible = "Fly"
+
+[[Node]]
+Name = "Look"
+Parent = "Controls"
+Style = "Stick"
+What = { Type = "StickContent", Action = "FreeCameraLook" }
+Anchor = "BottomRight"
+Offset = [48.0, 48.0]
+Size = [180.0, 180.0]
+Visible = "Fly"

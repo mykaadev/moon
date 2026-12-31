@@ -35,7 +35,7 @@ The **Anchor** is the corner or the side that a widget keeps to. The distance to
 
 ![The nine squares of the anchor, and the large one for Fill](Images/Widget-Anchor.png)
 
-Select **21:9**, **4:3** or **16:10** above the picture to see other screens. Turn on **Safe Area** to see the part that every display shows.
+Select **21:9**, **4:3** or **16:10** above the picture to see other screens, and **Phone** or **Upright** for a phone that lies or stands. Turn on **Safe Area** to see the part that every display shows.
 
 ## Show a list
 

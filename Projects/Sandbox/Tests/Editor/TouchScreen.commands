@@ -1,0 +1,55 @@
+# Fingers play a game: a stick and a button at the same time in the flat scene, and two sticks in one with a camera
+scene.open --scene=Scenes/Input/Square
+play.start
+script.wait --frames=6
+# The first touch is the game's, and brings the controls onto the screen
+script.touch --panel=Scene.Viewport --at=300,60
+script.wait --frames=6
+script.expect --action=SquareMove --missing
+# One finger walks, and it keeps the stick when it goes far away from it
+script.touch --panel=Scene.Viewport --at=134,562 --do=down
+script.touch --panel=Scene.Viewport --at=170,562 --do=move
+script.wait --frames=3
+script.expect --action=SquareMove
+script.touch --panel=Scene.Viewport --at=600,300 --do=move
+script.wait --frames=3
+script.expect --action=SquareMove
+# A second finger presses the button meanwhile, and its end does not end the first
+script.touch --panel=Scene.Viewport --at=1308,568 --do=down --finger=2
+script.wait --frames=3
+script.expect --action=SquareColor
+script.expect --action=SquareMove
+script.touch --panel=Scene.Viewport --at=1308,568 --do=up --finger=2
+script.wait --frames=3
+script.expect --action=SquareColor --missing
+script.expect --action=SquareMove
+script.touch --panel=Scene.Viewport --at=600,300 --do=up
+script.wait --frames=3
+script.expect --action=SquareMove --missing
+# A key hides the controls, so the same place is the game's again
+script.key W
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=134,562 --do=down
+script.wait --frames=3
+script.expect --action=Point
+script.mouse --panel=Scene.Viewport --at=134,562 --do=up
+script.wait --frames=3
+play.stop
+# In a scene with a camera, and with the mouse as the finger
+scene.open --scene=Scenes/Rendering/LightReference
+play.touch
+play.start
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=300,60
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=134,562 --do=down
+script.mouse --panel=Scene.Viewport --at=134,520 --do=move
+script.wait --frames=10
+script.expect --action=FreeCameraMove
+script.expect --action=Point --missing
+script.expect --entity=Camera --moved
+script.mouse --panel=Scene.Viewport --at=134,520 --do=up
+script.wait --frames=3
+script.expect --action=FreeCameraMove --missing
+play.stop
+play.touch

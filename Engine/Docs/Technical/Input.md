@@ -161,9 +161,61 @@ Type = "Delta1D"
 Bindings = [{ Input = "Mouse.Wheel", Scale = 50 }]
 ```
 
+### Use a touch screen
+
+Bind an action to what a finger does:
+
+```toml
+[Contexts.Play.Actions.TurnPiece]
+Bindings = [
+    { Input = "Keyboard.Up", Trigger = "Pressed" },
+    { Input = "Touch.Tap", Trigger = "Pressed" },
+]
+
+[Contexts.Play.Actions.DropPiece]
+Bindings = [
+    { Input = "Keyboard.Space", Trigger = "Pressed" },
+    { Input = "Touch.SwipeDown", Trigger = "Pressed" },
+]
+```
+
+Each finger does one thing: a tap, a swipe or a drag. While an active context binds a swipe, a drag starts only when it is clear that the finger does not swipe. For a long press, use `Touch.Press` with the `Hold` trigger.
+
+A drag gives the part of the picture's height that the fingers moved in this frame, so it feels the same on each screen. In a `Delta2D` action, `Scale` is the value of the full height:
+
+```toml
+{ Input = "Touch.Drag", Scale = 90 }
+```
+
+To know where the fingers are, such as to put a piece where the player taps, ask for them:
+
+```cpp
+#include "Input/Objects/MPointers.h"
+
+for (const FPointer& Pointer : Input->GetPointers().GetAll())
+{
+    if (!Pointer.bClaimed)
+    {
+        ShowMarkerAt(Pointer.Position);
+    }
+}
+```
+
+`Position` is in points of the window, and `Start` is where the finger went down. The mouse is in the list too while a button is down. A press with `bClaimed` is on a button of the [game UI](GameUI.md#play-with-fingers) or on a panel, and it is not for the game.
+
+To try it without a touch screen, turn on **Touch with the Mouse** in the menu beside **Play**. The settings in the area `touch`, such as `touch.TapSeconds`, change what counts as a tap or a swipe.
+
+### Drive an action from code
+
+`DriveAction` gives an action a value for this frame, as a key does. The value goes through the context: it does nothing when no active context has the action.
+
+```cpp
+Input->DriveAction("Move", FVector2(0.0f, 1.0f));
+```
+
 ### Show the correct key to the player
 
-`GetActionKeys` returns the inputs of an action as text, such as `Left Shift / Mouse Left`. It returns gamepad inputs when a gamepad is connected, and otherwise the inputs of the keyboard and the mouse. The input editor shows the same names.
+`GetActionKeys` returns the inputs of an action as text, such as `Left Shift / Mouse Left`. It returns the inputs of the device that the player used last: the keyboard and the mouse, the gamepad or the touch screen. The input editor shows the same names.
 
 ### Load a second input file
 
@@ -261,6 +313,8 @@ When two active contexts have the same priority, the one that you activated last
 | `Gamepad` buttons | `South`, `East`, `West`, `North`, `Back`, `Guide`, `Start`, `LeftShoulder`, `RightShoulder`, `LeftStickButton`, `RightStickButton`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` |
 | `Gamepad` axes | `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY`, `LeftTrigger`, `RightTrigger` |
 | `Gamepad` sticks | `LeftStick`, `RightStick` |
+| `Touch` | `Press` while a finger is down, `Tap`, `SwipeLeft`, `SwipeRight`, `SwipeUp`, `SwipeDown` |
+| `Touch` movement | `DragX`, `DragY`, `Drag` for both. Only for `Delta` actions |
 
 A key name is a position on a US keyboard. A gamepad button name is also a position: `South` is A on an Xbox gamepad and Cross on a PlayStation gamepad.
 
@@ -268,7 +322,7 @@ A key name is a position on a US keyboard. A gamepad button name is also a posit
 
 `SInputSubsystem` is a session subsystem that the Input module registers. It runs in the `BeginFrame` phase, so actions follow real time also when no world runs. In each frame, these steps happen before the world updates:
 
-1. The window sends its events to the UI, then to `SInputSubsystem`. The window records whether the UI keeps the keyboard or the mouse, and `SInputSubsystem` skips those presses. The game's picture in the editor is a panel too, but it shares its input with the game while the game runs, through `WUICanvasWidget::ShareInput`. Releases and the developer keys always reach it.
+1. The window sends its events to the UI, then to `SInputSubsystem`. Each press gets one owner when it goes down: a panel of the tools, a widget of a game screen, or the game. It keeps that owner until it goes up. The window records whether the UI keeps the keyboard, and `SInputSubsystem` skips those keys. The game's picture in the editor is a panel too, but it shares its input with the game while the game runs, through `WUICanvasWidget::ShareInput`. Releases and the developer keys always reach it.
 2. It reads the gamepad.
 3. It reads the active contexts, from the highest priority to the lowest.
 4. It adds the values of all bindings that fire, and limits the sum to the range of the action type. A `Delta` action has no limit.
@@ -289,6 +343,9 @@ Open **Window > Debug > Input Monitor** in the editor or in the developer overla
 | Type | Responsibility |
 | --- | --- |
 | `SInputSubsystem` | Holds the state of the devices and gives the actions to the game |
+| `MPointers` | The fingers and the mouse buttons that are down, and who has each of them |
+| `MPointerOwner` | What can own a press. A tool or a widget of yours derives from it, and calls `GetPointers().Offer` in each frame that it shows |
+| `MTouchGestures` | Makes taps, swipes and drags from the fingers |
 | `MInputActions` | Calculates the actions from the contexts and bindings |
 | `LInputActionFileLibrary` | Reads, checks and writes the text of input assets |
 | `LInputEditorLibrary` | The input editor, in the tab of an input asset. It tries the actions with an `SInputSubsystem` of its own, so the game's input is not touched |

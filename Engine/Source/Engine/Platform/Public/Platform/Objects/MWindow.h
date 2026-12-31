@@ -19,6 +19,12 @@ public: // Functions
     /** The size of the window's drawable area, in pixels */
     [[nodiscard]] FVector2 GetSizeInPixels() const;
 
+    /** The size of the window in points, the unit of the places of the mouse and of fingers */
+    [[nodiscard]] FVector2 GetSizeInPoints() const;
+
+    /** The part of the window, in points, that no notch covers and where the system reads no gestures; on most computers all of it */
+    void GetSafeArea(FVector2& OutPosition, FVector2& OutSize) const;
+
     /** Gives the window the mode and the size of Settings, as far as they changed since the last call; call it between frames */
     void ApplySettings(const struct FWindowSettings& Settings);
 
@@ -43,18 +49,11 @@ public: // Functions
     /** Hands events to listeners, then applies the mouse hold; true when the user asked to close */
     [[nodiscard]] bool PumpEvents();
 
-    /** Records whether the UI keeps the keyboard and the mouse */
-    void SetInputTaken(bool bKeyboard, bool bMouse)
-    {
-        bKeyboardTaken = bKeyboard;
-        bMouseTaken = bMouse;
-    }
+    /** Records whether the UI keeps the keyboard */
+    void SetKeyboardTaken(bool bTaken) { bKeyboardTaken = bTaken; }
 
     /** True while the UI keeps the keyboard, such as while a text field is edited */
     [[nodiscard]] bool IsKeyboardTaken() const { return bKeyboardTaken; }
-
-    /** True while the UI keeps the mouse, such as while it hovers a panel */
-    [[nodiscard]] bool IsMouseTaken() const { return bMouseTaken; }
 
     /** The paths of the files and folders that the user dropped on the window since the last call */
     [[nodiscard]] TArray<FString> TakeDroppedFiles();
@@ -66,7 +65,13 @@ public: // Functions
     /** Queues typed text for the next PumpEvents, as in automated runs */
     void QueueText(FStringView Text);
 
-    /** Queues a mouse button press or release for the PumpEvents after the next one */
+    /** Leaves all that is queued after it for one more PumpEvents, such as a press for when the UI saw the mouse arrive */
+    void QueueWait();
+
+    /** Queues a move of the mouse to Position, in window points; presses and the wheel then happen there */
+    void QueueMousePosition(FVector2 Position);
+
+    /** Queues a mouse button press or release */
     void QueueMouseButton(EMouseButton Button, bool bDown);
 
     /** Queues a mouse wheel turn, in notches away from the user */
@@ -75,10 +80,13 @@ public: // Functions
     /** Queues mouse motion in pixels, which is all that a window that holds the mouse reads of it */
     void QueueMouseMotion(FVector2 Motion);
 
-    /** True from a queued press of any mouse button until its queued release, as in a drag */
+    /** Queues what the finger with the number Finger, from 1, does at Position, in window points */
+    void QueueFinger(int32 Finger, EFingerStep Step, FVector2 Position);
+
+    /** True from a queued press of any mouse button or finger until its queued release, as in a drag */
     [[nodiscard]] bool IsQueuedButtonHeld() const;
 
-    /** Queues the release of each queued key and mouse button that is still held */
+    /** Queues the release of each queued key, mouse button and finger that is still held */
     void QueueReleases();
 
     /** Queues the drop of the file at Path on the window for the next PumpEvents */
@@ -112,7 +120,7 @@ private:
     };
 
 #if !ENGINE_BUILD_SHIPPING
-    /** A key, text or a dropped file queued for the next PumpEvents */
+    /** One thing queued for the next PumpEvents */
     struct FQueuedInput final
     {
         /** The typed text; unset for a key */
@@ -136,8 +144,14 @@ private:
         /** The mouse's motion, in pixels; unset when it is none */
         TOptional<FVector2> Motion;
 
-        /** True to leave it and all after it for the PumpEvents after the next one */
-        bool bWaits = false;
+        /** The number of the finger, or 0 when it is none */
+        int32 Finger = 0;
+
+        /** Where the mouse or the finger is, in window points; unset for a button, which is where the mouse is */
+        TOptional<FVector2> Place;
+
+        /** True for a wait: what comes after it is left for the next PumpEvents */
+        bool bWait = false;
     };
 #endif
 
@@ -153,6 +167,9 @@ private:
 
     /** Hands out the queued keys and text, in the order they were queued */
     void HandOutQueued();
+
+    /** Hands out the queued Input as the platform's event for it */
+    void HandOutOne(const FQueuedInput& Input);
 #endif
 
     /** Fills the display with the window, or gives it back the size and the place from before */
@@ -195,6 +212,12 @@ private: // Variables
 
     /** The platform's modifier flags of the queued Ctrl, Shift, Alt and Gui keys held now */
     uint16 QueuedModifiers = 0;
+
+    /** Where the queued mouse is, in window points; unset until it moves */
+    TOptional<FVector2> QueuedPlace;
+
+    /** The queued fingers that are on the screen now */
+    TArray<int32> QueuedFingers;
 #endif
 
     /** The id the next listener gets */
@@ -205,9 +228,6 @@ private: // Variables
 
     /** True while the UI keeps the keyboard */
     bool bKeyboardTaken = false;
-
-    /** True while the UI keeps the mouse */
-    bool bMouseTaken = false;
 
     /** True while the window reads only the mouse's motion */
     bool bHoldingMouse = false;

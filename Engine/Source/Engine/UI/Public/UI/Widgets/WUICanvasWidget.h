@@ -69,7 +69,7 @@ public: // Functions
     /** The mouse position, in points from the top-left corner of the canvas */
     [[nodiscard]] FVector2 GetMousePosition() const;
 
-    /** Shares the mouse over the canvas, and the keys while a button holds it, with the game; call it every frame */
+    /** Shares the mouse and the fingers over the canvas, and the keys while a button holds it, with the game; call it every frame */
     void ShareInput() const;
 
     /** Cuts what is drawn from now on at the edges of the box from Min to Max, until EndClip */

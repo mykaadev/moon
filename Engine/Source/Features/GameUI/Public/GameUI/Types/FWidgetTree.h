@@ -70,8 +70,12 @@ struct FWidgetTree final
     MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Style), Tooltip("The fonts and colors that its widgets pick from"))
     FAssetId Styles;
 
-    /** The screen's height in its own units; the screen is scaled to fill the picture's height */
-    MPROPERTY(EditAnywhere, ClampMin(1.0f), Tooltip("How many units high the screen is, at every resolution"))
+    /** The width that its widgets need, in its own units; 0 when any does */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("How many units wide the screen is at least. Set it for a game on an upright phone: a narrow picture then makes the screen smaller instead of cutting it. 0 goes by the height alone"))
+    float Width = 0.0f;
+
+    /** The screen's height in its own units; the screen is scaled to fill the picture's height, unless its Width needs more room */
+    MPROPERTY(EditAnywhere, ClampMin(1.0f), Tooltip("How many units high the screen is, at every resolution that has room for its Width"))
     float Height = 720.0f;
 
     /** The category of its words in the language files, as LWidgetTreesLibrary::GetCategory gives it */

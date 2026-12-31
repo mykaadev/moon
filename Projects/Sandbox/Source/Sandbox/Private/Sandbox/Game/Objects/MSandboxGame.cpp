@@ -9,6 +9,8 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
+#include "GameUI/Objects/MWidgetScreen.h"
+#include "GameUI/Types/GameUITypes.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "Platform/Libraries/LPlatformPathsLibrary.h"
 #include "Rendering/Objects/MRenderer.h"
@@ -17,6 +19,7 @@
 #include "Sandbox/Behaviors/BViewTourBehavior.h"
 #include "Sandbox/Benchmarks/Objects/MSceneBenchmarkRun.h"
 #include "Sandbox/Game/Objects/MSandboxTalker.h"
+#include "Sandbox/Game/Types/FSandboxGameSettings.h"
 #include "Sandbox/Game/Widgets/WSandboxNameTagsWidget.h"
 #include "Sandbox/SceneMenu/Libraries/LSandboxSceneListLibrary.h"
 #include "UI/Libraries/LUILibrary.h"
@@ -35,6 +38,7 @@ void MSandboxGame::OnStart(MApplication& Application)
         Application.QuitGame(1);
         return;
     }
+    LoadTouchControls(Application);
 
 #if !ENGINE_BUILD_SHIPPING
     FUIPanelDesc Panel(PanelId, "Sandbox");
@@ -49,6 +53,19 @@ void MSandboxGame::OnStart(MApplication& Application)
 #endif
 
     SetUpScenes(Application);
+}
+
+void MSandboxGame::LoadTouchControls(MApplication& Application)
+{
+    const TResult<FSandboxGameSettings> Settings = Application.ReadGameSettings<FSandboxGameSettings>();
+    TResult<TUniquePtr<MWidgetScreen>> Loaded = Settings.IsError() ? TResult<TUniquePtr<MWidgetScreen>>(Settings.GetError())
+                                                                   : MWidgetScreen::Load(Application, Settings.GetValue().TouchControls);
+    if (Loaded.IsError())
+    {
+        LLogLibrary::Error(LogSandbox, "The controls for a touch screen cannot load: {}", Loaded.GetError().Message);
+        return;
+    }
+    TouchControls = Loaded.StealValue();
 }
 
 void MSandboxGame::SetUpScenes(MApplication& Application)
@@ -299,6 +316,13 @@ void MSandboxGame::OnDrawUI(const WUICanvasWidget& Canvas, const TOptional<FCame
     if (View.IsSet())
     {
         NameTags->Draw(Canvas, View.GetValue());
+    }
+    if (TouchControls.IsValid() && !BenchmarkRun.IsValid())
+    {
+        FWidgetBindings Bindings;
+        Bindings.Flags.Add("Square", !bSceneMode);
+        Bindings.Flags.Add("Fly", bSceneMode);
+        TouchControls->Draw(Canvas, Bindings);
     }
     Talker->Draw(Canvas);
     DrawSceneMenu();

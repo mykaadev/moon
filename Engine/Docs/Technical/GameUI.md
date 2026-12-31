@@ -33,7 +33,7 @@ Each change is saved. Undo takes it back. **Preview Values** gives the picture s
 | Move it by one unit, or ten | Press an arrow key, or Shift and an arrow key |
 | Copy or delete it | Press Ctrl D or Delete |
 | Bring it to the front | Right-click it, and select **Bring Forward** |
-| See another screen size | Select **21:9**, **4:3** or **16:10** |
+| See another screen size | Select **21:9**, **4:3**, **16:10**, or **Phone** and **Upright** for a phone |
 
 ### 2. Show a value
 
@@ -166,7 +166,7 @@ Offset = [0, 40]
 Size = [240, 34]
 ```
 
-The mouse works without code. For keys and gamepads, make [input actions](Input.md) that move the focus. The focus is the button that is selected. When that button hides, the focus goes to the first button that shows.
+The mouse and fingers work without code. A click counts when the button goes up on the widget where it went down. For keys and gamepads, make [input actions](Input.md) that move the focus. The focus is the button that is selected. When that button hides, the focus goes to the first button that shows.
 
 ```cpp
 #include "Input/Subsystems/SInputSubsystem.h"
@@ -195,7 +195,7 @@ else if (Chosen == "Quit")
 }
 ```
 
-Put this in `OnUpdate`, and call `Menu->Draw` in `OnDrawUI` while the menu is open. `GetClickedButton` gives a click only in the update after the drawing, so a click that closes the menu counts once.
+Put this in `OnUpdate`, and call `Menu->Draw` in `OnDrawUI` while the menu is open. `GetClickedButton` gives a click for one frame. The game does not get a press on a button, so a click on **Pause** does not also fire a weapon.
 
 ### Show an inventory
 
@@ -248,7 +248,7 @@ A name that the item does not have is read from the bindings around the list.
 | **Gap** | The room between two items |
 | **Scroll** | Cuts the items at the edges of the list, and scrolls |
 
-A list with a height of 0 is as high as its items. A list with less room scrolls with the mouse wheel, and to the button that has the focus.
+A list with a height of 0 is as high as its items. A list with less room scrolls with the mouse wheel, with a finger, and to the button that has the focus.
 
 To know which item the player chose, put a button in the list:
 
@@ -294,6 +294,38 @@ Write `{Keys.Jump}` in a text. Then add the keys of all actions to the bindings:
 
 LWidgetKeysLibrary::AddKeyBindings(Bindings, Input);
 ```
+
+### Play with fingers
+
+A **Stick** and a **Button** drive an input action while a finger or the mouse holds them. Your code reads the action as always, so it does not know that there is a touch screen:
+
+```toml
+[[Node]]
+Name = "Walk"
+Style = "Stick"
+What = { Type = "StickContent", Action = "Move" }
+Anchor = "BottomLeft"
+Offset = [48, 48]
+Size = [180, 180]
+Visible = "Input.Touch"
+
+[[Node]]
+Name = "Jump"
+Style = "Button"
+What = { Type = "ButtonContent", Text = "Jump", Action = "Jump" }
+Anchor = "BottomRight"
+Offset = [72, 72]
+Size = [120, 120]
+Visible = "Input.Touch"
+```
+
+Three flags are always there: `Input.Touch`, `Input.Gamepad` and `Input.Keys`. One of them is on: the device that the player used last. The [guide of touch controls](../Toolkit/TouchControls.md) shows it in the editor. For taps and swipes on the game itself, refer to [Input](Input.md#use-a-touch-screen).
+
+### Fit an upright phone
+
+A screen is scaled to the height of the picture. On an upright phone there is not much width, so the widgets can lie over each other. Set `Width` in the `[Widget]` section to the width that your widgets need, such as 640. A narrow picture then makes the screen smaller.
+
+The widgets keep away from a notch and from round corners. Only a widget with `Anchor = "Fill"` that lies directly on the screen goes on behind them, so a background has no border.
 
 ### Put a marker on an object
 
@@ -354,7 +386,8 @@ Override more functions for more control:
 | Function | Use it to |
 | --- | --- |
 | `FindText` | Give words that are translated and filled with values. They come in `Drawing.Words` |
-| `IsButton` | Let the mouse and the keys choose the widget |
+| `IsButton` | Let the mouse, fingers and the keys choose the widget |
+| `TakesPresses`, `OnHeld` | Let a finger or the mouse hold it, and drive input actions, as a stick does. `Drawing.Hold` tells where it is held |
 | `Measure` | Give the size of the widget where its size is 0 |
 | `PlaceInside` | Choose where the widgets inside it go, such as in a circle around it, and how many times they show |
 
@@ -395,18 +428,19 @@ The two points are corners, measured from the top left of the picture. `WUICanva
 
 | `Type` | Keys |
 | --- | --- |
-| `PanelWidget` | None. It only holds other widgets |
-| `TextWidget` | `Text`: the words, with bindings in braces. `Align`: `Left`, `Center` or `Right` |
-| `ButtonWidget` | The same as a text. `Align` is `Center` |
-| `BarWidget` | `Value`: the number that fills it, from 0 to 1 |
-| `ImageWidget` | `Image`: the id of a texture. `Source`: the name of a picture that a component or code gives in place of it |
-| `ListWidget` | `Items`: the name of the list. `Columns`, `ItemSize`, `Gap` and `bScroll` |
+| `PanelContent` | None. It only holds other widgets |
+| `TextContent` | `Text`: the words, with bindings in braces. `Align`: `Left`, `Center` or `Right` |
+| `ButtonContent` | The same as a text. `Align` is `Center`. `Action`: the input action that it fires while it is held |
+| `StickContent` | `Action`: the input action that it drives. `Reach` and `Knob`: how far the knob goes, and how large it is. `DeadZone`: the part of the way that does nothing. `bComesToFinger`: it appears where the finger goes down |
+| `BarContent` | `Value`: the number that fills it, from 0 to 1 |
+| `ImageContent` | `Image`: the id of a texture. `Source`: the name of a picture that a component or code gives in place of it |
+| `ListContent` | `Items`: the name of the list. `Columns`, `ItemSize`, `Gap` and `bScroll` |
 
 A widget of your own has the name of its struct without the `F`.
 
 ### Keys of the screen
 
-In the `[Widget]` section, `Styles` is the id of the style file. `Category` is the category of the words for translators, such as `Menu.Pause`. Empty is the name of the file. `Height` is the height of the screen in units, and its default is 720. All sizes are in these units, so a screen looks the same at each resolution.
+In the `[Widget]` section, `Styles` is the id of the style file. `Category` is the category of the words for translators, such as `Menu.Pause`. Empty is the name of the file. `Height` is the height of the screen in units, and its default is 720. All sizes are in these units, so a screen looks the same at each resolution. `Width` is the width that the widgets need, and its default is 0: any width is good.
 
 ### Style keys
 
@@ -417,9 +451,10 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Category` is t
 | `FontSize` | `24` | The height of the text, in units |
 | `Color` | white | The color of the text, and the tint of an image |
 | `Background` | transparent | The color behind the widget |
-| `Fill` | white | The color of the full part of a bar |
-| `FocusBackground` | `"#FFFFFF28"` | The color behind the focused button |
-| `FocusColor` | white | The text color of the focused button |
+| `Rounding` | `0` | How round the corners of the background are, in units. Half of the height makes a circle of a square |
+| `Fill` | white | The color of the full part of a bar, and of the plate of a stick |
+| `FocusBackground` | `"#FFFFFF28"` | The color behind a button that has the focus or is held down |
+| `FocusColor` | white | The text color of a button that has the focus or is held down |
 
 ## Debug
 

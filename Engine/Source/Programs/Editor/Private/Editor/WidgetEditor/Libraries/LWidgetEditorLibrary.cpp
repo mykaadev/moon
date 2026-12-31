@@ -18,6 +18,8 @@ static constexpr FWidgetResolution Resolutions[] = {
     FWidgetResolution("21:9", "A wide monitor", FVector2(2560.0f, 1080.0f)),
     FWidgetResolution("4:3", "An old monitor", FVector2(1440.0f, 1080.0f)),
     FWidgetResolution("16:10", "A laptop or a handheld", FVector2(1280.0f, 800.0f)),
+    FWidgetResolution("Phone", "A phone that lies", FVector2(2400.0f, 1080.0f)),
+    FWidgetResolution("Upright", "A phone that stands", FVector2(1080.0f, 2400.0f)),
 };
 
 // What the items of the menus do

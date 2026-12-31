@@ -2,8 +2,10 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/Objects/MEditor.h"
 #include "Input/Subsystems/SInputSubsystem.h"
+#include "Input/Types/FTouchSettings.h"
 #include "World/Objects/MWorld.h"
 
 /** When the commands of a running game work, for the one who tries them without a game */
@@ -68,6 +70,18 @@ void MEditorPlay::RegisterStartCommands(MCommandRegistry& Commands)
                                                    : FString("The game has the mouse again."));
     };
     Commands.Register(MoveTemp(FreeMouseCommand));
+
+    FCommandDesc TouchCommand("play.touch", "Touch with the Mouse");
+    TouchCommand.Category = "Play";
+    TouchCommand.Description = "The left mouse button is a finger in the game, to try touch without a touch screen; again for a mouse. Resets when the editor closes.";
+    TouchCommand.Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+    {
+        MSettingRegistry& Settings = Editor.GetApplication().GetSubsystem<MSettingRegistry>();
+        const bool bTouch = !Settings.GetSettings<FTouchSettings>().bMouseIsFinger;
+        ENGINE_RETURN_IF_ERROR(Settings.SetValue("touch.MouseIsFinger", bTouch ? "true" : "false", ESettingLayer::Console));
+        return FCommandResult(FString(bTouch ? "The left mouse button is a finger in the game." : "The mouse is a mouse in the game."));
+    };
+    Commands.Register(MoveTemp(TouchCommand));
 
     FCommandDesc TimeScaleCommand("play.timeScale", "Set Game Speed");
     TimeScaleCommand.Category = "Play";

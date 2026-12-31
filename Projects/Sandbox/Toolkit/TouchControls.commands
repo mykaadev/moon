@@ -1,0 +1,35 @@
+# The pictures of the guide Engine/Docs/Toolkit/TouchControls.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -NoSound -RunFile=Toolkit/TouchControls.commands
+asset.view UI/Touch
+script.wait --seconds=1
+script.mouse --panel=Asset.UI/Touch --at=126,489
+script.wait --frames=4
+script.mouse --panel=Asset.UI/Touch --at=75,143
+script.wait --frames=4
+script.mouse --panel=Asset.UI/Touch --at=320,690 --do=move
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Touch-Editor.png --panel=Asset.UI/Touch
+script.mouse --panel=Asset.UI/Touch --at=561,48
+script.wait --frames=4
+script.mouse --panel=Asset.UI/Touch --at=320,690 --do=move
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Touch-Upright.png --panel=Asset.UI/Touch
+scene.open --scene=Scenes/Atmosphere/TallGrass
+script.wait --seconds=2
+script.mouse --at=847,16
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Touch-Play.png --panel=window --area=640,0,480,300
+script.key Escape
+play.start
+script.wait --seconds=2
+script.touch --panel=Scene.Viewport --at=300,60
+script.wait --frames=10
+script.touch --panel=Scene.Viewport --at=134,562 --do=down
+script.touch --panel=Scene.Viewport --at=150,524 --do=move
+script.touch --panel=Scene.Viewport --at=1303,562 --do=down --finger=2
+script.touch --panel=Scene.Viewport --at=1309,566 --do=move --finger=2
+script.wait --frames=20
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Touch-Controls.png --panel=window --area=8,90,1422,658
+script.touch --panel=Scene.Viewport --at=150,524 --do=up
+script.touch --panel=Scene.Viewport --at=1309,566 --do=up --finger=2
+play.stop

@@ -4,15 +4,17 @@
 #include "Core/CoreMinimal.h"
 #include "GameUI/Objects/MWidgetLayout.h"
 #include "GameUI/Objects/MWidgetWords.h"
+#include "GameUI/Types/FWidgetHold.h"
 #include "GameUI/Types/FWidgetPath.h"
 #include "GameUI/Types/FWidgetStyleSet.h"
 #include "GameUI/Types/FWidgetTree.h"
 #include "GameUI/Types/GameUITypes.h"
+#include "Input/Objects/MPointerOwner.h"
 #include "UI/Types/FUIFont.h"
 #include "UI/Types/UITypes.h"
 
 // A screen of game UI from a .widget asset and its .style asset, drawn each frame
-class MWidgetScreen final
+class MWidgetScreen final : public MPointerOwner
 {
 public: // Functions
     /** The screen of the .widget asset WidgetId in Application, with its fonts loaded */
@@ -27,7 +29,12 @@ public: // Functions
     /** Draws the screen as it is with Bindings alone, for a tool: in the source language, with no mouse, focus or world */
     void DrawPreview(const class WUICanvasWidget& Canvas, const FWidgetBindings& Bindings);
 
-    /** The button clicked during the Draw of this frame or the one before; empty for none */
+    [[nodiscard]] bool ClaimPointer(const FPointer& Pointer) override;
+    void HoldPointer(const FPointer& Pointer) override;
+    void ReleasePointer(const FPointer& Pointer) override;
+    [[nodiscard]] bool ClaimWheel(FVector2 Position) override;
+
+    /** The button that was clicked or tapped in this frame; empty for none */
     [[nodiscard]] const FString& GetClickedButton() const { return GetClicked().Name; }
 
     /** The item that the clicked button is in, of the list widget List or of the nearest one; IndexNone for none */
@@ -66,8 +73,8 @@ public: // Functions
     /** The font of the style Name; the font of the tools when it has none */
     [[nodiscard]] FUIFont GetStyleFont(FStringView Name) const;
 
-    /** Points per unit of the screen on a picture of PictureHeight points */
-    [[nodiscard]] float GetScale(float PictureHeight) const { return PictureHeight / Tree.Height; }
+    /** Points per unit of the screen on a picture of Picture points: as large as its height and its width have room for */
+    [[nodiscard]] float GetScale(FVector2 Picture) const;
 
 private: // Functions
     // The screen's drawing reads its tree, layout, styles and assets
@@ -76,11 +83,33 @@ private: // Functions
     /** A screen of WidgetId in InApplication, not loaded yet */
     MWidgetScreen(class MApplication& InApplication, FAssetId InWidgetId);
 
+    /** A press that holds a widget of the screen */
+    struct FHeld final
+    {
+        /** The number of the press */
+        uint32 Pointer = 0;
+
+        /** The Id of the widget's place */
+        uint64 Widget = 0;
+
+        /** Where the widget is, and the press */
+        FWidgetHold Hold;
+
+        /** True from when the finger moves the list instead */
+        bool bScrolls = false;
+    };
+
+    /** What holds the widget at Place now, or null; nothing for a button that the press went away from */
+    [[nodiscard]] const FWidgetHold* FindHold(const FWidgetPlace& Place) const;
+
+    /** Adds what the player uses to the flags: Input.Keys, Input.Gamepad and Input.Touch */
+    void AddDeviceFlags();
+
     /** Reads the files again when one changed since the last drawing */
     void Refresh();
 
     /** Places each widget, and the words it shows, on a picture of Size with Bindings */
-    void Arrange(FVector2 Size, const FWidgetBindings& Bindings);
+    void Arrange(FVector2 Size, const FWidgetRect& Safe, const FWidgetBindings& Bindings);
 
     /** The button of the last click, while the game can still ask for it */
     [[nodiscard]] const FWidgetButton& GetClicked() const;
@@ -107,6 +136,9 @@ private: // Variables
     /** Gives the words in the language of the player */
     const class SLocalizationSubsystem& Localization;
 
+    /** Whose actions its widgets drive, and which tells it of presses */
+    class SInputSubsystem& Input;
+
     /** The .widget asset */
     FAssetId WidgetId;
 
@@ -131,11 +163,20 @@ private: // Variables
     /** Where each widget was last drawn, and the focus */
     MWidgetLayout Layout;
 
-    /** The button that was clicked during the last Draw */
+    /** The presses that hold its widgets */
+    TArray<FHeld> Held;
+
+    /** The canvas of the last Draw, in window points */
+    FWidgetRect Drawn;
+
+    /** Points per unit of the screen in the last Draw */
+    float DrawnScale = 1.0f;
+
+    /** The button that was clicked last */
     FWidgetButton Clicked;
 
-    /** The application's frame of the last Draw */
-    uint64 DrawnFrame = 0;
+    /** The application's frame of that click */
+    uint64 ClickedFrame = 0;
 
     /** The registry's change count when the screen last looked for changed files */
     uint64 SeenChanges;

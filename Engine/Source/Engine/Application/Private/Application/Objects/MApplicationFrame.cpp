@@ -95,8 +95,8 @@ void MApplication::RunFrame(MApplicationClient& Client)
     bool bCloseRequested = false;
     {
         ENGINE_TRACE_SCOPE("PumpEvents");
+        LScriptedClicksLibrary::Apply(Desc.ScriptedClicks, Clock.GetFrameCount(), *Window);
         bCloseRequested = Window->PumpEvents();
-        LScriptedClicksLibrary::Apply(Desc.ScriptedClicks, Clock.GetFrameCount(), *UIContext);
     }
 
     // Closing the window asks the client first, which may keep running to ask about unsaved work

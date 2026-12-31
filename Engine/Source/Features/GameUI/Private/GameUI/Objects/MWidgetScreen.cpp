@@ -10,12 +10,17 @@
 #include "GameUI/Libraries/LWidgetPathsLibrary.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
 #include "GameUI/Widgets/WWidgetScreenWidget.h"
+#include "Input/Subsystems/SInputSubsystem.h"
 #include "Localization/Subsystems/SLocalizationSubsystem.h"
+#include "Platform/Objects/MWindow.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "UI/Objects/MUIContext.h"
 #include "UI/Widgets/WUICanvasWidget.h"
 
 static constexpr FLogCategory LogGameUI = FLogCategory("GameUI");
+
+// The platform's number of the left mouse button
+static constexpr uint64 MouseLeft = 1;
 
 TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MApplication& Application, FAssetId WidgetId)
 {
@@ -26,7 +31,7 @@ TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MApplication& Application
 
 MWidgetScreen::MWidgetScreen(MApplication& InApplication, FAssetId InWidgetId)
     : Application(InApplication), Assets(InApplication.GetSubsystem<SRenderAssetsSubsystem>()), UI(InApplication.GetUI()),
-      Localization(InApplication.GetSubsystem<SLocalizationSubsystem>()), WidgetId(InWidgetId), SeenChanges(Assets.GetRegistry().GetChangeCount())
+      Localization(InApplication.GetSubsystem<SLocalizationSubsystem>()), Input(InApplication.GetSubsystem<SInputSubsystem>()), WidgetId(InWidgetId), SeenChanges(Assets.GetRegistry().GetChangeCount())
 {
 }
 
@@ -139,13 +144,19 @@ void MWidgetScreen::Refresh()
     }
 }
 
-void MWidgetScreen::Arrange(FVector2 Size, const FWidgetBindings& Bindings)
+float MWidgetScreen::GetScale(FVector2 Picture) const
+{
+    const float ByHeight = Picture.Y / Tree.Height;
+    return Tree.Width > 0.0f ? LMathLibrary::Min(ByHeight, Picture.X / Tree.Width) : ByHeight;
+}
+
+void MWidgetScreen::Arrange(FVector2 Size, const FWidgetRect& Safe, const FWidgetBindings& Bindings)
 {
     const auto MeasureText = [this](const FWidgetNode& Node, FStringView Text)
     {
         return WUICanvasWidget::MeasureText(GetStyleFont(Node.Style), LWidgetLayoutLibrary::FindStyle(Styles, Node.Style).FontSize, Text);
     };
-    Layout.Arrange(FWidgetLayoutInput(Tree, Words, Bindings, Found, Localization, Size, GetScale(Size.Y), MeasureText));
+    Layout.Arrange(FWidgetLayoutInput(Tree, Words, Bindings, Found, Localization, Size, GetScale(Size), MeasureText, Safe));
 }
 
 void MWidgetScreen::DrawPreview(const WUICanvasWidget& Canvas, const FWidgetBindings& Bindings)
@@ -154,8 +165,8 @@ void MWidgetScreen::DrawPreview(const WUICanvasWidget& Canvas, const FWidgetBind
     Layout.ClearFocus();
     Found.Clear();
     Words.TakeSource(Tree, Localization);
-    Arrange(Canvas.GetSize(), Bindings);
-    WWidgetScreenWidget::DrawWidgets(Canvas, *this, GetScale(Canvas.GetSize().Y));
+    Arrange(Canvas.GetSize(), FWidgetRect(), Bindings);
+    WWidgetScreenWidget::DrawWidgets(Canvas, *this, GetScale(Canvas.GetSize()));
 }
 
 void MWidgetScreen::Draw(const WUICanvasWidget& Canvas, const FWidgetBindings& Bindings)
@@ -164,28 +175,125 @@ void MWidgetScreen::Draw(const WUICanvasWidget& Canvas, const FWidgetBindings& B
     Words.Translate(Tree, WidgetFile, Localization);
     Found.Clear();
     LWidgetPathsLibrary::AddValues(Paths, Application.GetWorld(), Found);
+    AddDeviceFlags();
     Layout.Scroll(Canvas.GetMousePosition(), Canvas.GetWheel());
-    Arrange(Canvas.GetSize(), Bindings);
 
-    // The mouse focuses the button it moves onto, and a click chooses it
+    // The part of the window that no notch covers, as far as the canvas is there
+    Drawn.Position = Canvas.GetOrigin();
+    Drawn.Size = Canvas.GetSize();
+    FWidgetRect Safe;
+    Application.GetSubsystem<MWindow>().GetSafeArea(Safe.Position, Safe.Size);
+    Safe = LWidgetLayoutLibrary::GetShared(Safe, Drawn);
+    Safe.Position -= Drawn.Position;
+    DrawnScale = GetScale(Canvas.GetSize());
+    Arrange(Canvas.GetSize(), Safe, Bindings);
+    Input.GetPointers().Offer(*this);
+
+    // The mouse focuses the button it moves onto
     const int32 Under = Canvas.IsHovered() ? Layout.FindButtonAt(Canvas.GetMousePosition()) : IndexNone;
     if (Under != IndexNone && Canvas.HasMouseMoved())
     {
         Layout.Focus(Under);
     }
-    Clicked = Layout.GetButton(Canvas.WasClicked() ? Under : IndexNone);
-    DrawnFrame = Application.GetFrameCount();
 
     // A button that hid since the last drawing gives the focus to one that shows
     Layout.MoveFocus(0);
-    WWidgetScreenWidget::DrawWidgets(Canvas, *this, GetScale(Canvas.GetSize().Y));
+    WWidgetScreenWidget::DrawWidgets(Canvas, *this, DrawnScale);
+}
+
+void MWidgetScreen::AddDeviceFlags()
+{
+    const EInputDevice Device = Input.GetPlayerDevice();
+    Found.Flags.Add("Input.Keys", Device == EInputDevice::Keyboard);
+    Found.Flags.Add("Input.Gamepad", Device == EInputDevice::Gamepad);
+    Found.Flags.Add("Input.Touch", Device == EInputDevice::Touch);
+}
+
+bool MWidgetScreen::ClaimPointer(const FPointer& Pointer)
+{
+    // The right and the other buttons of the mouse choose nothing
+    const bool bFinger = Pointer.Kind == EPointerKind::Finger;
+    if (!Drawn.Contains(Pointer.Position) || (!bFinger && Pointer.Device != MouseLeft))
+    {
+        return false;
+    }
+    const FVector2 Point = Pointer.Position - Drawn.Position;
+    const int32 Under = Layout.FindHoldableAt(Point, bFinger);
+    if (Under == IndexNone)
+    {
+        return false;
+    }
+    const FWidgetPlace& Place = Layout.GetPlaces()[Under];
+    Held.Emplace(Pointer.Id, Place.Id, FWidgetHold(Place.Rect, Point, Point, DrawnScale));
+    if (Tree.Nodes[Place.Node].IsButton())
+    {
+        Layout.Focus(Under);
+    }
+    return true;
+}
+
+void MWidgetScreen::HoldPointer(const FPointer& Pointer)
+{
+    FHeld* const Press = Held.FindByPredicate([&Pointer](const FHeld& Known) { return Known.Pointer == Pointer.Id; });
+    const int32 At = Press != nullptr ? Layout.FindById(Press->Widget) : IndexNone;
+    if (At == IndexNone)
+    {
+        return;
+    }
+    const FVector2 Before = Press->Hold.Position;
+    Press->Hold.Position = Pointer.Position - Drawn.Position;
+    Press->Hold.Rect = Layout.GetPlaces()[At].Rect;
+    Press->Hold.Scale = DrawnScale;
+
+    // A finger that moves on a list, or on a button in one, scrolls it. What takes presses in its own way, such as a stick, keeps them
+    const TAnyOf<FWidgetContent>& What = Tree.Nodes[Layout.GetPlaces()[At].Node].What;
+    const bool bKeeps = What.IsSet() && What.Get()->TakesPresses() && !What.Get()->IsButton();
+    if (Pointer.Kind == EPointerKind::Finger && Pointer.bMoved && !bKeeps)
+    {
+        const float From = Press->bScrolls ? Before.Y : Press->Hold.Start.Y;
+        Press->bScrolls = Layout.ScrollAround(At, (From - Press->Hold.Position.Y) / DrawnScale) || Press->bScrolls;
+    }
+    if (!Press->bScrolls && What.IsSet())
+    {
+        What.Get()->OnHeld(Press->Hold, Input);
+    }
+}
+
+void MWidgetScreen::ReleasePointer(const FPointer& Pointer)
+{
+    const int32 Index = Held.IndexOfByPredicate([&Pointer](const FHeld& Known) { return Known.Pointer == Pointer.Id; });
+    if (Index == IndexNone)
+    {
+        return;
+    }
+
+    // A click is a press that goes up where it went down
+    const FHeld Press = Held[Index];
+    Held.RemoveAt(Index);
+    const int32 Under = Layout.FindButtonAt(Pointer.Position - Drawn.Position);
+    if (!Pointer.bCanceled && !Press.bScrolls && Under != IndexNone && Layout.GetPlaces()[Under].Id == Press.Widget)
+    {
+        Clicked = Layout.GetButton(Under);
+        ClickedFrame = Application.GetFrameCount();
+    }
+}
+
+bool MWidgetScreen::ClaimWheel(FVector2 Position)
+{
+    return Drawn.Contains(Position) && Layout.CanScrollAt(Position - Drawn.Position);
+}
+
+const FWidgetHold* MWidgetScreen::FindHold(const FWidgetPlace& Place) const
+{
+    const FHeld* const Press = Held.FindByPredicate([&Place](const FHeld& Known) { return Known.Widget == Place.Id && !Known.bScrolls; });
+    const bool bAway = Press != nullptr && Tree.Nodes[Place.Node].IsButton() && !Place.Rect.Contains(Press->Hold.Position);
+    return bAway || Press == nullptr ? nullptr : &Press->Hold;
 }
 
 const FWidgetButton& MWidgetScreen::GetClicked() const
 {
-    // A click often closes the menu, and then no later Draw takes the click back
     static const FWidgetButton None;
-    return Application.GetFrameCount() - DrawnFrame <= 1 ? Clicked : None;
+    return Application.GetFrameCount() == ClickedFrame ? Clicked : None;
 }
 
 FColor MWidgetScreen::GetStyleColor(FStringView Name) const

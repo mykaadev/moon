@@ -16,6 +16,15 @@ FVector2 FInputDeviceState::Read(FInputSource Source) const
         default:                   break;
         }
         return FVector2(Source.Code < MouseButtonCount && MouseButtons[Source.Code] ? 1.0f : 0.0f, 0.0f);
+    case EInputDevice::Touch:
+        switch (static_cast<ETouchInput>(Source.Code))
+        {
+        case ETouchInput::DragX: return FVector2(TouchDrag.X, 0.0f);
+        case ETouchInput::DragY: return FVector2(TouchDrag.Y, 0.0f);
+        case ETouchInput::Drag:  return TouchDrag;
+        default:                 break;
+        }
+        return FVector2(Source.Code < TouchCount && Touches[Source.Code] ? 1.0f : 0.0f, 0.0f);
     case EInputDevice::Gamepad:
     case EInputDevice::Count:
         break;

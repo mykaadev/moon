@@ -50,11 +50,11 @@ After the world is drawn, the game draws its interface over it. It makes a new l
 
 ## One drawing of a screen
 
-<!-- stop {"id": "hud-draw", "file": "Engine/Source/Features/GameUI/Private/GameUI/Objects/MWidgetScreen.cpp", "from": "void MWidgetScreen::Draw(", "to": null, "mark": ["LWidgetPathsLibrary::AddValues", "Arrange(", "FindButtonAt", "DrawWidgets"], "checked": "474681bc04ce"} -->
+<!-- stop {"id": "hud-draw", "file": "Engine/Source/Features/GameUI/Private/GameUI/Objects/MWidgetScreen.cpp", "from": "void MWidgetScreen::Draw(", "to": null, "mark": ["LWidgetPathsLibrary::AddValues", "Arrange(", "FindButtonAt", "DrawWidgets"], "checked": "e2e9a3b74d57"} -->
 
 A screen does all its work each time it is drawn. It takes the values that widgets read directly from components, such as Health.Current; where the game gives the same name, that value counts. Texts are put into the language of the player before their size is measured, because another language needs another width. Then it computes where each widget is.
 
-With the places known, it handles the mouse: moving onto a button focuses it, and a click chooses it. Because this happens before the drawing, the button has its focus colors in the same frame. For keys and gamepads the game calls MoveFocus from its own actions.
+With the places known, it offers itself to the input for the next presses. A mouse button or a finger that goes down on a button is then for the screen and not for the game, and it is a click when it goes up on the same button. Moving the mouse onto a button focuses it. Because this happens before the drawing, the button has its focus colors in the same frame. For keys and gamepads the game calls MoveFocus from its own actions.
 
 [`Engine/Source/Features/GameUI/Private/GameUI/Objects/MWidgetScreen.cpp`](../../Source/Features/GameUI/Private/GameUI/Objects/MWidgetScreen.cpp)
 
@@ -70,11 +70,11 @@ If its widgets or its styles are in the list, it reads the files again. So you m
 
 ## Layout in one pass
 
-<!-- stop {"id": "hud-layout", "file": "Engine/Source/Features/GameUI/Private/GameUI/Objects/MWidgetLayout.cpp", "from": "int32 MWidgetLayout::PlaceNode(", "to": null, "mark": ["Read.FindPoint", "Input.Words.Fill", "What->Measure", "LWidgetLayoutLibrary::Place("], "checked": "921bc9ae9e10"} -->
+<!-- stop {"id": "hud-layout", "file": "Engine/Source/Features/GameUI/Private/GameUI/Objects/MWidgetLayout.cpp", "from": "int32 MWidgetLayout::PlaceNode(", "to": null, "mark": ["Read.FindPoint", "Input.Words.Fill", "What->Measure", "LWidgetLayoutLibrary::Place("], "checked": "2fc01b31c274"} -->
 
 A widget sits at an anchor of its parent, such as the top right corner, with an offset inward. In the tree a parent is always right before its children, so one walk is enough: the box around a widget is known when the walk gets to it.
 
-Words are filled with their values here, because a text without a size takes the size of its words. The layout uses the units of the screen, which is 720 units high if the file does not say otherwise, and turns them into pixels at the end. A widget thus takes the same part of the height of the screen at each resolution.
+Words are filled with their values here, because a text without a size takes the size of its words. The layout uses the units of the screen, which is 720 units high if the file does not say otherwise, and turns them into pixels at the end. A widget thus takes the same part of the height of the screen at each resolution. If the file gives a width too, a narrow picture, such as an upright phone, makes everything smaller. The box of the screen itself is the part that no notch covers.
 
 [`Engine/Source/Features/GameUI/Private/GameUI/Objects/MWidgetLayout.cpp`](../../Source/Features/GameUI/Private/GameUI/Objects/MWidgetLayout.cpp)
 
@@ -90,7 +90,7 @@ A box can also bring values. The widgets in it read those of the item first, and
 
 ## Drawing a widget
 
-<!-- stop {"id": "hud-widget", "file": "Engine/Source/Features/GameUI/Private/GameUI/Widgets/WWidgetScreenWidget.cpp", "from": "void WWidgetScreenWidget::DrawWidget(", "to": null, "mark": ["Canvas.FillRect", "Node.What.Get()->Draw"], "checked": "c45f3ca4ce0c"} -->
+<!-- stop {"id": "hud-widget", "file": "Engine/Source/Features/GameUI/Private/GameUI/Widgets/WWidgetScreenWidget.cpp", "from": "void WWidgetScreenWidget::DrawWidget(", "to": null, "mark": ["Canvas.FillRect", "Node.What.Get()->Draw"], "checked": "11b706fc1ca2"} -->
 
 The widgets that show are drawn in the order of the tree, so a later one is on top. The screen draws the background of the style, and then the widget draws itself. It gets all that it needs in one struct: the canvas, its box, its words, its style and its values. The screen does not know the types, so a type of your game works in the same way as those of the engine.
 
@@ -112,7 +112,7 @@ The game and the tools share one mouse. Behind the panels, the canvas sees it on
 
 ## A widget of your own
 
-<!-- stop {"id": "hud-own", "file": "Engine/Source/Features/GameUI/Public/GameUI/Types/FWidgetContent.h", "from": "struct MSTRUCT(Kind, DisplayName(\"Widget\")) FWidgetContent", "to": null, "mark": ["virtual void Draw", "virtual void AddNames", "virtual void PlaceInside"], "checked": "c71cae4fb8ec"} -->
+<!-- stop {"id": "hud-own", "file": "Engine/Source/Features/GameUI/Public/GameUI/Types/FWidgetContent.h", "from": "struct MSTRUCT(Kind, DisplayName(\"Widget\")) FWidgetContent", "to": null, "mark": ["virtual void Draw", "virtual void AddNames", "virtual void PlaceInside"], "checked": "3ef668cec35d"} -->
 
 For a shape that the ready widgets cannot make, such as a dial, derive a struct from FWidgetContent in a header and draw in Draw. FWidgetContent is a kind: the build finds each struct that derives from it, so nothing has to be registered. Each function has a simple answer already, so you override only the ones that you need.
 

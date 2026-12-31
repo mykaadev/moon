@@ -4,6 +4,7 @@
 #include "GameUI/Libraries/LWidgetPathsLibrary.h"
 #include "GameUI/Objects/MWidgetLayout.h"
 #include "GameUI/Objects/MWidgetWords.h"
+#include "GameUI/Types/FWidgetHold.h"
 #include "Localization/Subsystems/SLocalizationSubsystem.h"
 #include "WidgetTestTypes.h"
 #include "World/Objects/MWorld.h"
@@ -144,4 +145,38 @@ TEST_CASE("A list shows the widgets in it for each item, and keeps the button wi
     Given.Flags.Add("Open", false);
     Arrange();
     CHECK(Layout.GetFocused() == IndexNone);
+}
+
+TEST_CASE("A background reaches behind a notch, and what is inside it does not")
+{
+    MKindRegistry Kinds;
+    Kinds.Register<FWidgetContent, FPanelContent>("PanelContent");
+    Kinds.Register<FWidgetContent, FStickContent>("StickContent");
+    const FWidgetTree Tree = *LWidgetFileLibrary::ParseTree(
+        "[Widget]\nHeight = 100.0\n[[Node]]\nName = \"Back\"\nAnchor = \"Fill\"\n"
+        "[[Node]]\nName = \"Walk\"\nParent = \"Back\"\nAnchor = \"BottomLeft\"\nSize = [40.0, 40.0]\nWhat = { Type = \"StickContent\", Action = \"Move\", Reach = 20.0, DeadZone = 0.5 }\n",
+        "Touch.widget");
+    const SLocalizationSubsystem Localization;
+    MWidgetWords Words;
+    Words.TakeSource(Tree, Localization);
+    MWidgetLayout Layout;
+    FWidgetRect Safe;
+    Safe.Position = FVector2(30.0f, 0.0f);
+    Safe.Size = FVector2(340.0f, 180.0f);
+    Layout.Arrange(FWidgetLayoutInput(Tree, Words, FWidgetBindings(), FWidgetBindings(), Localization, FVector2(400.0f, 200.0f), 2.0f, {}, Safe));
+    CHECK(Layout.GetPlaces()[0].Rect.Position == FVector2::Zero());
+    CHECK(Layout.GetPlaces()[0].Rect.Size == FVector2(400.0f, 200.0f));
+    CHECK(Layout.GetPlaces()[1].Rect.Position == FVector2(30.0f, 100.0f));
+
+    // A finger can hold the stick, not the background, and up on the screen is forward
+    CHECK(Layout.FindHoldableAt(FVector2(50.0f, 150.0f), true) == 1);
+    CHECK(Layout.FindHoldableAt(FVector2(200.0f, 50.0f), true) == IndexNone);
+    const FStickContent& Stick = *Tree.Nodes[1].What.Find<FStickContent>();
+    FWidgetHold Hold;
+    Hold.Rect = Layout.GetPlaces()[1].Rect;
+    Hold.Scale = 2.0f;
+    Hold.Position = Stick.GetMiddle(Hold.Rect, &Hold) + FVector2(0.0f, -30.0f);
+    CHECK(Stick.GetValue(Hold).Equals(FVector2(0.0f, 0.5f)));
+    Hold.Position = Stick.GetMiddle(Hold.Rect, &Hold) + FVector2(500.0f, 0.0f);
+    CHECK(Stick.GetValue(Hold).Equals(FVector2(1.0f, 0.0f)));
 }

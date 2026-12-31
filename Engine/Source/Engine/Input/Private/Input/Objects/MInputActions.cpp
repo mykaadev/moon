@@ -60,6 +60,7 @@ void MInputActions::Clear()
 {
     Contexts.Clear();
     Actions.Clear();
+    Driven.Clear();
     Events.Clear();
 }
 
@@ -174,10 +175,47 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
         }
     }
 
+    ApplyDriven(DeltaTime);
     for (FAction& Action : Actions)
     {
         FinishAction(Action);
     }
+}
+
+void MInputActions::ApplyDriven(float DeltaTime)
+{
+    for (const FDrive& Drive : Driven)
+    {
+        const bool bOn = Contexts.ContainsByPredicate([&Drive](const FContext& Context)
+        {
+            return Context.bActive && Context.Mappings.ContainsByPredicate([&Drive](const FMapping& Mapping) { return Mapping.Action == Drive.Action.Index; });
+        });
+        if (!bOn || Drive.Value == FVector2::Zero())
+        {
+            continue;
+        }
+        FAction& Action = Actions[Drive.Action.Index];
+        const bool bDelta = Action.Type == EInputValueType::Delta1D || Action.Type == EInputValueType::Delta2D;
+        Action.FiredBy = Action.bActive ? Action.FiredBy : FInputSource();
+        Action.bActive = true;
+        Action.Value += bDelta ? Drive.Value * DeltaTime : Drive.Value;
+    }
+    Driven.Clear();
+}
+
+bool MInputActions::Reads(const TFunction<bool(FInputSource)>& Matches) const
+{
+    for (const FContext& Context : Contexts)
+    {
+        for (const FMapping& Mapping : Context.Mappings)
+        {
+            if (Context.bActive && Mapping.Bindings.ContainsByPredicate([&Matches](const FBindingState& State) { return Matches(State.Binding.Input); }))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 bool MInputActions::IsActive(FInputActionId Action) const
@@ -431,7 +469,7 @@ void MInputActions::FinishAction(FAction& Action)
         FInputActionEvent Event;
         Event.Action = Action.Name;
         Event.Change = EInputActionChange::Started;
-        Event.Input = Action.FiredBy.GetName();
+        Event.Input = Action.FiredBy.IsValid() ? Action.FiredBy.GetName() : FString("Screen");
         Events.Add(MoveTemp(Event));
     }
     else if (!Action.bTold && bWasTold)

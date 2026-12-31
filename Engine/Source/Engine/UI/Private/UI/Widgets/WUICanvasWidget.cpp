@@ -101,9 +101,13 @@ float WUICanvasWidget::GetWheel() const
 void WUICanvasWidget::ShareInput() const
 {
     // A panel or popup in front of the canvas keeps its own input: the canvas is not hovered there
-    if (MUIContext* const Context = MUIContext::FindCurrent(); Context != nullptr && (bHovered || bActive))
+    if (MUIContext* const Context = MUIContext::FindCurrent())
     {
-        Context->PassMouse();
+        Context->ShareArea(Origin, Size);
+        if (bHovered || bActive)
+        {
+            Context->PassMouse();
+        }
     }
 
     // A held widget takes the keyboard, but a held picture of the game has no use for it

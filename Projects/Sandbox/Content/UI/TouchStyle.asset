@@ -1,0 +1,19 @@
+[Asset]
+Id = "5f0b7c52-3f5e-4c7f-9c0e-6a4f0d1be503"
+Type = "Style"
+#~ data
+# The looks of the controls on the screen: clear enough to find, and the game shows through
+
+[[Style]]
+Name = "Stick"
+Color = "#FFFFFFD0"
+Fill = "#8A94A498"
+
+[[Style]]
+Name = "Button"
+FontSize = 22.0
+Color = "#FFFFFFE0"
+Background = "#8A94A498"
+Rounding = 60.0
+FocusColor = "#10141CFF"
+FocusBackground = "#FFFFFFB0"

@@ -51,8 +51,11 @@ private: // Functions
     /** Types text of Arguments through the window, for script.type */
     TResult<struct FCommandResult> RunType(const class FCommandArguments& Arguments);
 
-    /** Moves the mouse to at of Arguments and clicks as do says, for script.mouse */
-    TResult<struct FCommandResult> RunMouse(const class FCommandArguments& Arguments);
+    /** Finds the place on the screen that on, at and panel of Arguments name, and gives it to Use, for script.mouse and script.touch */
+    TResult<struct FCommandResult> RunAt(const class FCommandArguments& Arguments, TFunction<TResult<struct FCommandResult>(FVector2)> Use);
+
+    /** Puts a finger on Place on the screen, moves it there or takes it away, as the rest of the arguments of script.touch say */
+    TResult<struct FCommandResult> UseFinger(const class FCommandArguments& Arguments, FVector2 Place);
 
     /** Moves, clicks or turns the wheel at Place on the screen, as the rest of the arguments of script.mouse say */
     TResult<struct FCommandResult> UseMouse(const class FCommandArguments& Arguments, FVector2 Place);

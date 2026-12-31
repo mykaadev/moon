@@ -28,11 +28,19 @@ The engine turns keys and sticks into named actions. Your code reads the actions
 
 ## Key state
 
-<!-- stop {"id": "on-key", "file": "Engine/Source/Engine/Input/Private/Input/Subsystems/SInputSubsystem.cpp", "from": "void SInputSubsystem::OnKeyEvent(", "to": null, "mark": ["Current.Keys"], "checked": "a2b997f0ca57"} -->
+<!-- stop {"id": "on-key", "file": "Engine/Source/Engine/Input/Private/Input/Subsystems/SInputSubsystem.cpp", "from": "void SInputSubsystem::OnKeyEvent(", "to": null, "mark": ["Current.Keys"], "checked": "06f9516b3507"} -->
 
 The engine stores if each key is up or down. It compares this with the frame before to find the keys that you pressed just now. A key that goes down and up in the same frame stays down for that frame, so no press is lost.
 
 [`Engine/Source/Engine/Input/Private/Input/Subsystems/SInputSubsystem.cpp`](../../Source/Engine/Input/Private/Input/Subsystems/SInputSubsystem.cpp)
+
+## Who gets a press
+
+<!-- stop {"id": "press-owner", "file": "Engine/Source/Engine/Input/Private/Input/Objects/MPointers.cpp", "from": "bool MPointers::Begin(", "to": null, "mark": ["ClaimPointer"], "checked": "aecdc56cdd7a"} -->
+
+A mouse button or a finger has a place, so it must be clear for whom it is. All that lies on the screen, such as a menu or a stick, offers itself in each frame that it shows. When a press goes down, the engine asks what lies on top first. The first one that claims the press keeps it until it goes up. If nobody claims it, it is for the game, and the actions read it as a click, a tap or a swipe.
+
+[`Engine/Source/Engine/Input/Private/Input/Objects/MPointers.cpp`](../../Source/Engine/Input/Private/Input/Objects/MPointers.cpp)
 
 ## [From keys to actions](09-OneFrame.md#from-keys-to-actions)
 

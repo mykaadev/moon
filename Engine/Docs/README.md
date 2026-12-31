@@ -69,6 +69,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Flows](Toolkit/Flows.md) | make things happen one after the other: doors, talks, quests and cutscenes |
 | [Graph Editor](Toolkit/GraphEditor.md) | link nodes in assets such as skill trees, and keep big graphs easy to read |
 | [Input](Toolkit/Input.md) | decide which keys, buttons and sticks do what |
+| [Touch Controls](Toolkit/TouchControls.md) | put a stick and buttons on the screen for fingers |
 | [Languages](Toolkit/Languages.md) | translate the words of a game, and see it in each language |
 | [Lights](Toolkit/Lights.md) | compare all lights of a scene in one table, and turn them off and on |
 | [Materials](Toolkit/Materials.md) | set how a surface looks, with a few values or with nodes |
