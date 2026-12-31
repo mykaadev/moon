@@ -59,6 +59,11 @@ bool LUILibrary::IsPanelFocused()
     return ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
 }
 
+bool LUILibrary::IsRegionFocused()
+{
+    return ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+}
+
 void LUILibrary::FocusNext()
 {
     ImGui::SetKeyboardFocusHere();

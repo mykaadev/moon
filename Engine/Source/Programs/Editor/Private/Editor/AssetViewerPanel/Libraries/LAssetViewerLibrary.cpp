@@ -2,6 +2,7 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Libraries/LAssetTablesLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Commands/Libraries/LAssetCommandsLibrary.h"
 #include "Authoring/Transactions/Objects/MTransactions.h"
@@ -39,7 +40,7 @@ void LAssetViewerLibrary::Open(FAssetViewerData& Data, MEditor& Editor, const FA
     Data.Asset = Entry.Id;
     Data.Type = Entry.Type;
     Data.Fields.bReadOnly = MAssetRegistry::CheckCanChange(Entry).IsError();
-    Data.FileBytes = LFileSystemLibrary::GetFileSize(Entry.File);
+    Data.FileBytes = LFileSystemLibrary::GetFileSize(LAssetTablesLibrary::GetFile(Entry.File));
     Data.Users = LAssetCommandsLibrary::FindUsers(Entry.Id, Editor.GetAuthoringContext());
     Data.ReferencesAt = Editor.GetTransactions().GetChangeCount();
     ReadImport(Data, Editor);
@@ -109,12 +110,12 @@ TResult<FString> LAssetViewerLibrary::RunAssetMenuItem(const FAssetViewerData& D
         LUILibrary::CopyToClipboard(Registry.GetDisplayPath(*Entry));
         return FString("Copied the path.");
     case EAssetViewerAction::ShowInFileManager:
-        ENGINE_RETURN_IF_ERROR(LPlatformShellLibrary::OpenFile(LPathLibrary::GetDirectory(Entry->File)));
+        ENGINE_RETURN_IF_ERROR(LPlatformShellLibrary::OpenFile(LPathLibrary::GetDirectory(LAssetTablesLibrary::GetFile(Entry->File))));
         break;
     case EAssetViewerAction::OpenInApp:
         // The other program could save over it
         ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
-        ENGINE_RETURN_IF_ERROR(LPlatformShellLibrary::OpenFile(Entry->File));
+        ENGINE_RETURN_IF_ERROR(LPlatformShellLibrary::OpenFile(LAssetTablesLibrary::GetFile(Entry->File)));
         break;
     }
     return FString();
@@ -170,7 +171,7 @@ void LAssetViewerLibrary::Refresh(FAssetViewerData& Data, MEditor& Editor)
         return;
     }
     Data.ReferencesAt = Changes;
-    Data.FileBytes = LFileSystemLibrary::GetFileSize(Entry->File);
+    Data.FileBytes = LFileSystemLibrary::GetFileSize(LAssetTablesLibrary::GetFile(Entry->File));
     Data.Users = LAssetCommandsLibrary::FindUsers(Data.Asset, Editor.GetAuthoringContext());
 }
 
@@ -204,7 +205,7 @@ TArray<FAssetFactSectionView> LAssetViewerLibrary::GetFacts(const FAssetViewerDa
         }
         Sections[First].AddFact("File Size", LEditorTextLibrary::FormatBytes(*Data.FileBytes));
     }
-    Sections.Add(MakeUsers(Data, Editor));
+    Sections.Add(MakeUsers("Used By", Data.Users, Editor));
 
     // Only sections with rows, and with a search only what matches it
     TArray<FAssetFactSectionView> Shown;
@@ -231,20 +232,20 @@ TArray<FAssetFactSectionView> LAssetViewerLibrary::GetFacts(const FAssetViewerDa
     return Shown;
 }
 
-FAssetFactSectionView LAssetViewerLibrary::MakeUsers(const FAssetViewerData& Data, MEditor& Editor)
+FAssetFactSectionView LAssetViewerLibrary::MakeUsers(FStringView Name, const FAssetUsers& Users, MEditor& Editor)
 {
     // Each asset once, in the order found, counting how often it points at the shown one
     const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    FAssetFactSectionView Users = FAssetFactSectionView("Used By");
+    FAssetFactSectionView Section = FAssetFactSectionView(FString(Name));
     TArray<int32> Counts;
-    for (const FAssetReference& Reference : Data.Users.References)
+    for (const FAssetReference& Reference : Users.References)
     {
         const FAssetEntry* const Holder = Reference.Holder.IsValid() ? Assets.FindAsset(Reference.Holder) : nullptr;
         if (Holder == nullptr)
         {
             continue;
         }
-        const int32 Index = Users.Facts.IndexOfByPredicate([&Reference](const FAssetFactView& Fact)
+        const int32 Index = Section.Facts.IndexOfByPredicate([&Reference](const FAssetFactView& Fact)
         {
             return Fact.User == Reference.Holder;
         });
@@ -257,19 +258,19 @@ FAssetFactSectionView LAssetViewerLibrary::MakeUsers(const FAssetViewerData& Dat
         User.Value = MAssetRegistry::GetDisplayName(*Holder);
         User.User = Holder->Id;
         User.UserType = Holder->Type;
-        Users.Facts.Add(MoveTemp(User));
+        Section.Facts.Add(MoveTemp(User));
         Counts.Add(1);
     }
-    for (int32 Index = 0; Index < Users.Facts.Num(); ++Index)
+    for (int32 Index = 0; Index < Section.Facts.Num(); ++Index)
     {
-        FAssetFactView& User = Users.Facts[Index];
+        FAssetFactView& User = Section.Facts[Index];
         const FString Uses = LSceneLibrary::HoldsObjects(User.UserType) ? FString::FormatCount(Counts[Index], "entity", "entities")
                                                                  : FString::FormatCount(Counts[Index], "field", "fields");
         User.Tooltip = FString::Format("Open {} ({}){}{}", User.Value, Assets.GetLabel(User.UserType), LEditorTextLibrary::Separator, Uses);
     }
-    for (const FUnreadAsset& Unread : Data.Users.Unread)
+    for (const FUnreadAsset& Unread : Users.Unread)
     {
-        Users.AddWarning(FString::Format("{} cannot be read and may use it too: {}", Unread.Where, Unread.Reason));
+        Section.AddWarning(FString::Format("{} cannot be read and may use it too: {}", Unread.Where, Unread.Reason));
     }
-    return Users;
+    return Section;
 }

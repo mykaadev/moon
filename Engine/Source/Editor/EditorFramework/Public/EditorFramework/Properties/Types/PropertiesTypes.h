@@ -219,6 +219,12 @@ struct FPropertyTableRow final
     /** True when the values only show */
     bool bReadOnly = false;
 
+    /** The name while a person types another one, which a field then shows; null for any other row */
+    FString* NewName = nullptr;
+
+    /** True in the frame in which that field takes the keyboard */
+    bool bFocusName = false;
+
     /** Whether the switch before the name is on; unset for a table without switches */
     TOptional<bool> bOn;
 };
@@ -253,6 +259,9 @@ struct FPropertyTableEvent final
 
     /** The row whose switch was clicked */
     int32 Toggled = IndexNone;
+
+    /** The row whose new name is done */
+    int32 Named = IndexNone;
 };
 
 // What the row of an asset in a picker's menu shows beside its name

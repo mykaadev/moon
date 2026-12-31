@@ -32,7 +32,7 @@ script.expect --asset=Languages/German --holds=Text = "Sichtfeld {Camera.FieldOf
 # The places of a text open. That of a widget fails when it cannot choose the widget
 text.open --text=Moon Crystal
 script.wait --frames=8
-script.expect --front=Asset.Items/Crystal
+script.expect --front=Asset.Items
 text.open --text=Field of view {Camera.FieldOfView}
 script.wait --frames=8
 script.expect --front=Asset.UI/Status

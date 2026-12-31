@@ -21,9 +21,10 @@ public: // Functions
     /** The column of InData, InWidth pixels wide */
     WAssetFieldsWidget(FAssetFieldsData& InData, float InWidth);
 
-    /** Draws the section Name over the fields of Struct in Object; true when a value changed, after OnBeforeEdit */
+    /** Draws the section Name over the fields of Struct in Object; true when a value changed, after OnBeforeEdit.
+     * Title is what it says, when that is not its name */
     [[nodiscard]] bool Draw(FStringView Name, const struct FStructInfo& Struct, void* Object, FPropertyGridContext Context,
-        const FPropertyEditFunction& OnBeforeEdit = {});
+        const FPropertyEditFunction& OnBeforeEdit = {}, FStringView Title = {});
 
     /** The same for a part that a person can leave out or remove with Buttons. Title is what it says; Name tells it from other parts */
     [[nodiscard]] bool DrawPart(FStringView Name, FStringView Title, const FStructInfo& Struct, void* Object, FPropertyGridContext Context, FAssetSectionButtons& Buttons);

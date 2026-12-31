@@ -1,6 +1,7 @@
 #include "Authoring/Commands/Libraries/LAssetFilesLibrary.h"
 
 #include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Libraries/LAssetTablesLibrary.h"
 #include "Assets/Libraries/LCookedFileLibrary.h"
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
@@ -154,7 +155,7 @@ void LAssetFilesLibrary::ReadInto(FAssetTexts& OutTexts, FStringView Path)
     {
         OutTexts.Texts.Add(Text.StealValue());
     }
-    else if (LFileSystemLibrary::IsFile(Path))
+    else if (LAssetFileLibrary::Exists(Path))
     {
         // One that is gone since the last scan holds nothing on to
         OutTexts.Unread = Text.GetError().Message;
@@ -313,7 +314,10 @@ TResult<FCommandResult> LAssetFilesLibrary::Import(const FCommandArguments& Argu
     ENGINE_RETURN_IF_ERROR(Files);
     const TResult<FString> Folder = GetFolder(Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Folder);
-    ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::CreateDirectories(*Folder));
+    if (LAssetFileLibrary::IsAssetPath(*Folder))
+    {
+        return MakeError("Files cannot be imported into a data table. Choose a folder.");
+    }
 
     // All of them or none, as one step to undo
     TArray<FAssetMove> Moves;
@@ -594,27 +598,27 @@ TResult<FCommandResult> LAssetFilesLibrary::Create(const FCommandArguments& Argu
     }
     const FString& Name = Arguments.GetArgument("name");
     ENGINE_RETURN_IF_ERROR(LAssetCommandsLibrary::CheckName(Name, "a file"));
-    const TResult<const FAssetTypeDesc*> Found = FindNewType(Arguments.GetArgumentOr("type", FAssetsAssetTypes::Data.GetText()), Context);
+    const TResult<FString> Folder = GetFolder(Arguments, Context);
+    ENGINE_RETURN_IF_ERROR(Folder);
+
+    // A new row is what the other rows of its table are, unless it says so
+    FString Kind = LAssetFileLibrary::IsAssetPath(*Folder) ? FindTableKind(*Folder) : FString();
+    const bool bOwnType = !Kind.IsEmpty() && Context.Assets->GetAssetTypes().FindDesc(FName::FromRuntime(Kind)) != nullptr;
+    const TResult<const FAssetTypeDesc*> Found = FindNewType(Arguments.GetArgumentOr("type", bOwnType ? Kind.View() : FAssetsAssetTypes::Data.GetText()), Context);
     ENGINE_RETURN_IF_ERROR(Found);
     const FAssetTypeDesc& Type = **Found;
-    const FString Contents = Arguments.GetArgumentOr("text", *Type.NewText);
+    const FString Contents = Arguments.GetArgumentOr("text", !Kind.IsEmpty() && !bOwnType ? FString::Format("[{}]\n", Kind) : FString(*Type.NewText));
     if (const TResult<FTomlNode> Parsed = FTomlNode::Parse(Contents, Name); Parsed.IsError())
     {
         return MakeError("The text is not TOML: {}", Parsed.GetError().Message);
     }
-    const TResult<FString> Folder = GetFolder(Arguments, Context);
-    ENGINE_RETURN_IF_ERROR(Folder);
-    ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::CreateDirectories(*Folder));
+    ENGINE_RETURN_IF_ERROR(CheckFits(*Folder, &Type, Contents, Kind));
     FAssetMove Made;
     Made.Type = EAssetMoveType::File;
     Made.After = MFreePaths().Take(*Folder, Name, FString::Format(".{}", LAssetFileLibrary::Extension));
     const FString Target = Made.After;
     TArray<FAssetMove> Moves;
     ENGINE_RETURN_IF_ERROR(LAssetMovesLibrary::Make(Moves, MoveTemp(Made), Context));
-    if (const TResult<void> Ready = LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(Target)); Ready.IsError())
-    {
-        return LAssetMovesLibrary::Fail(Ready.GetError(), Context);
-    }
     const TResult<FAssetMeta> Meta = LAssetFileLibrary::Create(Target, Type.Name.GetText(), Contents);
     if (Meta.IsError())
     {
@@ -690,6 +694,10 @@ TResult<FAssetId> LAssetFilesLibrary::DuplicateOne(const FAssetEntry& Entry, FSt
     ENGINE_RETURN_IF_ERROR(CopyFiles(Entry, Folder, Context, Paths, OutMoves));
     FAssetMeta Copy = Original.GetValue();
     Copy.Id = FAssetId::New();
+    if (Entry.Type == FAssetsAssetTypes::DataTable)
+    {
+        ENGINE_RETURN_IF_ERROR(RenewRows(OutMoves.Last().After));
+    }
     ENGINE_RETURN_IF_ERROR(LAssetFileLibrary::SaveMeta(OutMoves.Last().After, Copy));
 
     // A scene's or prefab's entity files are copied into the folder of the new id
@@ -715,12 +723,229 @@ TResult<void> LAssetFilesLibrary::CopyFiles(const FAssetEntry& Entry, FStringVie
     const FString Beside =
         LPathLibrary::Combine(Context.Assets->GetContentDirectory(), LPathLibrary::GetDirectory(Context.Assets->GetContentPath(Entry)));
     const FString Directory = !Folder.IsEmpty() ? FString(Folder) : Beside;
-    ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::CreateDirectories(Directory));
+    const TResult<FString> Whole = LAssetFileLibrary::LoadWhole(Entry.File);
+    ENGINE_RETURN_IF_ERROR(Whole);
+    FString Kind;
+    ENGINE_RETURN_IF_ERROR(CheckFits(Directory, Context.Assets->GetAssetTypes().FindDesc(Entry.Type), LAssetFileLibrary::GetData(*Whole), Kind));
     FAssetMove Made;
     Made.Type = EAssetMoveType::File;
     Made.After = Paths.Take(Directory, Base, Dot);
     ENGINE_RETURN_IF_ERROR(LAssetMovesLibrary::Make(OutMoves, Made, Context));
-    return LFileSystemLibrary::CopyFile(Entry.File, Made.After);
+    return LAssetFileLibrary::SaveWhole(Made.After, *Whole);
+}
+
+TResult<void> LAssetFilesLibrary::RenewRows(const FString& Table)
+{
+    TResult<TArray<FAssetRow>> Rows = LAssetTablesLibrary::ReadRows(Table);
+    ENGINE_RETURN_IF_ERROR(Rows);
+    TMap<FString, FString> Ids;
+    for (const FAssetRow& Row : *Rows)
+    {
+        const TResult<FAssetMeta> Meta = LAssetFileLibrary::ParseMeta(LAssetFileLibrary::GetHead(Row.Text), Row.Name);
+        ENGINE_RETURN_IF_ERROR(Meta);
+        Ids.Add(Meta->Id.ToString(), FAssetId::New().ToString());
+    }
+
+    // Rows that use other rows of the table now use the copies
+    for (FAssetRow& Row : *Rows)
+    {
+        for (const auto& [Old, New] : Ids)
+        {
+            Row.Text = Row.Text.Replace(Old, New);
+        }
+    }
+    return LAssetFileLibrary::SaveData(Table, LAssetTablesLibrary::WriteRows(*Rows));
+}
+
+FString LAssetFilesLibrary::FindKind(FName Type, FStringView Text)
+{
+    if (Type != FAssetsAssetTypes::Data)
+    {
+        return FString(Type.GetText());
+    }
+    const TResult<TArray<FString>> Names = LPropertyTextLibrary::GetTableNames(Text);
+    return Names.IsOk() && !Names->IsEmpty() ? (*Names)[0] : FString();
+}
+
+FString LAssetFilesLibrary::FindTableKind(FStringView Table)
+{
+    const TResult<TArray<FAssetRow>> Rows = LAssetTablesLibrary::ReadRows(Table);
+    if (Rows.IsError() || Rows->IsEmpty())
+    {
+        return FString();
+    }
+    const FString& First = (*Rows)[0].Text;
+    const TResult<FAssetMeta> Meta = LAssetFileLibrary::ParseMeta(LAssetFileLibrary::GetHead(First), Table);
+    return Meta.IsOk() ? FindKind(FName::FromRuntime(Meta->Type), LAssetFileLibrary::GetData(First)) : FString();
+}
+
+TResult<void> LAssetFilesLibrary::CheckFits(FStringView Folder, const FAssetTypeDesc* Type, FStringView Text, FString& InOutKind)
+{
+    if (!LAssetFileLibrary::IsAssetPath(Folder))
+    {
+        return {};
+    }
+    if (Type == nullptr || !Type->bInTables)
+    {
+        return MakeError("A data table holds data assets, not a {}.", Type != nullptr ? Type->GetNoun() : FString("file of an unknown type"));
+    }
+    const FString Kind = FindKind(Type->Name, Text);
+    if (Kind.IsEmpty())
+    {
+        return MakeError("A data asset without a data type cannot go into a table. Open it and choose what it holds first.");
+    }
+    InOutKind = InOutKind.IsEmpty() ? FindTableKind(Folder) : InOutKind;
+    if (!InOutKind.IsEmpty() && InOutKind != Kind)
+    {
+        return MakeError("The table {} holds {}, not {}. Each table holds one data type, as its columns are the fields of it.",
+            LPathLibrary::GetBaseFileName(Folder), InOutKind, Kind);
+    }
+    InOutKind = Kind;
+    return {};
+}
+
+TResult<FCommandResult> LAssetFilesLibrary::MakeTable(const FCommandArguments& Arguments, const FAuthoringCommandContext& Context)
+{
+    // Of a folder, the data assets right in it; the table takes its place and its name
+    const FString Asked = Arguments.GetArgumentOr("folder", "");
+    if (Asked.IsEmpty() && Arguments.GetArgumentOr("asset", "").IsEmpty())
+    {
+        return MakeError("Say what goes into the table: --folder with a folder in Content, or --asset with the assets.");
+    }
+    TArray<FAssetEntry> Entries;
+    FString Target;
+    FString Emptied;
+    if (!Asked.IsEmpty())
+    {
+        const TResult<FString> Folder = GetFolder(Arguments, Context);
+        ENGINE_RETURN_IF_ERROR(Folder);
+        if (!LFileSystemLibrary::IsDirectory(*Folder) || LPathLibrary::IsSame(*Folder, Context.Assets->GetContentDirectory()))
+        {
+            return MakeError("There is no folder {} whose data assets can go into a table.", Asked);
+        }
+        for (const FAssetEntry& Entry : Context.Assets->GetEntries())
+        {
+            const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().FindDesc(Entry.Type);
+            if (Type != nullptr && Type->bInTables && LPathLibrary::IsSame(LPathLibrary::GetDirectory(Entry.File), *Folder))
+            {
+                Entries.Add(Entry);
+            }
+        }
+        Entries.Sort([](const FAssetEntry& A, const FAssetEntry& B) { return A.File < B.File; });
+        Target = LAssetFileLibrary::GetPath(LPathLibrary::GetDirectory(*Folder), LPathLibrary::GetFileName(*Folder));
+        Emptied = *Folder;
+    }
+    else
+    {
+        TResult<TArray<FAssetEntry>> Chosen = GetAssets(Arguments, Context, true);
+        ENGINE_RETURN_IF_ERROR(Chosen);
+        Entries = Chosen.StealValue();
+        Target = LAssetFileLibrary::GetPath(LPathLibrary::GetDirectory(LAssetTablesLibrary::GetFile(Entries[0].File)), "Data Table");
+    }
+    if (Entries.IsEmpty())
+    {
+        return MakeError("There is no data asset right in {}.", Asked);
+    }
+    if (const FString Name = Arguments.GetArgumentOr("name", ""); !Name.IsEmpty())
+    {
+        ENGINE_RETURN_IF_ERROR(LAssetCommandsLibrary::CheckName(Name, "a table"));
+        Target = LAssetFileLibrary::GetPath(LPathLibrary::GetDirectory(Target), Name);
+    }
+    FString Kind;
+    for (const FAssetEntry& Entry : Entries)
+    {
+        const TResult<FString> Text = LAssetFileLibrary::LoadText(Entry.File);
+        ENGINE_RETURN_IF_ERROR(Text);
+        ENGINE_RETURN_IF_ERROR(CheckFits(Target, Context.Assets->GetAssetTypes().FindDesc(Entry.Type), *Text, Kind));
+    }
+
+    // The table, then its rows, as one step to undo
+    TArray<FAssetMove> Moves;
+    FAssetMove Made;
+    Made.Type = EAssetMoveType::File;
+    Made.After = MFreePaths().Take(LPathLibrary::GetDirectory(Target), LPathLibrary::GetBaseFileName(Target), FString::Format(".{}", LAssetFileLibrary::Extension));
+    Target = Made.After;
+    ENGINE_RETURN_IF_ERROR(LAssetMovesLibrary::Make(Moves, MoveTemp(Made), Context));
+    const TResult<FAssetMeta> Meta = LAssetFileLibrary::Create(Target, FAssetsAssetTypes::DataTable.GetText(), "");
+    if (Meta.IsError())
+    {
+        return LAssetMovesLibrary::Fail(Meta.GetError(), Context);
+    }
+    MFreePaths Paths;
+    TArray<FAssetMove> Rows;
+    for (const FAssetEntry& Entry : Entries)
+    {
+        FAssetMove& Move = Rows.Emplace();
+        Move.Type = EAssetMoveType::File;
+        Move.Before = Entry.File;
+        Move.After = Paths.Take(Target, LPathLibrary::GetBaseFileName(Entry.File), LPathLibrary::GetDottedExtension(Entry.File));
+    }
+    if (const TResult<void> Moved = LAssetMovesLibrary::MakeAll(Moves, Rows, Context); Moved.IsError())
+    {
+        return LAssetMovesLibrary::Fail(Moved.GetError(), Context);
+    }
+    if (!Emptied.IsEmpty() && LFileSystemLibrary::IsDirectoryEmpty(Emptied))
+    {
+        if (const TResult<void> Gone = LAssetMovesLibrary::Make(Moves, LAssetMovesLibrary::MakeDelete(Emptied, EAssetMoveType::Folder, Context, Paths), Context); Gone.IsError())
+        {
+            return LAssetMovesLibrary::Fail(Gone.GetError(), Context);
+        }
+    }
+    const FString Shown = LPathLibrary::GetBaseFileName(Target);
+    ENGINE_RETURN_IF_ERROR(LAssetMovesLibrary::Finish(FString::Format("Make Table {}", Shown), MoveTemp(Moves), Meta->Id, Context));
+    FCommandResult Result(FString::Format("Made the table {} with {}.", Shown, FString::FormatCount(Entries.Num(), "row", "rows")));
+    Result.Asset = Meta->Id.Guid;
+    return Result;
+}
+
+TResult<FCommandResult> LAssetFilesLibrary::SplitTable(const FCommandArguments& Arguments, const FAuthoringCommandContext& Context)
+{
+    const TResult<FAssetEntry> Table = Context.Assets->Resolve(Arguments.GetArgument("asset"), FAssetsAssetTypes::DataTable);
+    ENGINE_RETURN_IF_ERROR(Table);
+    ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Table));
+    const FString Name = MAssetRegistry::GetDisplayName(*Table);
+    const TArray<FAssetEntry> Rows = Context.Assets->GetRows(*Table);
+    if (Rows.IsEmpty())
+    {
+        return MakeError("{} has no rows to make files of.", Name);
+    }
+
+    // What points at a row keeps its id, but what points at the table itself would break
+    const TArray<FAssetEntry> Whole = {*Table};
+    ENGINE_RETURN_IF_ERROR(CheckReferences(Whole, Arguments, Context));
+    MFreePaths Paths;
+    const FString Folder = Paths.Take(LPathLibrary::GetDirectory(Table->File), Name, "");
+    TArray<FAssetMove> Moves;
+
+    // The folder is a part of the change, so that undo takes it away too
+    FAssetMove Made;
+    Made.Type = EAssetMoveType::Folder;
+    Made.After = Folder;
+    ENGINE_RETURN_IF_ERROR(LAssetMovesLibrary::Make(Moves, MoveTemp(Made), Context));
+    if (const TResult<void> Created = LFileSystemLibrary::CreateDirectories(Folder); Created.IsError())
+    {
+        return LAssetMovesLibrary::Fail(Created.GetError(), Context);
+    }
+    TArray<FAssetMove> Files;
+    for (const FAssetEntry& Row : Rows)
+    {
+        FAssetMove& Move = Files.Emplace();
+        Move.Type = EAssetMoveType::File;
+        Move.Before = Row.File;
+        Move.After = LPathLibrary::Combine(Folder, LPathLibrary::GetFileName(Row.File));
+    }
+    if (const TResult<void> Moved = LAssetMovesLibrary::MakeAll(Moves, Files, Context); Moved.IsError())
+    {
+        return LAssetMovesLibrary::Fail(Moved.GetError(), Context);
+    }
+    if (const TResult<void> Gone = LAssetMovesLibrary::Make(Moves, LAssetMovesLibrary::MakeDelete(Table->File, EAssetMoveType::File, Context, Paths), Context); Gone.IsError())
+    {
+        return LAssetMovesLibrary::Fail(Gone.GetError(), Context);
+    }
+    ENGINE_RETURN_IF_ERROR(LAssetMovesLibrary::Finish(FString::Format("Split {}", Name), MoveTemp(Moves), Rows[0].Id, Context));
+    FCommandResult Result(FString::Format("Made {} of the rows of {}.", FString::FormatCount(Rows.Num(), "file", "files"), Name));
+    Result.Asset = Rows[0].Id.Guid;
+    return Result;
 }
 
 TResult<FCommandResult> LAssetFilesLibrary::Move(const FCommandArguments& Arguments, const FAuthoringCommandContext& Context)
@@ -730,8 +955,15 @@ TResult<FCommandResult> LAssetFilesLibrary::Move(const FCommandArguments& Argume
     const TResult<FString> Target = GetFolder(Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Target);
     TArray<FAssetMove> Moves;
+    FString Kind;
     for (const FAssetEntry& Entry : *Entries)
     {
+        if (LAssetFileLibrary::IsAssetPath(*Target))
+        {
+            const TResult<FString> Text = LAssetFileLibrary::LoadText(Entry.File);
+            ENGINE_RETURN_IF_ERROR(Text);
+            ENGINE_RETURN_IF_ERROR(CheckFits(*Target, Context.Assets->GetAssetTypes().FindDesc(Entry.Type), *Text, Kind));
+        }
         FAssetMove Move;
         Move.Type = EAssetMoveType::File;
         Move.Before = Entry.File;
@@ -799,11 +1031,15 @@ FString LAssetFilesLibrary::List(const TArray<PlaceType>& Places, FString PlaceT
 TResult<FString> LAssetFilesLibrary::CheckReferences(
     const TArray<FAssetEntry>& Entries, const FCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
-    // What goes away together does not hold on to itself
+    // What goes away together does not hold on to itself, and a table takes its rows along
     TArray<FAssetId> Ids;
     for (const FAssetEntry& Entry : Entries)
     {
         Ids.Add(Entry.Id);
+        for (const FAssetEntry& Row : Entry.Type == FAssetsAssetTypes::DataTable ? Context.Assets->GetRows(Entry) : TArray<FAssetEntry>())
+        {
+            Ids.AddUnique(Row.Id);
+        }
     }
 
     // A wrong answer here would break something, so the files are read again
@@ -874,6 +1110,13 @@ TResult<TArray<FAssetEntry>> LAssetFilesLibrary::GetAssets(
             Entries.Add(*Entry);
         }
     }
+
+    // A row goes where its table goes, so it is not named apart
+    Entries.RemoveAll([&Context, &Added](const FAssetEntry& Entry)
+    {
+        const FAssetEntry* const Table = Context.Assets->FindTable(Entry);
+        return Table != nullptr && Added.Contains(Table->Id);
+    });
     return Entries;
 }
 
@@ -883,7 +1126,20 @@ TResult<FString> LAssetFilesLibrary::GetFolder(const FCommandArguments& Argument
         LAssetCommandsLibrary::CheckFolder(Arguments.GetArgumentOr("folder", ""), *Context.Assets);
     ENGINE_RETURN_IF_ERROR(Folder);
     const FString Content(Context.Assets->GetContentDirectory());
-    return Folder->IsEmpty() ? Content : LPathLibrary::Combine(Content, *Folder);
+    if (Folder->IsEmpty())
+    {
+        return Content;
+    }
+
+    // A table takes assets like a folder of its name does
+    const FString Path = LPathLibrary::Combine(Content, *Folder);
+    const FString Table = LAssetFileLibrary::IsAssetPath(Path) ? Path : LAssetFileLibrary::GetPath(LPathLibrary::GetDirectory(Path), LPathLibrary::GetFileName(Path));
+    if (!LFileSystemLibrary::IsDirectory(Path) && LFileSystemLibrary::IsFile(Table))
+    {
+        const FAssetMeta Meta = LAssetFileLibrary::LoadMetaOf(Table);
+        return FName::FromRuntime(Meta.Type) == FAssetsAssetTypes::DataTable ? TResult<FString>(Table) : MakeError("Content/{} is an asset, not a folder.", *Folder);
+    }
+    return Path;
 }
 
 TResult<FAssetEntry> LAssetFilesLibrary::GetAsset(

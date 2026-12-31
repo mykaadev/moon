@@ -161,6 +161,12 @@ TResult<FCommandResult> MAssetTabsTool::Open(FStringView Asset, FStringView Part
     const TResult<FAssetEntry> Found = Registry.Resolve(Asset, Viewable);
     ENGINE_RETURN_IF_ERROR(Found);
     const FString Name = MAssetRegistry::GetDisplayName(*Found);
+    if (const FAssetEntry* const Table = Registry.FindTable(*Found))
+    {
+        // A row shows among the others of its table
+        ENGINE_RETURN_IF_ERROR(Open(Table->Id.ToString(), Part.IsEmpty() ? Name.View() : Part));
+        return FCommandResult(FString::Format("Showing {} in {}.", Name, MAssetRegistry::GetDisplayName(*Table)));
+    }
     WAssetViewerPanelWidget* Tab = FindTab(Found->Id);
     const bool bWasOpen = Tab != nullptr;
     if (bWasOpen)

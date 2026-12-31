@@ -1,5 +1,6 @@
 #include "Authoring/Packing/Libraries/LGamePacksLibrary.h"
 
+#include "Assets/Libraries/LAssetTablesLibrary.h"
 #include "Assets/Libraries/LCookedFileLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
@@ -74,10 +75,19 @@ TResult<TArray<FGameChunk>> LGamePacksLibrary::FindChunks(const FAuthoringComman
     TMap<FAssetId, int32> Places;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Module.IsEmpty() && Shipped.Contains(Entry.Id))
+        if (Entry.Module.IsEmpty() && Shipped.Contains(Entry.Id) && !LAssetTablesLibrary::IsRow(Entry.File))
         {
             Places.Add(Entry.Id, Entries.Num());
             Entries.Add(Entry);
+        }
+    }
+
+    // The rows of a table are in its file, so what uses a row needs the table
+    for (int32 Place = 0; Place < Entries.Num(); ++Place)
+    {
+        for (const FAssetEntry& Row : Assets.GetRows(Entries[Place]))
+        {
+            Places.Add(Row.Id, Place);
         }
     }
     TArray<FChunkNode> Nodes;
@@ -156,6 +166,14 @@ TResult<TArray<FGameChunk>> LGamePacksLibrary::FindChunks(const FAuthoringComman
             }
         }
     }
+    for (const FAssetId Id : LIdSearchLibrary::FindAssetIds(Named))
+    {
+        // The table too, when the name is that of a row
+        if (const int32* const Place = Places.Find(Id))
+        {
+            Nodes[*Place].bAlways = true;
+        }
+    }
     for (int32 Place = 0; Chunks.Num() > 1 && Place < Entries.Num(); ++Place)
     {
         const FAssetEntry& Entry = Entries[Place];
@@ -179,7 +197,7 @@ TResult<TArray<FGameChunk>> LGamePacksLibrary::FindChunks(const FAuthoringComman
                 }
             }
         }
-        Nodes[Place].bAlways = Named.Contains(Entry.Id.ToString(), ECaseSensitivity::Insensitive) || Named.Contains(MAssetRegistry::GetDisplayName(Entry), ECaseSensitivity::Insensitive);
+        Nodes[Place].bAlways = Nodes[Place].bAlways || Named.Contains(MAssetRegistry::GetDisplayName(Entry), ECaseSensitivity::Insensitive);
     }
     const TArray<int32> Owners = LChunkPlanLibrary::Make(Nodes);
     TArray<int32> Users;

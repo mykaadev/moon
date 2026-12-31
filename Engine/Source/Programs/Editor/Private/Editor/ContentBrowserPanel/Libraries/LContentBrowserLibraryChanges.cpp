@@ -1,6 +1,7 @@
 #include "Editor/ContentBrowserPanel/Libraries/LContentBrowserStepsLibrary.h"
 
 #include "Application/Objects/MApplication.h"
+#include "Assets/Libraries/LAssetTablesLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Commands/Libraries/LAssetCommandsLibrary.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
@@ -146,6 +147,44 @@ TResult<FString> LContentBrowserStepsLibrary::Delete(FContentBrowserData& Data, 
     return FString();
 }
 
+bool LContentBrowserStepsLibrary::CanMakeTable(const FContentBrowserData& Data, MEditor& Editor)
+{
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const auto Fits = [&Registry](const FAssetEntry* Entry)
+    {
+        const FAssetTypeDesc* const Type = Entry != nullptr ? Registry.GetAssetTypes().FindDesc(Entry->Type) : nullptr;
+        return Type != nullptr && Type->bInTables;
+    };
+    if (Data.SelectedFolder.IsEmpty())
+    {
+        return !Data.SelectedAssets.IsEmpty() && !Data.SelectedAssets.ContainsByPredicate([&](FAssetId Id) { return !Fits(Registry.FindAsset(Id)); });
+    }
+    return Data.SelectedFolder != ProjectRoot && Registry.GetEntries().ContainsByPredicate([&](const FAssetEntry& Entry)
+    {
+        return Fits(&Entry) && GetFolderOf(Editor, Entry) == Data.SelectedFolder;
+    });
+}
+
+TResult<FString> LContentBrowserStepsLibrary::MakeTable(FContentBrowserData& Data, MEditor& Editor)
+{
+    const bool bFolder = !Data.SelectedFolder.IsEmpty();
+    const TResult<FCommandResult> Made = RunCommand(Data, Editor, "table.make",
+        FCommandArguments().SetArgument(bFolder ? "folder" : "asset", bFolder ? Data.SelectedFolder : GetSelectionText(Data)));
+    ENGINE_RETURN_IF_ERROR(Made);
+    LContentBrowserLibrary::BrowseTo(Data, Editor, FAssetId(Made->Asset));
+
+    // A folder gave the table its name; one of chosen files still needs one
+    return bFolder ? TResult<FString>(Made->Message) : StartRename(Data, Editor);
+}
+
+TResult<FString> LContentBrowserStepsLibrary::SplitTable(FContentBrowserData& Data, MEditor& Editor)
+{
+    const TResult<FCommandResult> Made = RunCommand(Data, Editor, "table.split", FCommandArguments().SetArgument("asset", Data.Selected.ToString()));
+    ENGINE_RETURN_IF_ERROR(Made);
+    LContentBrowserLibrary::BrowseTo(Data, Editor, FAssetId(Made->Asset));
+    return Made->Message;
+}
+
 TResult<FString> LContentBrowserStepsLibrary::MakeFolder(FContentBrowserData& Data, MEditor& Editor)
 {
     FString Path = FString::Format("{}/New Folder", Data.Folder);
@@ -185,7 +224,7 @@ TResult<FString> LContentBrowserStepsLibrary::ShowInFileManager(const FContentBr
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     if (const FAssetEntry* const Entry = Registry.FindAsset(Data.Selected))
     {
-        ENGINE_RETURN_IF_ERROR(LPlatformShellLibrary::OpenFile(LPathLibrary::GetDirectory(Entry->File)));
+        ENGINE_RETURN_IF_ERROR(LPlatformShellLibrary::OpenFile(LPathLibrary::GetDirectory(LAssetTablesLibrary::GetFile(Entry->File))));
         return FString();
     }
 

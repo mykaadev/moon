@@ -42,24 +42,30 @@ TResult<void> LAssetValuesLibrary::Change(MHistory& History, MAssetRegistry& Ass
     return {};
 }
 
+TResult<const FStructInfo*> LAssetValuesLibrary::FindStruct(
+    const MAssetRegistry& Assets, const MComponentRegistry& Types, FName Type, FStringView Text, FStringView Name)
+{
+    // All files of such a type hold the same one; a data file names its own
+    const FAssetTypeDesc* const Desc = Assets.GetAssetTypes().FindDesc(Type);
+    if (Desc != nullptr && Desc->Struct != nullptr)
+    {
+        return Desc->Struct;
+    }
+    if (Type == FAssetsAssetTypes::Data)
+    {
+        return LDataFilesLibrary::FindStruct(Types, Text, Name);
+    }
+    return MakeError("'{}' is a {}, whose values have a form of their own. Its own window changes them.", Name,
+        Desc != nullptr ? Desc->GetNoun() : FString(Type.GetText()));
+}
+
 TResult<MStructObject> LAssetValuesLibrary::Parse(
     const MAssetRegistry& Assets, const MComponentRegistry& Types, const FAssetEntry& Entry, FStringView Text)
 {
     const FString Name = MAssetRegistry::GetDisplayName(Entry);
-    const FAssetTypeDesc* const Type = Assets.GetAssetTypes().FindDesc(Entry.Type);
-    const FStructInfo* Struct = Type != nullptr ? Type->Struct : nullptr;
-    if (Struct == nullptr && Entry.Type == FAssetsAssetTypes::Data)
-    {
-        const TResult<const FStructInfo*> Held = LDataFilesLibrary::FindStruct(Types, Text, Name);
-        ENGINE_RETURN_IF_ERROR(Held);
-        Struct = *Held;
-    }
-    if (Struct == nullptr)
-    {
-        return MakeError("'{}' is a {}, whose values have a form of their own. Its own window changes them.", Name,
-            Type != nullptr ? Type->GetNoun() : FString(Entry.Type.GetText()));
-    }
-    MStructObject Values = MStructObject(*Struct);
-    ENGINE_RETURN_IF_ERROR(LDataFilesLibrary::Read(*Struct, Values.Get(), Text, Name));
+    const TResult<const FStructInfo*> Struct = FindStruct(Assets, Types, Entry.Type, Text, Name);
+    ENGINE_RETURN_IF_ERROR(Struct);
+    MStructObject Values = MStructObject(**Struct);
+    ENGINE_RETURN_IF_ERROR(LDataFilesLibrary::Read(**Struct, Values.Get(), Text, Name));
     return Values;
 }

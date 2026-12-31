@@ -172,6 +172,7 @@ void LBuiltInAssetsLibrary::Register(MAssetEditorRegistry& Types)
 {
     Types.Register(MakeDesc<MInputAssetEditor>(FInputAssetTypes::InputActions));
     Types.Register(MakeDesc<MDataAssetEditor>(FAssetsAssetTypes::Data));
+    Types.Register(MakeDesc<MDataAssetEditor>(FAssetsAssetTypes::DataTable));
     Types.Register(MakeDesc<MWidgetAssetEditor>(FGameUIAssetTypes::Widget));
     Types.Register(MakeDesc<MStyleAssetEditor>(FGameUIAssetTypes::Style));
     Types.Register(MakeTexture());

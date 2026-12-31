@@ -61,7 +61,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Blockout](Toolkit/Blockout.md) | draw the rooms, stairs and doors of a level, and walk through them at once |
 | [Characters in Parts](Toolkit/CharactersInParts.md) | swap the weapon or the clothes of a 2D character, and let its arms attack while its legs walk |
 | [Cloth](Toolkit/Cloth.md) | hang up flags and curtains, and give a character a cape |
-| [Data Files](Toolkit/DataFiles.md) | keep the values of items, enemies and other things of one kind in a table |
+| [Data Files](Toolkit/DataFiles.md) | keep the values of items, enemies and other things of one kind in one table, with a row for each |
 | [Effects](Toolkit/Effects.md) | add fire, smoke, snow and explosions |
 | [Commands](Toolkit/Commands.md) | find and run everything by its name, and get lists of entities, assets and problems |
 | [Content Browser](Toolkit/ContentBrowser.md) | bring files into the game, find them again and keep them in order |

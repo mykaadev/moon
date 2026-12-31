@@ -18,6 +18,9 @@ public: // Variables
     /** Authored values: .toml */
     static constexpr FName Data = FName("Data");
 
+    /** Many assets in one file, such as every item of a game; each row has its own id */
+    static constexpr FName DataTable = FName("DataTable");
+
     /** An image: .png */
     static constexpr FName Texture = FName("Texture");
 

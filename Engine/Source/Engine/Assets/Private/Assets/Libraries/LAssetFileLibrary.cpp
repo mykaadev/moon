@@ -1,5 +1,6 @@
 #include "Assets/Libraries/LAssetFileLibrary.h"
 
+#include "Assets/Libraries/LAssetTablesLibrary.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
@@ -7,16 +8,51 @@
 #include "Core/Toml/Libraries/LTomlWriterLibrary.h"
 #include "Core/Toml/Types/FTomlNode.h"
 
+TResult<FString> LAssetFileLibrary::LoadWhole(FStringView Path)
+{
+    return LAssetTablesLibrary::IsRow(Path) ? LAssetTablesLibrary::ReadRow(Path) : LFileSystemLibrary::ReadTextFile(Path);
+}
+
+TResult<void> LAssetFileLibrary::SaveWhole(FStringView Path, FStringView Text)
+{
+    return LAssetTablesLibrary::IsRow(Path) ? LAssetTablesLibrary::WriteRow(Path, Text) : LFileSystemLibrary::WriteTextFile(Path, Text);
+}
+
+bool LAssetFileLibrary::Exists(FStringView Path)
+{
+    return LAssetTablesLibrary::IsRow(Path) ? LAssetTablesLibrary::HasRow(Path) : LFileSystemLibrary::Exists(Path);
+}
+
+TResult<void> LAssetFileLibrary::Move(FStringView From, FStringView To)
+{
+    const bool bFromRow = LAssetTablesLibrary::IsRow(From);
+    if (!bFromRow && !LAssetTablesLibrary::IsRow(To))
+    {
+        ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(To)));
+        return LFileSystemLibrary::Move(From, To);
+    }
+    if (bFromRow && LPathLibrary::IsSame(LPathLibrary::GetDirectory(From), LPathLibrary::GetDirectory(To)))
+    {
+        return LAssetTablesLibrary::RenameRow(From, LPathLibrary::GetBaseFileName(To));
+    }
+
+    // Written in its new place first, so that nothing is lost when that fails
+    const TResult<FString> Text = LoadWhole(From);
+    ENGINE_RETURN_IF_ERROR(Text);
+    ENGINE_RETURN_IF_ERROR(SaveWhole(To, *Text));
+    return bFromRow ? LAssetTablesLibrary::RemoveRow(From) : LFileSystemLibrary::DeleteFile(From);
+}
+
 TResult<FAssetMeta> LAssetFileLibrary::LoadMeta(FStringView Path, TArray<FString>* OutWarnings)
 {
-    const TResult<FString> Text = LFileSystemLibrary::ReadTextFileUntil(Path, DataMark);
+    const TResult<FString> Text = LoadHead(Path);
     ENGINE_RETURN_IF_ERROR(Text);
     return ParseMeta(*Text, Path, OutWarnings);
 }
 
 FAssetMeta LAssetFileLibrary::LoadMetaOf(FStringView Path)
 {
-    TResult<FAssetMeta> Read = LFileSystemLibrary::IsFile(Path) ? LoadMeta(Path) : TResult<FAssetMeta>(FAssetMeta());
+    TResult<FAssetMeta> Read = Exists(Path) ? LoadMeta(Path) : TResult<FAssetMeta>(FAssetMeta());
     return Read.IsOk() ? Read.StealValue() : FAssetMeta();
 }
 
@@ -73,7 +109,7 @@ TResult<FAssetMeta> LAssetFileLibrary::ParseMeta(FStringView Text, FStringView P
 
 TResult<TArray<uint8>> LAssetFileLibrary::LoadData(FStringView Path)
 {
-    const TResult<FString> Whole = LFileSystemLibrary::ReadTextFile(Path);
+    const TResult<FString> Whole = LoadWhole(Path);
     ENGINE_RETURN_IF_ERROR(Whole);
     const FStringView Data = GetData(*Whole);
     TArray<uint8> Bytes;
@@ -88,32 +124,42 @@ TResult<TArray<uint8>> LAssetFileLibrary::ReadBytes(FStringView Path)
 
 TResult<FString> LAssetFileLibrary::LoadText(FStringView Path)
 {
-    const TResult<FString> Whole = LFileSystemLibrary::ReadTextFile(Path);
+    const TResult<FString> Whole = LoadWhole(Path);
     ENGINE_RETURN_IF_ERROR(Whole);
     return FString(GetData(*Whole));
+}
+
+int32 LAssetFileLibrary::FindDataMark(FStringView Whole)
+{
+    // On a line of its own, as the head can hold the same characters in a text
+    for (int32 Found = Whole.Find(DataMark); Found != IndexNone; Found = Whole.Find(DataMark, ECaseSensitivity::Sensitive, Found + 1))
+    {
+        int32 After = Found + DataMark.Len();
+        After += After < Whole.Len() && Whole[After] == '\r' ? 1 : 0;
+        if ((Found == 0 || Whole[Found - 1] == '\n') && (After == Whole.Len() || Whole[After] == '\n'))
+        {
+            return Found;
+        }
+    }
+    return IndexNone;
+}
+
+FStringView LAssetFileLibrary::GetHead(FStringView Whole)
+{
+    const int32 Mark = FindDataMark(Whole);
+    return Mark == IndexNone ? Whole : Whole.Left(Mark);
 }
 
 FStringView LAssetFileLibrary::GetData(FStringView Whole)
 {
     // The data starts on the line after the mark, which follows the head's last line
-    int32 Start = 0;
-    while (Start <= Whole.Len())
+    const int32 Mark = FindDataMark(Whole);
+    if (Mark == IndexNone)
     {
-        const int32 Found = Whole.Find(DataMark, ECaseSensitivity::Sensitive, Start);
-        if (Found == IndexNone)
-        {
-            return Whole;
-        }
-        const bool bLineStart = Found == 0 || Whole[Found - 1] == '\n';
-        int32 After = Found + DataMark.Len();
-        After += After < Whole.Len() && Whole[After] == '\r' ? 1 : 0;
-        if (bLineStart && (After == Whole.Len() || Whole[After] == '\n'))
-        {
-            return Whole.RightChop(LMathLibrary::Min(After + 1, Whole.Len()));
-        }
-        Start = Found + 1;
+        return Whole;
     }
-    return Whole;
+    const int32 LineEnd = Whole.Find("\n", ECaseSensitivity::Sensitive, Mark);
+    return LineEnd == IndexNone ? FStringView() : Whole.RightChop(LineEnd + 1);
 }
 
 int32 LAssetFileLibrary::GetDataLine(FStringView Whole)
@@ -129,33 +175,39 @@ int32 LAssetFileLibrary::GetDataLine(FStringView Whole)
 
 TResult<void> LAssetFileLibrary::Save(FStringView Path, const FAssetMeta& Meta, FStringView Data)
 {
-    return LFileSystemLibrary::WriteTextFile(Path, MakeText(Meta, Data));
+    return SaveWhole(Path, MakeText(Meta, Data));
 }
 
 TResult<void> LAssetFileLibrary::SaveMeta(FStringView Path, const FAssetMeta& Meta)
 {
-    const TResult<FString> Whole = LFileSystemLibrary::ReadTextFile(Path);
+    const TResult<FString> Whole = LoadWhole(Path);
     ENGINE_RETURN_IF_ERROR(Whole);
     return Save(Path, Meta, GetData(*Whole));
 }
 
 TResult<void> LAssetFileLibrary::SaveData(FStringView Path, FStringView Data)
 {
-    const TResult<FString> Head = LFileSystemLibrary::ReadTextFileUntil(Path, DataMark);
+    const TResult<FString> Head = LoadHead(Path);
     ENGINE_RETURN_IF_ERROR(Head);
-    return LFileSystemLibrary::WriteTextFile(Path, FString::Format("{}{}\n{}", *Head, DataMark, Data));
+    return SaveWhole(Path, MakeText(*Head, Data));
 }
 
 TResult<FString> LAssetFileLibrary::LoadHead(FStringView Path)
 {
-    return LFileSystemLibrary::ReadTextFileUntil(Path, DataMark);
+    if (!LAssetTablesLibrary::IsRow(Path))
+    {
+        return LFileSystemLibrary::ReadTextFileUntil(Path, DataMark);
+    }
+    const TResult<FString> Whole = LAssetTablesLibrary::ReadRow(Path);
+    ENGINE_RETURN_IF_ERROR(Whole);
+    return FString(GetHead(*Whole));
 }
 
 TResult<void> LAssetFileLibrary::SaveHead(FStringView Path, FStringView Head)
 {
-    const TResult<FString> Whole = LFileSystemLibrary::ReadTextFile(Path);
+    const TResult<FString> Whole = LoadWhole(Path);
     ENGINE_RETURN_IF_ERROR(Whole);
-    return LFileSystemLibrary::WriteTextFile(Path, FString::Format("{}{}\n{}", Head, DataMark, GetData(*Whole)));
+    return SaveWhole(Path, MakeText(Head, GetData(*Whole)));
 }
 
 TResult<FAssetMeta> LAssetFileLibrary::Create(FStringView Path, FStringView Type, FStringView Data, FStringView Source)
@@ -170,7 +222,12 @@ TResult<FAssetMeta> LAssetFileLibrary::Create(FStringView Path, FStringView Type
 
 FString LAssetFileLibrary::MakeText(const FAssetMeta& Meta, FStringView Data)
 {
-    return FString::Format("{}{}\n{}", WriteMeta(Meta), DataMark, Data);
+    return MakeText(WriteMeta(Meta), Data);
+}
+
+FString LAssetFileLibrary::MakeText(FStringView Head, FStringView Data)
+{
+    return FString::Format("{}{}\n{}", Head, DataMark, Data);
 }
 
 FString LAssetFileLibrary::WriteMeta(const FAssetMeta& Meta)

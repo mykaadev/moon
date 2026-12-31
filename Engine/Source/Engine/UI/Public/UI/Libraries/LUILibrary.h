@@ -302,8 +302,9 @@ public: // Functions
 
     // Tables, lists and properties
 
-    /** Starts a striped table; when true, fill it, then call EndTable */
-    [[nodiscard]] static bool BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height = 0.0f, bool bShowHeader = true, FUISite Site = FUISite::Here());
+    /** Starts a striped table; when true, fill it, then call EndTable. With Sort a click on a header changes it */
+    [[nodiscard]] static bool BeginTable(
+        FStringView Id, TArrayView<const FUIColumn> Columns, float Height = 0.0f, bool bShowHeader = true, struct FUITableSort* Sort = nullptr, FUISite Site = FUISite::Here());
 
     /** The height of a table that shows Rows rows of one line each without scrolling, in pixels */
     [[nodiscard]] static float GetTableHeight(int32 Rows, bool bShowHeader = true);
@@ -370,6 +371,9 @@ public: // Functions
 
     /** True while the panel being drawn, or a region inside it, has the keyboard focus */
     [[nodiscard]] static bool IsPanelFocused();
+
+    /** True while the region being drawn, or one inside it, has the keyboard focus, and not another part of the panel */
+    [[nodiscard]] static bool IsRegionFocused();
 
     /** True in the frame Shortcut's keys are pressed, such as "Ctrl Shift N" */
     [[nodiscard]] static bool IsShortcutPressed(FStringView Shortcut, bool bWhileTyping = false);
@@ -653,6 +657,9 @@ private: // Functions
 
     /** Starts drawing text in Font, Scale times as large as the style says */
     static void PushFont(EUIFont Font, float Scale = 1.0f);
+
+    /** Draws the header cell of the table column Label, the Column-th; a click on it changes Sort unless that is null */
+    static void DrawTableHeader(FStringView Label, int32 Column, struct FUITableSort* Sort);
 
     /** Draws a square button of Type with a centered icon and tooltip; true when pressed */
     [[nodiscard]] static bool DrawIconButton(FUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor);

@@ -69,6 +69,12 @@ public: // Functions
     /** Every asset of the type Type, sorted by file */
     [[nodiscard]] TArray<FAssetEntry> GetEntries(FName Type) const;
 
+    /** The table that has Row; null for an asset with a file of its own */
+    [[nodiscard]] const FAssetEntry* FindTable(const FAssetEntry& Row) const;
+
+    /** The rows of the table Table, in the order of its file */
+    [[nodiscard]] TArray<FAssetEntry> GetRows(const FAssetEntry& Table) const;
+
     /** The asset files that the last scan left out, such as one whose head cannot be read */
     [[nodiscard]] const TArray<FAssetProblem>& GetProblems() const { return Problems; }
 
@@ -118,6 +124,28 @@ public: // Functions
     [[nodiscard]] const MAssetTypeRegistry& GetAssetTypes() const { return AssetTypes; }
 
 private: // Types
+    /** A row of a table, as its file said when it was last read */
+    struct FRowHead
+    {
+        /** Its path through the table, as LAssetTablesLibrary tells */
+        FString Path;
+
+        /** Its id; invalid when its head cannot be read */
+        FAssetId Id;
+
+        /** The name of its type */
+        FString Type;
+
+        /** Why its head cannot be read, or empty */
+        FString Problem;
+
+        /** The hash of its text, which tells the rows that changed from the others */
+        uint64 Hash = 0;
+
+        /** True when Other is the same asset, whatever its values */
+        [[nodiscard]] bool IsSameAsset(const FRowHead& Other) const { return Path == Other.Path && Id == Other.Id && Type == Other.Type && Problem == Other.Problem; }
+    };
+
     /** What the head of an asset file said when it was last read */
     struct FAssetHead
     {
@@ -136,6 +164,9 @@ private: // Types
         /** What else is wrong with it */
         TArray<FString> Warnings;
 
+        /** The rows of a table, in their order */
+        TArray<FRowHead> Rows;
+
         /** The file's change stamp then; not set when something is wrong, so that each scan reads the file and tells it again */
         TOptional<uint64> Stamp;
     };
@@ -151,6 +182,10 @@ private: // Functions
     /** Adds the assets of Directory and what is wrong with them, and the heads of its files to OutHeads */
     TResult<void> ScanFolder(FStringView Directory, FStringView Module, TMap<FString, FAssetHead>& OutHeads);
 
+    /** True when the file at File has the name Name, with or without its extension, in any letter case and with or without spaces.
+     * It makes no text, so every asset can be asked */
+    [[nodiscard]] static bool HasName(FStringView File, FStringView Name);
+
     /** True when Wanted names the asset at Path, by name or path */
     [[nodiscard]] static bool IsNamedBy(FStringView Path, FStringView Wanted);
 
@@ -165,6 +200,15 @@ private: // Functions
 
     /** The head of File, read only when the known one is not of the file as it is now */
     [[nodiscard]] FAssetHead ReadHead(const FString& File) const;
+
+    /** The rows of the table File; why they cannot be read, or empty */
+    [[nodiscard]] static FString ReadRows(const FString& File, TArray<FRowHead>& OutRows);
+
+    /** Adds an asset that a scan found, or what is wrong with it */
+    void AddFound(FAssetId Id, const FString& Type, const FString& File, FStringView Module, const FString& Problem);
+
+    /** Has the next PollChanges give out the rows whose values differ between Old and New, the heads of a table */
+    void AddChangedRows(const FAssetHead& Old, const FAssetHead& New);
 
     /** The name of Type, a type no module registered, kept by the registry */
     [[nodiscard]] FName GetUnknownType(const FString& Type);

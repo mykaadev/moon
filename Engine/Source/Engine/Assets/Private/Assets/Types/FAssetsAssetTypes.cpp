@@ -17,6 +17,7 @@ void FAssetsAssetTypes::Register(MAssetTypeRegistry& AssetTypes)
     DataDesc.Name = Data;
     DataDesc.Extensions = {"toml"};
     DataDesc.bTextReferences = true;
+    DataDesc.bInTables = true;
     DataDesc.Icon = EUIIcon::Braces;
     DataDesc.Hue = EUIHue::Amber;
     DataDesc.Tone = EUITone::Normal;
@@ -24,6 +25,19 @@ void FAssetsAssetTypes::Register(MAssetTypeRegistry& AssetTypes)
     DataDesc.Order = 6;
     DataDesc.NewText = FStringView("");
     AssetTypes.Register(DataDesc);
+
+    // Its rows are assets of their own, which name what they use themselves
+    FAssetTypeDesc TableDesc;
+    TableDesc.Name = DataTable;
+    TableDesc.Label = "Data Table";
+    TableDesc.Noun = "data table";
+    TableDesc.Icon = EUIIcon::Grid;
+    TableDesc.Hue = EUIHue::Amber;
+    TableDesc.Tone = EUITone::Normal;
+    TableDesc.Summary = "many data assets in one file";
+    TableDesc.Order = 7;
+    TableDesc.NewText = FStringView("");
+    AssetTypes.Register(TableDesc);
 
     FAssetTypeDesc MeshDesc;
     MeshDesc.Name = Mesh;

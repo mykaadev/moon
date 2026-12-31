@@ -12,8 +12,8 @@ public: // Functions
     /** Writes that Moves are being made in the project of ContentDirectory */
     [[nodiscard]] static TResult<void> Write(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves);
 
-    /** Adds that Move is being made to what Write wrote, which costs the same however many moves there are */
-    [[nodiscard]] static TResult<void> Append(FStringView ContentDirectory, const FAssetMove& Move);
+    /** Adds that Moves are being made to what Write wrote, which costs the same however many moves there are */
+    [[nodiscard]] static TResult<void> Append(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves);
 
     /** The change is complete, so nothing has to be taken back */
     static TResult<void> Clear(FStringView ContentDirectory);

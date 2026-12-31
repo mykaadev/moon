@@ -88,9 +88,9 @@ The main thread takes the result from the worker, and the mesh is ready to draw.
 
 ## Files that change
 
-<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges(", "to": "NextChangedAssets.AddUnique(Entry->Id);", "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "450f901ede30"} -->
+<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges(", "to": "NextChangedAssets.AddUnique(Entry->Id);", "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "318bee4d708e"} -->
 
-When an asset file changes, or an entity file of a scene or prefab, its asset goes on a list. Each cache reads the list and loads the new file. The registry scans its folders again only when a file came or went, or when a file has another id or type than before.
+When an asset file changes, or an entity file of a scene or prefab, its asset goes on a list. Each cache reads the list and loads the new file. The registry scans its folders again only when a file or a row of a table came or went, or when a file has another id or type than before. Of a table, only the rows that changed go on the list.
 
 [`Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp)
 

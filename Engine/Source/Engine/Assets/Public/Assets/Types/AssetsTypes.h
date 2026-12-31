@@ -15,7 +15,7 @@ struct FAssetEntry final
     /** The type of asset, the name of its registered type, such as "Texture" */
     FName Type;
 
-    /** The asset file, such as Content/Sprites/Ship.asset */
+    /** The asset file, such as Content/Sprites/Ship.asset; for a row of a table Content/Items.asset/Iron.asset, as LAssetTablesLibrary tells */
     FString File;
 
     /** The module whose Content folder holds it, such as "Blockout"; empty for the project's own */
@@ -50,6 +50,9 @@ public: // Variables
 
     /** Whether its file is TOML that can name other assets by id */
     bool bTextReferences = false;
+
+    /** Whether its assets can be rows of a table. Only for one whose code reads files with LAssetFileLibrary or MAssetRegistry::LoadText */
+    bool bInTables = false;
 
     /** The icon of the type in the editor */
     FUIIcon Icon = EUIIcon::None;

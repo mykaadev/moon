@@ -39,7 +39,8 @@ public: // Functions
     /** The shown asset's name, without extension; empty before one is opened */
     [[nodiscard]] static FString GetTitle(const FAssetViewerData& Data, class MEditor& Editor);
 
+    /** The section Name, such as Used By: each asset of Users once, as rows that open it */
+    [[nodiscard]] static FAssetFactSectionView MakeUsers(FStringView Name, const FAssetUsers& Users, class MEditor& Editor);
+
 private: // Functions
-    /** The Used By section: each asset whose file points at the shown one, once */
-    [[nodiscard]] static FAssetFactSectionView MakeUsers(const FAssetViewerData& Data, class MEditor& Editor);
 };

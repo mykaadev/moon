@@ -87,6 +87,7 @@ if (Crate.IsError())
 | `AnimationSet` | `.asset` | All that a character can play. See [Animation](Animation.md) |
 | `TerrainSculpt` | made in the editor | What the brushes changed on a [terrain](Terrain.md) |
 | `Data` | `.toml` | Your own data |
+| `DataTable` | made in the editor | Many data assets in one file, a row for each. See [Data Files](../Toolkit/DataFiles.md) |
 
 Each type belongs to the module that loads it. The module registers the type in `MAssetTypeRegistry` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/Types/FAudioAssetTypes.h`.
 
@@ -225,15 +226,33 @@ A new file in `Content` becomes a `.asset` file in the programs that link the pr
 
 ### Make your own data type
 
-Use this for the values of your game, such as items and enemies. Each file holds one of them.
+Use this for the values of your game, such as items and enemies. Each file holds one of them, or a table holds them all.
 
 1. Write a struct with [properties](Reflection.md), such as `FItem`, and register it in `Register` of your module: `Types.RegisterStruct<FItem>();`
 2. Build the project and open the editor.
-3. Make a new **Data** asset, open it, and select **Item**.
+3. Make a new **Data Table**, open it, and select **Item**. For a single file, make a **Data** asset.
 
 When each item needs values of its own kind, such as effects, give the struct a list of `TAnyOf`. Refer to [Properties](Reflection.md#hold-a-value-of-any-type-of-a-kind).
 
-The tab shows the values of the file beside a table of all your items. You can change both. **New Item** makes the next one.
+The tab shows a table of all your items, and the values of the chosen one beside it. You can change both. [Data Files](../Toolkit/DataFiles.md) shows all that the table can do.
+
+A row of a table is an asset like any other. It has its own id, so your code reads it in the same way as a file, and it can move out of the table and back while everything that uses it keeps working. In the table's file, each row starts with a line `#~ asset` and its name, then comes the text that a file of its own would have:
+
+```toml
+[Asset]
+Id = "0d2f8a52-5a0c-4a7e-9d9c-3a1f7a1b6c11"
+Type = "DataTable"
+#~ data
+#~ asset Iron
+[Asset]
+Id = "7eaca766-22ad-420e-8109-690bde84d0af"
+Type = "Data"
+#~ data
+[Item]
+Title = "Iron"
+```
+
+When your module has a type of its own whose files hold one struct, set `bInTables` in its `FAssetTypeDesc`, and tables take it too. `LDataAssetTypesLibrary` does this for you.
 
 Your game reads a file through `SDataLibrarySubsystem`:
 

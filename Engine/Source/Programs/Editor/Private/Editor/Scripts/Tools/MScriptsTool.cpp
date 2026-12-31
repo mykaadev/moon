@@ -862,7 +862,7 @@ TResult<FCommandResult> MScriptsTool::Expect(const FCommandArguments& Arguments)
         What = FString::Format("text '{}' in {}", *Holds, MAssetRegistry::GetDisplayName(*Entry));
 
         // The asset file holds its head and its data
-        const TResult<FString> Text = LFileSystemLibrary::ReadTextFile(Entry->File);
+        const TResult<FString> Text = LAssetFileLibrary::LoadWhole(Entry->File);
         bFound = Text.IsOk() && Text->Contains(*Holds);
     }
     else if (const FString* const Known = Arguments.FindArgument("asset"))

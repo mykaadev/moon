@@ -11,11 +11,11 @@ WAssetFieldsWidget::WAssetFieldsWidget(FAssetFieldsData& InData, float InWidth)
 }
 
 bool WAssetFieldsWidget::Draw(FStringView Name, const FStructInfo& Struct, void* Object, FPropertyGridContext Context,
-    const FPropertyEditFunction& OnBeforeEdit)
+    const FPropertyEditFunction& OnBeforeEdit, FStringView Title)
 {
     {
         const WUICanvasWidget Header(FString::Format("Facts.{}Header", Name), FVector2(Width, LUILibrary::Scaled(LUILibrary::GetStyle().Metrics.RowHeight)));
-        DrawHeader(Header, Name, 0.0f);
+        DrawHeaderRow(Header, Name, Title.IsEmpty() ? Name : Title, 0.0f, nullptr);
     }
     Context.Search = Data.Search;
     const MUIDisabledScope Disabled(Data.bReadOnly);

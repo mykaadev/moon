@@ -1,0 +1,64 @@
+# A folder of data files becomes one table with a row for each, whose rows are changed, made, sorted and taken out again
+asset.duplicate --asset=Items/Iron,Items/Ice,Items/Crystal --folder=Content/Trial
+table.make --folder=Content/Trial
+script.expect --asset=Trial/Iron --holds=Title = "Iron"
+# A row opens in the tab of its table
+asset.view Trial/Iron
+script.wait --frames=12
+script.expect --front=Asset.Trial
+capture.screenshot --file=DataTable/Table.png --panel=Asset.Trial
+# A text that is left by a click on another row belongs to the row it was typed for. The title is at the right
+script.mouse --panel=Asset.Trial --at=1802,284
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Old Iron
+script.wait --frames=2
+script.mouse --panel=Asset.Trial --at=60,112
+script.wait --frames=12
+script.expect --asset=Trial/Iron --holds=Title = "Old Iron"
+script.expect --asset=Trial/Ice --holds=Title = "Ice"
+# A new row, and its name
+script.mouse --panel=Asset.Trial --on=Button/New Row
+script.wait --frames=12
+script.expect --asset=Trial/New Sandbox Item
+script.key F2
+script.wait --frames=6
+script.type Copper
+script.wait --frames=2
+script.key Return
+script.wait --frames=12
+script.expect --asset=Trial/Copper
+# A copy, which the keys of this tab make and undo takes back
+script.key Ctrl D
+script.wait --frames=12
+script.expect --asset=Trial/Copper_2
+edit.undo
+script.wait --frames=12
+script.expect --asset=Trial/Copper_2 --missing
+script.expect --asset=Trial/Copper
+# What a copy puts on the clipboard for a spreadsheet, a paste takes in: here as a row that is gone
+asset.set Trial/Copper --path=Price --value=77
+script.wait --frames=12
+script.key Ctrl C
+script.wait --frames=2
+script.key Delete
+script.wait --frames=12
+script.expect --asset=Trial/Copper --missing
+script.key Ctrl V
+script.wait --frames=12
+script.expect --asset=Trial/Copper --holds=Price = 77
+# Sorted by price, and the menu of the whole table
+script.mouse --panel=Asset.Trial --on=TableHeader/Price
+script.wait --frames=6
+script.mouse --panel=Asset.Trial --on=IconButton/More
+script.wait --frames=6
+capture.screenshot --file=DataTable/Menu.png --panel=Asset.Trial
+script.key Escape
+script.wait --frames=4
+# Files again, with the values they had
+table.split Trial
+script.wait --frames=12
+script.expect --asset=Trial/Copper --holds=Price = 77
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

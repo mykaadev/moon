@@ -9,9 +9,10 @@ class WPropertyTableWidget final
 public: // Functions
     WPropertyTableWidget() = delete;
 
-    /** Draws Rows as the table Id, Height pixels tall or 0 for all there is; what happened in it */
+    /** Draws Rows as the table Id, Height pixels tall or 0 for all there is; what happened in it.
+     * With Sort a click on a header changes it, and the caller gives Rows in that order: column 0 is the name, then those of BuildColumns */
     [[nodiscard]] static FPropertyTableEvent Draw(FStringView Id, TArrayView<const FPropertyTableRow> Rows, const FPropertyGridContext& Context,
-        float Height = 0.0f, const TFunction<void(int32 Row, const FPropertyEdit& Edit)>& OnBeforeEdit = {});
+        float Height = 0.0f, const TFunction<void(int32 Row, const FPropertyEdit& Edit)>& OnBeforeEdit = {}, struct FUITableSort* Sort = nullptr);
 
 private:
     /** Draws the value of Row's object at the column Path; true when it changed */
