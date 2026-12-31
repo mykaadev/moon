@@ -65,7 +65,7 @@ Make a second layer. In **Details**, give it a lower **Draw Order** than the fir
 
 ## See what is solid
 
-Open **Show** in the viewport, or type `show colliders` while the game runs. Straight ground is one line, however many tiles it has.
+Open **Show > Physics** in the viewport and turn on **Static Colliders**, or type `show colliders` while the game runs. Straight ground is one line, however many tiles it has.
 
 ![The level with the outline of its ground in green](Images/Tiles-Colliders.png)
 

@@ -53,8 +53,8 @@ struct FDebugCategory final
     /** True for a mode: switching it on switches the other modes off, and it is never saved */
     bool bMode = false;
 
-    /** A mode's place on the editor viewport's bar, from 1 at the left; 0 keeps it off the bar */
-    int32 BarOrder = 0;
+    /** A mode's place in the editor's Show menu, from 1 at the top; 0 puts it under Other Modes */
+    int32 MenuOrder = 0;
 
     /** True for a category of collision shapes, which the Collision toggle shows together */
     bool bCollision = false;

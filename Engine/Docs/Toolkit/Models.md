@@ -15,7 +15,7 @@ The picture shows `Meshes/LeafyTree` of the project Sandbox.
 | Come closer | Turn the wheel |
 | See all of it again | Press `F` with the mouse over the picture |
 
-The menu **Show** has a grid, the box around the model, and its **Sockets**: named places where you attach things, such as a sword in a hand. **View Mode** shows only a part of the look, such as the triangles.
+The menu **Show** has a grid, the box around the model, and its **Sockets**: named places where you attach things, such as a sword in a hand. The view modes at its top show only a part of the look, such as the triangles.
 
 ## Correct its size
 

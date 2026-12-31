@@ -4,20 +4,19 @@
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/Objects/MEditor.h"
-#include "EditorFramework/Menus/Libraries/LMenusLibrary.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 
 // How many sizes a snap's menu has
 static constexpr int32 SizeCount = 8;
-
-// The smallest size that a snap can have
-static constexpr float SmallestSnap = 0.001f;
 
 // What each snap is
 struct FViewportSnapInfo
 {
     // Its name in view.snapSize, such as "location"
     FStringView Name;
+
+    // Its name in the menu, as that of the tool that follows it
+    FStringView Title;
 
     // The setting that keeps its size
     FStringView Setting;
@@ -31,11 +30,8 @@ struct FViewportSnapInfo
     // The unit in words, such as " cm"
     FStringView Unit;
 
-    // The unit on the bar, which has little room
-    FStringView ShortUnit;
-
-    // The picture on the bar
-    FUIIcon Icon;
+    // Digits after the decimal point of its sizes
+    int32 Decimals;
 
     // The size it starts with
     float Default;
@@ -46,12 +42,12 @@ struct FViewportSnapInfo
 
 // The snaps, in the order of EViewportSnap
 static constexpr FViewportSnapInfo SnapInfos[] = {
-    {"location", "editor.SnapLocation", "The steps that the gizmo moves in, in centimeters", "Snap location to", " cm", "",
-        EUIIcon::Grid, 1.0f, {1.0f, 5.0f, 10.0f, 16.0f, 32.0f, 50.0f, 64.0f, 100.0f}},
-    {"rotation", "editor.SnapRotation", "The steps that the gizmo turns in, in degrees", "Snap rotation to", "\xC2\xB0",
-        "\xC2\xB0", EUIIcon::RotateCw, 1.0f, {1.0f, 5.0f, 10.0f, 15.0f, 22.5f, 30.0f, 45.0f, 90.0f}},
-    {"scale", "editor.SnapScale", "The steps that the gizmo scales in", "Snap scale to", "", "", EUIIcon::Scaling, 0.25f,
-        {0.01f, 0.05f, 0.1f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f}},
+    {"location", "Move", "editor.SnapLocation", "The steps that the gizmo moves in, in centimeters", "Snap location to", " cm",
+        1, 1.0f, {1.0f, 5.0f, 10.0f, 16.0f, 32.0f, 50.0f, 64.0f, 100.0f}},
+    {"rotation", "Rotate", "editor.SnapRotation", "The steps that the gizmo turns in, in degrees", "Snap rotation to", "\xC2\xB0",
+        1, 1.0f, {1.0f, 5.0f, 10.0f, 15.0f, 22.5f, 30.0f, 45.0f, 90.0f}},
+    {"scale", "Scale", "editor.SnapScale", "The steps that the gizmo scales in", "Snap scale to", "",
+        3, 0.25f, {0.01f, 0.05f, 0.1f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f}},
 };
 
 const FViewportSnapInfo& LViewportSnapsLibrary::GetInfo(EViewportSnap Snap)
@@ -69,7 +65,7 @@ void LViewportSnapsLibrary::RegisterSettings(FViewportData& Data, MEditor& Edito
         Size.Description = FString(Info.Description);
         Size.Section = "Editor";
         Size.bPreference = true;
-        Size.Min = SmallestSnap;
+        Size.Min = SmallestSize;
         Size.Units = FString(Info.Unit).TrimStartAndEnd();
         Data.SnapSizes[static_cast<int32>(Snap)] =
             Editor.GetApplication().GetSubsystem<MSettingRegistry>().Register<float>(MoveTemp(Size), float(Info.Default));
@@ -97,6 +93,17 @@ void LViewportSnapsLibrary::RegisterCommands(MEditorTool& Tool, FViewportData& D
     };
     Tool.RegisterCommand(MoveTemp(SizeCommand));
 
+    FCommandDesc SwitchCommand("view.snap", "Toggle Snap");
+    SwitchCommand.Category = "Viewport";
+    SwitchCommand.Description = "Switches the snap of the tool in use on or off: location, rotation or scale.";
+    SwitchCommand.Run = [&Data](const FCommandArguments&) -> TResult<FCommandResult>
+    {
+        const EViewportSnap Snap = GetSnapOfTool(Data);
+        Toggle(Data, Snap);
+        return FCommandResult(FString::Format("The snap of {} is {}.", GetInfo(Snap).Name, IsOn(Data, Snap) ? "on" : "off"));
+    };
+    Tool.RegisterCommand(MoveTemp(SwitchCommand));
+
     for (const bool bLarger : {false, true})
     {
         FCommandDesc StepCommand(bLarger ? "view.snapLarger" : "view.snapSmaller", bLarger ? "Larger Snap" : "Smaller Snap");
@@ -123,6 +130,16 @@ void LViewportSnapsLibrary::Toggle(FViewportData& Data, EViewportSnap Snap)
     bOn = !bOn;
 }
 
+EViewportSnap LViewportSnapsLibrary::GetSnapOfTool(const FViewportData& Data)
+{
+    switch (Data.Tool)
+    {
+    case EViewportTool::Rotate: return EViewportSnap::Rotation;
+    case EViewportTool::Scale:  return EViewportSnap::Scale;
+    default:                    return EViewportSnap::Location;
+    }
+}
+
 float LViewportSnapsLibrary::GetSize(const FViewportData& Data, EViewportSnap Snap)
 {
     // A size that is no step at all, typed in the settings, counts as the one it starts with
@@ -133,30 +150,16 @@ float LViewportSnapsLibrary::GetSize(const FViewportData& Data, EViewportSnap Sn
 FViewportSnapView LViewportSnapsLibrary::Describe(const FViewportData& Data, EViewportSnap Snap)
 {
     const FViewportSnapInfo& Info = GetInfo(Snap);
-    const float Size = GetSize(Data, Snap);
     FViewportSnapView View;
-    View.Id = FString::Format("Viewport.Snap.{}", Info.Name);
-    View.Label = FString::Format("{}{}", Size, Info.ShortUnit);
-    View.Tooltip = FString::Format("{} {}{}\nRight-click for other sizes, or press [ and ]", Info.Tip, Size, Info.Unit);
-    View.Icon = Info.Icon;
+    View.Name = Info.Title;
+    View.Size = GetSize(Data, Snap);
+    View.Sizes = Info.Sizes;
+    View.Unit = Info.Unit.TrimStart();
+    View.Decimals = Info.Decimals;
+    View.Label = FString::Format("{}{}", View.Size, Info.Unit);
     View.bOn = IsOn(Data, Snap);
+    View.Tooltip = FString::Format("{} {}\nClick to turn it {}. Press [ and ] for other sizes", Info.Tip, View.Label, View.bOn ? "off" : "on");
     return View;
-}
-
-TArray<FMenuItem> LViewportSnapsLibrary::BuildMenu(const FViewportData& Data, MEditor& Editor, EViewportSnap Snap)
-{
-    const FViewportSnapInfo& Info = GetInfo(Snap);
-    const float Current = GetSize(Data, Snap);
-    TArray<FMenuItem> Items;
-    for (const float Size : Info.Sizes)
-    {
-        const FString Text = FString::Format("{}", Size);
-        FMenuItem Item = LMenusLibrary::Command(Editor, "view.snapSize",
-            FCommandArguments().SetArgument("snap", Info.Name).SetArgument("size", Text), FString::Format("{}{}", Text, Info.Unit));
-        Item.bChecked = Size == Current;
-        Items.Add(MoveTemp(Item));
-    }
-    return Items;
 }
 
 float LViewportSnapsLibrary::GetNextSize(TArrayView<const float> Sizes, float Size, bool bLarger)
@@ -194,9 +197,7 @@ TResult<FCommandResult> LViewportSnapsLibrary::RunSize(FViewportData& Data, MEdi
 
 FCommandResult LViewportSnapsLibrary::RunStep(FViewportData& Data, MEditor& Editor, bool bLarger)
 {
-    const EViewportSnap Snap = Data.Tool == EViewportTool::Rotate ? EViewportSnap::Rotation
-        : Data.Tool == EViewportTool::Scale                       ? EViewportSnap::Scale
-                                                                  : EViewportSnap::Location;
+    const EViewportSnap Snap = GetSnapOfTool(Data);
     return SetSize(Data, Editor, Snap, GetNextSize(GetInfo(Snap).Sizes, GetSize(Data, Snap), bLarger));
 }
 

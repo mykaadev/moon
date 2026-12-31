@@ -1,5 +1,6 @@
 #include "UI/Libraries/LUIDrawLibrary.h"
 
+#include "UI/Libraries/LUIGlyphsLibrary.h"
 #include "UI/Libraries/LUIImGuiLibrary.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Libraries/LUIStylesLibrary.h"
@@ -33,81 +34,170 @@ void LUIDrawLibrary::Chip(FStringView Text, const FUIChipColors& Colors, float R
     ImGui::ItemAdd(ImRect(Start, ImVec2(Start.x + Room.x, Start.y + Room.y)), 0);
 }
 
+/** The parts of a menu row, in pixels at the normal size: the icon or mark at its left with the room after it, and the arrow of a submenu */
+static constexpr float MenuIcon = 14.0f;
+static constexpr float MenuGap = 7.0f;
+static constexpr float MenuNoteGap = 18.0f;
+static constexpr float MenuArrow = 11.0f;
+static constexpr float BadgePadding = 5.0f;
+
+/** The side of the box of a switch in a menu, and of the circle of a choice */
+static constexpr float MenuBox = 12.0f;
+
 float LUIDrawLibrary::GetMenuRowHeight()
 {
-    return LUILibrary::Scaled(LUILibrary::GetStyle().Metrics.RowHeight + 2.0f) - ImGui::GetStyle().ItemSpacing.y;
+    return LUILibrary::Scaled(LUILibrary::GetStyle().Metrics.MenuRowHeight) - ImGui::GetStyle().ItemSpacing.y;
 }
 
-bool LUIDrawLibrary::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled, EUITone Tone, FStringView Badge)
+bool LUIDrawLibrary::MenuRow(const FUIMenuRow& Row)
 {
-    const FUIStyle& Style = LUILibrary::GetStyle();
-    const float Height = GetMenuRowHeight();
-    const float MarkWidth = LUILibrary::Scaled(12.0f);
-    const float Gap = LUILibrary::Scaled(8.0f);
-    const float TitleWidth = ImGui::CalcTextSize(LUIImGuiLibrary::Begin(Title), LUIImGuiLibrary::End(Title)).x;
-    float NoteWidth = 0.0f;
-    if (!Note.IsEmpty())
-    {
-        const MUIFontScope Scope(EUIFont::Small);
-        NoteWidth = ImGui::CalcTextSize(LUIImGuiLibrary::Begin(Note), LUIImGuiLibrary::End(Note)).x;
-    }
-    const float BadgePadding = LUILibrary::Scaled(5.0f);
-    ImVec2 BadgeText(0.0f, 0.0f);
-    if (!Badge.IsEmpty())
-    {
-        const MUIFontScope Scope(EUIFont::Section);
-        BadgeText = ImGui::CalcTextSize(LUIImGuiLibrary::Begin(Badge), LUIImGuiLibrary::End(Badge));
-    }
-    const float BadgeWidth = Badge.IsEmpty() ? 0.0f : Gap + BadgeText.x + BadgePadding * 2.0f;
-
     // The row is as wide as its parts, so the menu grows to fit, and its highlight fills the menu
+    const float Height = GetMenuRowHeight();
     const ImVec2 Start = ImGui::GetCursorScreenPos();
-    const float Right = Start.x + LMathLibrary::Max(ImGui::GetContentRegionAvail().x, MarkWidth + Gap + TitleWidth + BadgeWidth);
-    const float Width = MarkWidth + Gap + TitleWidth + BadgeWidth + (Note.IsEmpty() ? 0.0f : Gap * 3.0f + NoteWidth);
-    ImGui::PushID(LUIImGuiLibrary::Begin(Id), LUIImGuiLibrary::End(Id));
-    const ImGuiSelectableFlags Flags = static_cast<ImGuiSelectableFlags>(ImGuiSelectableFlags_SpanAvailWidth) | (bEnabled ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled);
-    const bool bChosen = ImGui::Selectable("##Row", false, Flags, ImVec2(Width, Height));
-    ImGui::PopID();
+    const float Width = GetMenuRowWidth(Row);
+    const float Right = Start.x + LMathLibrary::Max(ImGui::GetContentRegionAvail().x, Width);
+    ImGui::PushStyleVar(ImGuiStyleVar_SelectableRounding, ImGui::GetStyle().MenuItemRounding);
+    ImGui::PushID(LUIImGuiLibrary::Begin(Row.Id), LUIImGuiLibrary::End(Row.Id));
+    const ImGuiSelectableFlags Flags = static_cast<ImGuiSelectableFlags>(ImGuiSelectableFlags_SpanAvailWidth)
+        | (Row.bEnabled ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled) | (Row.bKeepsOpen ? ImGuiSelectableFlags_NoAutoClosePopups : ImGuiSelectableFlags_None);
 
-    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
-    const float Middle = Start.y + Height * 0.5f;
-    const ImU32 AccentColor = LUIImGuiLibrary::ToU32(bEnabled ? Style.Colors.Accent : Style.Colors.TextQuiet);
-    if (Mark == EUIMenuMark::Check)
-    {
-        const FString Glyph = LUILibrary::IconText(EUIIcon::Check);
-        const ImVec2 GlyphSize = ImGui::CalcTextSize(Glyph.GetCStr());
-        DrawList->AddText(ImVec2(Start.x + (MarkWidth - GlyphSize.x) * 0.5f, Middle - GlyphSize.y * 0.5f), AccentColor, Glyph.GetCStr());
-    }
-    else if (Mark == EUIMenuMark::Dot)
-    {
-        DrawList->AddCircleFilled(ImVec2(Start.x + MarkWidth * 0.5f, Middle), LUILibrary::Scaled(3.0f), AccentColor);
-    }
-    const float TextTop = Middle - ImGui::GetTextLineHeight() * 0.5f;
-    DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), LUIImGuiLibrary::ToU32(bEnabled ? LUIStylesLibrary::GetToneColor(Style, Tone) : Style.Colors.TextQuiet), LUIImGuiLibrary::Begin(Title), LUIImGuiLibrary::End(Title));
-    if (!Badge.IsEmpty())
-    {
-        // A small purple tag after the title, such as the mark of an item that a module added
-        const MUIFontScope Scope(EUIFont::Section);
-        const ImVec2 Min(Start.x + MarkWidth + Gap + TitleWidth + Gap, Middle - BadgeText.y * 0.5f - LUILibrary::Scaled(1.0f));
-        const ImVec2 Max(Min.x + BadgeText.x + BadgePadding * 2.0f, Middle + BadgeText.y * 0.5f + LUILibrary::Scaled(1.0f));
-        const FUIChipColors Chip = LUIStylesLibrary::GetChipColors(Style, EUITone::Special);
-        DrawList->AddRectFilled(Min, Max, LUIImGuiLibrary::ToU32(Chip.Background), LUILibrary::Scaled(3.0f));
-        DrawList->AddText(ImVec2(Min.x + BadgePadding, Min.y + LUILibrary::Scaled(1.0f)), LUIImGuiLibrary::ToU32(bEnabled ? Chip.Text : Style.Colors.TextQuiet),
-            LUIImGuiLibrary::Begin(Badge), LUIImGuiLibrary::End(Badge));
-    }
-    if (!Note.IsEmpty())
-    {
-        const MUIFontScope Scope(EUIFont::Small);
-        DrawList->AddText(ImVec2(Right - NoteWidth, Middle - ImGui::GetTextLineHeight() * 0.5f), LUIImGuiLibrary::ToU32(Style.Colors.TextFaint), LUIImGuiLibrary::Begin(Note), LUIImGuiLibrary::End(Note));
-    }
+    // With an icon in the place of its mark, a chosen row is filled
+    const bool bFilled = Row.Icon != EUIIcon::None && Row.Mark != EUIMenuMark::None;
+    const bool bChosen = ImGui::Selectable("##Row", bFilled, Flags, ImVec2(Width, Height));
+    ImGui::PopID();
+    ImGui::PopStyleVar();
+    DrawMenuRow(*ImGui::GetWindowDrawList(), Row, Start, Right);
     return bChosen;
 }
 
-void LUIDrawLibrary::MenuSection(FStringView Text)
+bool LUIDrawLibrary::BeginSubmenu(FStringView Label, bool bEnabled)
 {
-    ImGui::Dummy(ImVec2(0.0f, LUILibrary::Scaled(2.0f)));
+    // ImGui makes the row and the window, with its own text unseen; a row like all others is drawn over it
+    FUIMenuRow Row;
+    Row.Title = Label;
+    Row.bEnabled = bEnabled;
+    Row.bOpensMenu = true;
+    ImGuiWindow& Window = *ImGui::GetCurrentWindow();
+    const ImVec2 Start = Window.DC.CursorPos;
+    const float Width = GetMenuRowWidth(Row);
+    const float Right = Start.x + LMathLibrary::Max(ImGui::GetContentRegionAvail().x, Width);
 
-    LUILibrary::SectionLabel(Text);
+    // A row of ImGui is as high as its text and the spacing around it
+    const float Between = ImGui::GetStyle().ItemSpacing.y;
+    const float Spacing = LUILibrary::Scaled(LUILibrary::GetStyle().Metrics.MenuRowHeight) - ImGui::GetTextLineHeight();
+    const float Shift = LMathLibrary::Floor((Spacing - Between) * 0.5f);
+    Window.DC.CursorPos.y += Shift;
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, Spacing));
+    ImGui::PushStyleColor(ImGuiCol_Text, LUIImGuiLibrary::ToVec4(FColor::Transparent()));
+    const FString Name(Label);
+    const bool bOpen = ImGui::BeginMenu(Name.GetCStr(), bEnabled);
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
+    Window.DC.CursorPos.y -= Shift;
+    Window.DC.CursorMaxPos.x = LMathLibrary::Max(Window.DC.CursorMaxPos.x, Start.x + Width);
+    DrawMenuRow(*Window.DrawList, Row, Start, Right);
+    return bOpen;
+}
+
+float LUIDrawLibrary::GetMenuRowWidth(const FUIMenuRow& Row)
+{
+    float Width = LUILibrary::Scaled(MenuIcon + MenuGap) + LUILibrary::MeasureText(Row.Title);
+    if (!Row.Badge.IsEmpty())
+    {
+        Width += LUILibrary::Scaled(MenuGap + BadgePadding * 2.0f) + LUILibrary::MeasureText(Row.Badge, EUIFont::Section);
+    }
+    if (!Row.Note.IsEmpty())
+    {
+        Width += LUILibrary::Scaled(MenuNoteGap) + LUILibrary::MeasureText(Row.Note, EUIFont::Small);
+    }
+    return Row.bOpensMenu ? Width + LUILibrary::Scaled(MenuNoteGap + MenuArrow) : Width;
+}
+
+void LUIDrawLibrary::DrawMenuRow(ImDrawList& DrawList, const FUIMenuRow& Row, ImVec2 Start, float Right)
+{
+    const FUIStyle& Style = LUILibrary::GetStyle();
+    const FUIColors& Colors = Style.Colors;
+    const float Middle = Start.y + GetMenuRowHeight() * 0.5f;
+    const float IconSide = LUILibrary::Scaled(MenuIcon);
+    const ImVec2 IconMiddle(Start.x + IconSide * 0.5f, Middle);
+    const bool bMarked = Row.Mark != EUIMenuMark::None;
+    const bool bFold = Row.Mark == EUIMenuMark::FoldOpen || Row.Mark == EUIMenuMark::FoldClosed;
+    const ImU32 MarkColor = LUIImGuiLibrary::ToU32(Row.bEnabled ? Colors.Accent : Colors.TextQuiet);
+    const auto DrawText = [&DrawList, Middle](float Left, FStringView Text, FColor Color)
+    {
+        DrawList.AddText(ImVec2(Left, LMathLibrary::Round(Middle - ImGui::GetTextLineHeight() * 0.5f)), LUIImGuiLibrary::ToU32(Color), LUIImGuiLibrary::Begin(Text), LUIImGuiLibrary::End(Text));
+    };
+
+    // The icon of the row, or its mark
+    if (Row.Icon != EUIIcon::None)
+    {
+        LUIGlyphsLibrary::DrawIcon(DrawList, IconMiddle, Row.Icon, IconSide, bMarked ? MarkColor : LUIImGuiLibrary::ToU32(Row.bEnabled ? Colors.TextMuted : Colors.TextQuiet));
+    }
+    else if (Row.Mark == EUIMenuMark::Check)
+    {
+        LUIGlyphsLibrary::DrawIcon(DrawList, IconMiddle, EUIIcon::Check, IconSide, MarkColor);
+    }
+    else if (Row.Mark == EUIMenuMark::SwitchOn || Row.Mark == EUIMenuMark::SwitchOff)
+    {
+        // A little lower than the row's middle, where the middle of the small letters is
+        const float Half = LMathLibrary::Floor(LUILibrary::Scaled(MenuBox) * 0.5f);
+        const ImVec2 Center(LMathLibrary::Round(IconMiddle.x), LMathLibrary::Round(IconMiddle.y + LUILibrary::Scaled(1.0f)));
+        const ImVec2 Min(Center.x - Half, Center.y - Half);
+        const ImVec2 Max(Center.x + Half, Center.y + Half);
+        const float Rounding = LUILibrary::Scaled(3.0f);
+        if (Row.Mark == EUIMenuMark::SwitchOn)
+        {
+            DrawList.AddRectFilled(Min, Max, MarkColor, Rounding);
+            LUIGlyphsLibrary::DrawIcon(DrawList, Center, EUIIcon::Check, Half * 2.0f - LUILibrary::Scaled(2.0f), LUIImGuiLibrary::ToU32(FColor::White()));
+        }
+        else
+        {
+            DrawList.AddRect(Min, Max, LUIImGuiLibrary::ToU32(Colors.TextQuiet), Rounding);
+        }
+    }
+    else if (Row.Mark == EUIMenuMark::ChoiceOn || Row.Mark == EUIMenuMark::ChoiceOff)
+    {
+        const ImVec2 Center(LMathLibrary::Round(IconMiddle.x), LMathLibrary::Round(IconMiddle.y + LUILibrary::Scaled(1.0f)));
+        const float Radius = LUILibrary::Scaled(MenuBox) * 0.5f;
+        const bool bOn = Row.Mark == EUIMenuMark::ChoiceOn;
+        DrawList.AddCircle(Center, Radius, bOn ? MarkColor : LUIImGuiLibrary::ToU32(Colors.TextQuiet));
+        if (bOn)
+        {
+            DrawList.AddCircleFilled(Center, Radius * 0.55f, MarkColor);
+        }
+    }
+    else if (bFold)
+    {
+        const FUIIcon Arrow = Row.Mark == EUIMenuMark::FoldOpen ? EUIIcon::ChevronDown : EUIIcon::ChevronRight;
+        LUIGlyphsLibrary::DrawIcon(DrawList, IconMiddle, Arrow, LUILibrary::Scaled(MenuArrow), LUIImGuiLibrary::ToU32(Colors.TextMuted));
+    }
+    else if (Row.Mark == EUIMenuMark::Dot)
+    {
+        DrawList.AddCircleFilled(IconMiddle, LUILibrary::Scaled(3.0f), MarkColor);
+    }
+    const float TitleLeft = Start.x + LUILibrary::Scaled(MenuIcon + MenuGap);
+    DrawText(TitleLeft, Row.Title, Row.bEnabled ? LUIStylesLibrary::GetToneColor(Style, Row.Tone) : Colors.TextQuiet);
+    if (!Row.Badge.IsEmpty())
+    {
+        // A small purple tag after the title, such as the mark of an item that a module added
+        const float Left = TitleLeft + LUILibrary::MeasureText(Row.Title) + LUILibrary::Scaled(MenuGap);
+        const MUIFontScope Scope(EUIFont::Section);
+        const float HalfHeight = ImGui::GetTextLineHeight() * 0.5f + LUILibrary::Scaled(1.0f);
+        const float Width = LUILibrary::MeasureText(Row.Badge, EUIFont::Section) + LUILibrary::Scaled(BadgePadding * 2.0f);
+        const FUIChipColors Chip = LUIStylesLibrary::GetChipColors(Style, EUITone::Special);
+        DrawList.AddRectFilled(ImVec2(Left, Middle - HalfHeight), ImVec2(Left + Width, Middle + HalfHeight), LUIImGuiLibrary::ToU32(Chip.Background), LUILibrary::Scaled(3.0f));
+        DrawText(Left + LUILibrary::Scaled(BadgePadding), Row.Badge, Row.bEnabled ? Chip.Text : Colors.TextQuiet);
+    }
+    if (!Row.Note.IsEmpty())
+    {
+        const MUIFontScope Scope(EUIFont::Small);
+        DrawText(Right - LUILibrary::MeasureText(Row.Note, EUIFont::Small), Row.Note, bFold ? Colors.ChipAccentText : Colors.TextFaint);
+    }
+    if (Row.bOpensMenu)
+    {
+        const float Side = LUILibrary::Scaled(MenuArrow);
+        LUIGlyphsLibrary::DrawIcon(DrawList, ImVec2(Right - Side * 0.5f, Middle), EUIIcon::ChevronRight, Side, LUIImGuiLibrary::ToU32(Row.bEnabled ? Colors.TextMuted : Colors.TextQuiet));
+    }
 }
 
 void LUIDrawLibrary::ColoredText(FStringView Text, FColor Color)

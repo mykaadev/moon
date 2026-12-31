@@ -106,7 +106,7 @@ This view mode draws the skipped clusters too. A cluster is green when it is dra
 
 ## Add a view mode
 
-<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "fc3a3b70d24f"} -->
+<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "a94e7604458a"} -->
 
 A view mode is an `FRenderViewDesc`: a name, a label, and a look, such as one of the debug colors that the shaders have. Fill the `Ramp` of the look with colors, and `Labels` if the colors need names. Both only point at your arrays, so make those `static`. Then call `LRenderViewsLibrary::AddMode` in the `Register` function of your module. The mode is now in the Show menu and in the `show` command, with a legend made from the colors and labels.
 

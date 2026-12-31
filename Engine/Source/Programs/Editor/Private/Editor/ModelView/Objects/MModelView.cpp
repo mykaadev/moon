@@ -197,15 +197,16 @@ void MModelView::DrawShowMenu()
 {
     // The view's own things, each named by the value its item runs with
     const EViewportAction Toggle = EViewportAction::ToggleShow;
-    TArray<FMenuItem> Items = {
-        LMenusLibrary::Action("Grid", Toggle, bShowGrid, true, "grid"),
-        LMenusLibrary::Action("Bounds", Toggle, bShowBounds, true, "bounds"),
-        bSurface ? LMenusLibrary::Action("Checker", Toggle, bShowChecker, true, "checker")
-                 : LMenusLibrary::Action("Sockets", Toggle, bShowSockets, true, "sockets"),
-    };
-    Items.Add(LMenusLibrary::SubmenuBegin("View Mode"));
-    Items.Append(LViewportMenusLibrary::BuildModeMenu(Editor));
-    Items.Add(LMenusLibrary::SubmenuEnd());
+    TArray<FMenuItem> Items;
+    LViewportMenusLibrary::AddModeItems(Items, Editor);
+    Items.Append({
+        LMenusLibrary::Separator(),
+        LMenusLibrary::Switch("Grid", Toggle, bShowGrid, "grid"),
+        LMenusLibrary::Switch("Bounds", Toggle, bShowBounds, "bounds"),
+        bSurface ? LMenusLibrary::Switch("Checker", Toggle, bShowChecker, "checker")
+                 : LMenusLibrary::Switch("Sockets", Toggle, bShowSockets, "sockets"),
+        LMenusLibrary::Separator(),
+    });
     LViewportMenusLibrary::AddDebugItems(Items, Editor);
     WMenuListWidget::DrawAndRun(Items, [this](const FMenuItem& Item, const FMenuChoice&) { return RunItem(Item); });
 }

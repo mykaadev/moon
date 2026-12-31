@@ -51,20 +51,27 @@ enum class EViewportSnap : uint8
     Count, // The number of snaps; not a snap
 };
 
-// A snap's button on the bar
+// What the bar and its menu show of a snap
 struct FViewportSnapView final
 {
-    /** The id of its menu of sizes */
-    FString Id;
-
-    /** Its size, such as "16" */
-    FString Label;
+    /** Its name, such as "Move" */
+    FStringView Name;
 
     /** What it does */
     FString Tooltip;
 
-    /** Its icon */
-    FUIIcon Icon = EUIIcon::Grid;
+    /** The size of its steps with their unit, such as "10 cm" */
+    FString Label;
+
+    /** The size of its steps, and the sizes to pick from */
+    float Size = 0.0f;
+    TArrayView<const float> Sizes;
+
+    /** The unit of the size; empty for none */
+    FStringView Unit;
+
+    /** Digits after the decimal point */
+    int32 Decimals = 0;
 
     /** True while it is on */
     bool bOn = false;

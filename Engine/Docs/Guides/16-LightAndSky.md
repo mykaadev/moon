@@ -56,7 +56,7 @@ A lamp costs time only where its **Range** reaches, so keep it as small as it lo
 
 ## 4. Look at the light alone
 
-1. Click **Lit** at the top right of the Viewport and select **Lighting**. You see the light without the colors of the surfaces.
+1. Click the eye at the top right of the Viewport and select **Lighting**. You see the light without the colors of the surfaces.
 2. Select **Lit** again.
 3. Open **Window > Debug > Lights**. It has all lights of the scene in one table. Turn one off with its switch to see what it does.
 

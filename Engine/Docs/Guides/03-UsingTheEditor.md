@@ -30,9 +30,9 @@ If you close a panel by accident, open it again from the **Window** menu.
 
 <img src="Images/G03-View.png" align="right" width="240" alt="The view menu, with Look at 2D Plane ticked">
 
-CoinPilot is a 2D game that you see from above. A new 2D project already shows it that way: the view button in the Viewport's toolbar says **2D Plane**.
+CoinPilot is a 2D game that you see from above. A new 2D project already shows it that way: rest the mouse on the film camera at the right of the Viewport's toolbar, and it says **View: 2D Plane**.
 
-1. If it says *Perspective*, click it and select **Look at 2D Plane**.
+1. If it says *View: Perspective*, click it and select **Look at 2D Plane**.
 2. Turn the mouse wheel to zoom.
 3. Hold the right mouse button and drag to move the view.
 

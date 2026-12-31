@@ -4,6 +4,22 @@
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Widgets/WUIMenuSearchWidget.h"
 
+// How far Type opens or closes something that holds the items after it
+static int32 GetNesting(EMenuItemType Type)
+{
+    switch (Type)
+    {
+    case EMenuItemType::SubmenuBegin:
+    case EMenuItemType::FoldBegin:
+        return 1;
+    case EMenuItemType::SubmenuEnd:
+    case EMenuItemType::FoldEnd:
+        return -1;
+    default:
+        return 0;
+    }
+}
+
 FMenuChoice WMenuListWidget::Draw(TArrayView<const FMenuItem> Items)
 {
     FMenuChoice Choice;
@@ -14,11 +30,10 @@ FMenuChoice WMenuListWidget::Draw(TArrayView<const FMenuItem> Items)
     for (int32 Index = 0; Index < Items.Num(); ++Index)
     {
         const FMenuItem& Item = Items[Index];
-
-        // Inside a submenu that is not open, only the nesting counts
+        // Inside a submenu or a fold that is not open, only the nesting counts
         if (Closed > 0)
         {
-            Closed += Item.Type == EMenuItemType::SubmenuBegin ? 1 : (Item.Type == EMenuItemType::SubmenuEnd ? -1 : 0);
+            Closed += GetNesting(Item.Type);
             continue;
         }
         switch (Item.Type)
@@ -42,11 +57,10 @@ FMenuChoice WMenuListWidget::Draw(TArrayView<const FMenuItem> Items)
             LUILibrary::Tooltip(Item.Tooltip);
             break;
         case EMenuItemType::Header:
-            LUILibrary::TextInFont(Item.Label, EUIFont::Small, EUITone::Faint);
-            LUILibrary::Separator();
+            LUILibrary::TextInFont(Item.Label, EUIFont::Small, EUITone::Muted);
             break;
         case EMenuItemType::Section:
-            LUILibrary::SectionLabel(Item.Label);
+            LUILibrary::MenuSection(Item.Label);
             break;
         case EMenuItemType::Separator:
             LUILibrary::Separator();
@@ -59,6 +73,12 @@ FMenuChoice WMenuListWidget::Draw(TArrayView<const FMenuItem> Items)
             break;
         case EMenuItemType::SubmenuEnd:
             LUILibrary::EndMenu();
+            break;
+        case EMenuItemType::FoldBegin:
+            Closed = LUILibrary::BeginMenuFold(Item.Label, Item.Value) ? 0 : 1;
+            break;
+        case EMenuItemType::FoldEnd:
+            LUILibrary::EndMenuFold();
             break;
         case EMenuItemType::Field:
             if (TOptional<FString> Text = DrawField(Item, Index); Text.IsSet())
@@ -94,7 +114,7 @@ FMenuChoice WMenuListWidget::DrawSearched(TArrayView<const FMenuItem> Items, FSt
             }
             if (!Section.IsEmpty())
             {
-                LUILibrary::SectionLabel(Section);
+                LUILibrary::MenuSection(Section);
                 Section = FStringView();
             }
             const bool bClicked = DrawChoosable(Item);
@@ -135,8 +155,16 @@ void WMenuListWidget::Notify(const TResult<FString>& Result)
 
 bool WMenuListWidget::DrawChoosable(const FMenuItem& Item)
 {
+    if (Item.Pick != EMenuItemPick::Closes)
+    {
+        const bool bPicked = Item.Pick == EMenuItemPick::Switch
+            ? LUILibrary::MenuSwitch(Item.Label, Item.bChecked, Item.bEnabled)
+            : LUILibrary::MenuChoice(Item.Label, Item.bChecked, Item.bEnabled);
+        LUILibrary::Tooltip(Item.Tooltip);
+        return bPicked;
+    }
     const bool bChosen = Item.Tone == EUITone::Normal
-        ? LUILibrary::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled, Item.Badge)
+        ? LUILibrary::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled, Item.Badge, Item.Icon)
         : LUILibrary::ToneMenuItem(Item.Label, Item.Shortcut, Item.Tone, Item.bEnabled);
     if (!Item.Tooltip.IsEmpty())
     {

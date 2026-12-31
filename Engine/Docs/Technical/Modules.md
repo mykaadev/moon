@@ -304,9 +304,11 @@ void Register(MRegistries& Registries) override
 }
 ```
 
+The last text is its group in the **Show** menu. A name that no other category uses makes a new group.
+
 The category is then in the debug menus and in the `show` command. A name belongs to one module: a second category with the same name stops the program and names both modules. World registers the categories that the 2D and 3D physics share, such as `MDebugCategoryRegistry::Colliders`.
 
-A view mode registers with `LRenderViewsLibrary::AddMode(Registries, ...)`, which adds it to `MRenderViewRegistry` and adds its category. A bar order above 0 puts it at the top of the menu of view modes on the viewport bar, and the rest go under **More**. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md) and [Add a view mode](Renderer.md#add-a-view-mode).
+A view mode registers with `LRenderViewsLibrary::AddMode(Registries, ...)`, which adds it to `MRenderViewRegistry` and adds its category. A menu order above 0 puts it at the top of the **Show** menu, and any other mode is under **Other Modes**. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md) and [Add a view mode](Renderer.md#add-a-view-mode).
 
 ### Asset types
 

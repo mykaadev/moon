@@ -30,16 +30,19 @@ public: // Functions
     /** Shows every collision category of Debug, 2D and 3D, or hides them all while any shows */
     static void ToggleCollision(class SDebugDrawSubsystem* Debug);
 
+    /** The menu of the editor's modes: Select, then those that modules added */
+    [[nodiscard]] static TArray<FMenuItem> BuildEditorModeMenu(class MEditor& Editor);
+
     /** The layout menu: one, two or four panes */
     [[nodiscard]] static TArray<FMenuItem> BuildLayoutMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** The menu of view modes: the ones with a bar order first, then the rest in a submenu */
-    [[nodiscard]] static TArray<FMenuItem> BuildModeMenu(class MEditor& Editor);
+    /** Adds to Items the view modes, of which one is on: those with a menu order, then the rest in a fold */
+    static void AddModeItems(TArray<FMenuItem>& Items, class MEditor& Editor);
 
-    /** The Show menu: the viewport's own things, then the debug drawing by group */
+    /** The Show menu: the view modes, the viewport's own things, then the debug drawing by group */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** Adds to Items the debug drawing by group, without the view modes */
+    /** Adds to Items a fold for each group of debug drawing, without the view modes */
     static void AddDebugItems(TArray<FMenuItem>& Items, class MEditor& Editor);
 
     /** The right-click menu: the selection's when an entity was hit, else Place Here */

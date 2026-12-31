@@ -32,7 +32,7 @@ The waves that you see on water are not there. The surface is a mesh that stands
 
 ## From a spline to pieces
 
-<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": "    Made.Surface->ShowAll();", "mark": ["MSplinePath(", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Partition.SetPieces("], "checked": "24a47b11c763"} -->
+<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": "    Made.Surface->ShowAll();", "mark": ["MSplinePath(", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Partition.SetPieces("], "checked": "e2b3697c590c"} -->
 
 When the Water component or the spline beside it changes, this code runs. The body, such as a river or a lake, says which pieces its surface has. The [mesh partition](../Technical/MeshPartition.md) then builds the mesh of each piece on a worker thread. The source is shared and constant, so a build can still read it while you move the next point. Each piece carries a key made from its content, and a piece whose key is the same is not built again. A 2D scene needs no pieces: there the same source becomes one flat mesh, drawn among the sprites.
 

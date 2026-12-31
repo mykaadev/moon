@@ -71,7 +71,7 @@ When you know that the level works, replace the plain meshes one by one with you
 
 | You see | Do this |
 | --- | --- |
-| A click draws and does not select | Press `Esc` to put the shape away. To leave Blockout mode, click the arrow at the left of the mode buttons |
+| A click draws and does not select | Press `Esc` to put the shape away. To leave Blockout mode, select **Select** in the menu at the top left of the viewport |
 | The next shape is a hole | Click **New** in the row **Result** |
 | The shape becomes part of another mesh | Click **New** in the row **Result** |
 | **Cut** does not work | The mesh has a hole from a deleted face. Undo until it is closed |

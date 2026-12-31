@@ -15,6 +15,9 @@ TArray<FString> LDebugTogglesLibrary::GetGroups(const SDebugDrawSubsystem& Debug
     {
         Groups.AddUnique(Category.Group);
     }
+
+    // By name, so that a menu looks the same whatever module came first
+    Groups.Sort();
     return Groups;
 }
 

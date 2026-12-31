@@ -30,6 +30,9 @@ struct FMenuItem final
     /** A small tag after the label, such as plugin on an item that a module added; empty for none */
     FString Badge;
 
+    /** The picture before its label; none for most items */
+    FUIIcon Icon = EUIIcon::None;
+
     /** Its tooltip; empty for none */
     FString Tooltip;
 
@@ -39,8 +42,11 @@ struct FMenuItem final
     /** False when it cannot be chosen now */
     bool bEnabled = true;
 
-    /** True when it shows a check */
+    /** True when it is on, which its mark shows */
     bool bChecked = false;
+
+    /** What choosing it does to the menu */
+    EMenuItemPick Pick = EMenuItemPick::Closes;
 
     /** For a command: its id */
     FString CommandId;
@@ -54,7 +60,7 @@ struct FMenuItem final
     /** For an action or a field: which, in the numbers of the tool that built the menu */
     int32 Action = 0;
 
-    /** For a field: its text; for an action: the value it acts on, such as a folder or a path */
+    /** For a field: its text; for a fold: a short text at its right, such as "2 on"; for an action: the value it acts on, such as a folder or a path */
     FString Value;
 
     /** For a field: true when the same line goes on with the next item, such as a button beside it */

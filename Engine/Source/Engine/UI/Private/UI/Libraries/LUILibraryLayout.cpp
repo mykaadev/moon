@@ -152,7 +152,9 @@ void LUILibrary::Space(float Height)
 
 void LUILibrary::Separator()
 {
+    ImGui::PushStyleColor(ImGuiCol_Separator, LUIImGuiLibrary::ToVec4(GetStyle().Colors.LineSoft));
     ImGui::Separator();
+    ImGui::PopStyleColor();
 }
 
 void LUILibrary::BeginGroup()

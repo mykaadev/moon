@@ -8,7 +8,7 @@ A terrain is a large area of ground, such as hills or the surface of a moon. You
 2. Set **Size** and **Points**, and click **Make a Terrain**.
 3. Drag over the ground with the left button.
 
-You can also press `Alt 2`, or type `mode.terrain` in the command bar. To stop, click the arrow at the left of the mode buttons.
+You can also press `Alt 2`, or type `mode.terrain` in the command bar. To stop, select **Select** in the menu at the top left of the viewport.
 
 Put the mouse on a button to read what it does. The panel has three parts, each with a button at the top:
 

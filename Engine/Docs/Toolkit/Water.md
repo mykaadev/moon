@@ -82,7 +82,7 @@ A character does not swim by itself. Your code can ask how deep a place is under
 | The river goes uphill | Hold `Shift` and drag its points up or down, so that each one is lower than the one before |
 | A crate falls through the water | It needs a **Floating** component, a collider, and a body of the type **Dynamic** |
 | It lies too deep or too high | Change **Under Water** of its **Floating** component |
-| You do not know where the water ends | Turn on **Water Surfaces** in the **Show** menu |
+| You do not know where the water ends | Turn on **Water Surfaces** under **Show > World** |
 | The water covers a sprite that stands in front | Give the sprite a higher **Draw Order** than the water |
 | A valley fills with sea water | An ocean fills all ground below its surface. Use a **Lake** instead, or raise the valley |
 

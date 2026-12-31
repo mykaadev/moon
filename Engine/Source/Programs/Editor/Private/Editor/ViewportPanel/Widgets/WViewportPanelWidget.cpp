@@ -534,7 +534,7 @@ bool WViewportPanelWidget::DrawViewLabel(const WUICanvasWidget& Canvas, FVector2
     // The view's name, which opens this pane's view menu
     const FUIColors& Colors = LUILibrary::GetStyle().Colors;
     const FVector2 Mouse = Canvas.GetMousePosition();
-    const FString Label = LViewportNavigationLibrary::GetViewLabel(Data);
+    const FString Label = FString::Format("{}  {}", LViewportNavigationLibrary::GetViewLabel(Data), LUILibrary::IconText(EUIIcon::ChevronDown));
     const MUIFontScope Font(EUIFont::Text);
     const float LabelWidth = LUILibrary::MeasureText(Label) + LUILibrary::Scaled(16.0f);
     const float LabelHeight = LUILibrary::GetLineHeight(EUIFont::Text) + LUILibrary::Scaled(6.0f);

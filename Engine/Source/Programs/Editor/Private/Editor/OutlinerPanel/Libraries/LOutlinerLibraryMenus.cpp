@@ -24,11 +24,11 @@ TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, M
     };
     TArray<FMenuItem> Items;
     Items.Add(LMenusLibrary::Section("Show only"));
-    Items.Add(LMenusLibrary::Action(
+    Items.Add(LMenusLibrary::Switch(
         FString::Format("Unsaved Changes  ({})", LOutlinerStepsLibrary::CountUnsaved(Editor)), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
-    Items.Add(LMenusLibrary::Action(FString::Format("Has Problems  ({})", Editor.GetTool<MProblemsTool>().Get().Num()),
+    Items.Add(LMenusLibrary::Switch(FString::Format("Has Problems  ({})", Editor.GetTool<MProblemsTool>().Get().Num()),
         EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
-    Items.Add(LMenusLibrary::Action(FString::Format("Prefab Instances  ({})", CountType("Prefab")),
+    Items.Add(LMenusLibrary::Switch(FString::Format("Prefab Instances  ({})", CountType("Prefab")),
         EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));
 
     // The types that the scene has, with their counts
@@ -39,8 +39,8 @@ TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, M
         const int32 Count = CountType(Type);
         if (Count > 0)
         {
-            Items.Add(LMenusLibrary::Action(FString::Format("{}  ({})", Type, Count), EOutlinerAction::ToggleType,
-                !Data.HiddenTypes.Contains(Type), true, Type));
+            Items.Add(LMenusLibrary::Switch(FString::Format("{}  ({})", Type, Count), EOutlinerAction::ToggleType,
+                !Data.HiddenTypes.Contains(Type), Type));
         }
     }
     if (HasFilters(Data))
@@ -55,10 +55,10 @@ TArray<FMenuItem> LOutlinerLibrary::BuildMoreMenu(const FOutlinerData& Data)
 {
     TArray<FMenuItem> Items;
     Items.Add(LMenusLibrary::SubmenuBegin("Columns"));
-    Items.Add(LMenusLibrary::Action("Type", EOutlinerAction::ToggleTypes, Data.bShowTypes));
-    Items.Add(LMenusLibrary::Action("Id", EOutlinerAction::ToggleIds, Data.bShowIds));
+    Items.Add(LMenusLibrary::Switch("Type", EOutlinerAction::ToggleTypes, Data.bShowTypes));
+    Items.Add(LMenusLibrary::Switch("Id", EOutlinerAction::ToggleIds, Data.bShowIds));
     Items.Add(LMenusLibrary::SubmenuEnd());
-    Items.Add(LMenusLibrary::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
+    Items.Add(LMenusLibrary::Switch("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
     Items.Add(LMenusLibrary::Separator());
     if (IsTree(Data))
     {

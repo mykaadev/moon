@@ -12,8 +12,8 @@ public: // Functions
     /** Registers the renderer's modes and overlays in Registries */
     static void RegisterViews(class MRegistries& Registries);
 
-    /** Adds Desc to the view modes of Registries; a BarOrder above 0 puts it on the bar */
-    static void AddMode(class MRegistries& Registries, struct FRenderViewDesc Desc, int32 BarOrder = 0);
+    /** Adds Desc to the view modes of Registries; a MenuOrder above 0 puts it among the common ones of the Show menu, in that order */
+    static void AddMode(class MRegistries& Registries, struct FRenderViewDesc Desc, int32 MenuOrder = 0);
 
     /** The legend Mode shows under its label: its ramp's colors and names */
     [[nodiscard]] static TArray<struct FDebugLegendEntry> GetLegend(const struct FRenderViewDesc& Mode);

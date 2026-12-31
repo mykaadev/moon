@@ -260,13 +260,18 @@ void LUILibrary::EndLog(bool bFollow)
 bool LUILibrary::BeginTabs(FStringView Id)
 {
     const FString Name(Id);
-    return ImGui::BeginTabBar(Name.GetCStr(), ImGuiTabBarFlags_DrawSelectedOverline);
+    return ImGui::BeginTabBar(Name.GetCStr());
 }
 
 bool LUILibrary::BeginTab(FStringView Label)
 {
+    // Lighter than the panel that it is in
     const FString Name(Label);
-    return ImGui::BeginTabItem(Name.GetCStr());
+    ImGui::PushStyleColor(ImGuiCol_TabSelected, LUIImGuiLibrary::ToVec4(GetStyle().Colors.ControlActive));
+    ImGui::PushStyleColor(ImGuiCol_TabDimmedSelected, LUIImGuiLibrary::ToVec4(GetStyle().Colors.ControlActive));
+    const bool bShown = ImGui::BeginTabItem(Name.GetCStr());
+    ImGui::PopStyleColor(2);
+    return bShown;
 }
 
 void LUILibrary::EndTab()

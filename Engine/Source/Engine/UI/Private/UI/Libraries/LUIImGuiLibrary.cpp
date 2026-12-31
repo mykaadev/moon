@@ -28,10 +28,11 @@ void LUIImGuiLibrary::SetSizes(const FUIMetrics& Metrics, ImGuiStyle& Target)
     Target.GrabMinSize = 8.0f;
     Target.WindowRounding = 0.0f;
     Target.ChildRounding = Metrics.Rounding + 2.0f;
-    Target.PopupRounding = Metrics.Rounding + 1.0f;
+    Target.PopupRounding = Metrics.Rounding + 2.0f;
+    Target.MenuItemRounding = Metrics.Rounding;
     Target.FrameRounding = Metrics.Rounding;
     Target.GrabRounding = Metrics.Rounding;
-    Target.TabRounding = Metrics.Rounding;
+    Target.TabRounding = Metrics.Rounding + 2.0f;
     Target.WindowMenuButtonPosition = ImGuiDir_None;
     Target.WindowBorderSize = 1.0f;
     Target.ChildBorderSize = 1.0f;
@@ -39,7 +40,8 @@ void LUIImGuiLibrary::SetSizes(const FUIMetrics& Metrics, ImGuiStyle& Target)
     Target.FrameBorderSize = 1.0f;
     Target.TabBorderSize = 0.0f;
     Target.TabBarBorderSize = 1.0f;
-    Target.TabBarOverlineSize = 2.0f;
+    Target.TabBarOverlineSize = 0.0f;
+    Target.DockingSeparatorSize = Metrics.PanelGap;
     Target.FontSizeBase = LUIFontsLibrary::TextLineHeight(Metrics.TextSize);
 }
 
@@ -76,18 +78,20 @@ void LUIImGuiLibrary::SetColors(const FUIColors& Colors, ImGuiStyle& Target)
     Slots[ImGuiCol_Header] = ToVec4(Selected);
     Slots[ImGuiCol_HeaderHovered] = ToVec4(Colors.Hover);
     Slots[ImGuiCol_HeaderActive] = ToVec4(Colors.Accent.WithAlpha(77));
-    Slots[ImGuiCol_Separator] = ToVec4(Colors.LineSoft);
+
+    // Panels stand apart by a gap that shows what is behind them; the lines of menus have a color of their own
+    Slots[ImGuiCol_Separator] = ToVec4(Colors.Chrome);
     Slots[ImGuiCol_SeparatorHovered] = ToVec4(Colors.Accent.WithAlpha(150));
     Slots[ImGuiCol_SeparatorActive] = ToVec4(Colors.Accent);
     Slots[ImGuiCol_ResizeGrip] = ToVec4(FColor::Transparent());
     Slots[ImGuiCol_ResizeGripHovered] = ToVec4(Colors.Accent.WithAlpha(100));
     Slots[ImGuiCol_ResizeGripActive] = ToVec4(Colors.Accent);
     Slots[ImGuiCol_InputTextCursor] = ToVec4(Colors.Text);
-    Slots[ImGuiCol_Tab] = ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_Tab] = ToVec4(FColor::Transparent());
     Slots[ImGuiCol_TabHovered] = ToVec4(Colors.Hover);
     Slots[ImGuiCol_TabSelected] = ToVec4(Colors.Panel);
     Slots[ImGuiCol_TabSelectedOverline] = ToVec4(Colors.Accent);
-    Slots[ImGuiCol_TabDimmed] = ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_TabDimmed] = ToVec4(FColor::Transparent());
     Slots[ImGuiCol_TabDimmedSelected] = ToVec4(Colors.Panel);
     Slots[ImGuiCol_TabDimmedSelectedOverline] = ToVec4(Colors.Accent);
     Slots[ImGuiCol_DockingPreview] = ToVec4(Colors.Accent.WithAlpha(120));

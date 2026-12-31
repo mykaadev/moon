@@ -254,12 +254,12 @@ void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
 
     MDebugCategoryRegistry& Categories = Registries.GetRegistry<MDebugCategoryRegistry>();
     Categories.Register(
-        FDebugCategory(FName::FromRuntime(ProbeCategory), "Brightness Probe", "Light", FColor::FromHex(0xE6D04A)));
-    Categories.Register(FDebugCategory(FName::FromRuntime(RangesCategory), "Light Ranges", "Light", RangeColor));
+        FDebugCategory(FName::FromRuntime(ProbeCategory), "Brightness Probe", "Rendering", FColor::FromHex(0xE6D04A)));
+    Categories.Register(FDebugCategory(FName::FromRuntime(RangesCategory), "Light Ranges", "Rendering", RangeColor));
     Categories.Register(FDebugCategory(FName::FromRuntime(PixelCategory), "Magnified Pixel", "Rendering", FColor::White()));
     Categories.Register(FDebugCategory(FName::FromRuntime(FreezeCategory), "Frozen Culling", "Rendering", FrozenColor));
 
-    FDebugCategory Parts(FName::FromRuntime(PartsCategory), "Mesh Parts", "Meshes", PartColor);
+    FDebugCategory Parts(FName::FromRuntime(PartsCategory), "Mesh Parts", "Rendering", PartColor);
     Parts.Legend.Add(FDebugLegendEntry(PartColor, "Drawn, a color each"));
     Parts.Legend.Add(FDebugLegendEntry(MissingPartColor, "Not in its mesh"));
     Parts.Legend.Add(FDebugLegendEntry(UndrawnPartColor, "Drawn by no entity"));
@@ -282,14 +282,14 @@ void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
     Categories.Register(FDebugCategory(FName::FromRuntime(WindPushesCategory), "Pushed Plants", "Wind", PushColor));
 }
 
-void LRenderViewsLibrary::AddMode(MRegistries& Registries, FRenderViewDesc Desc, int32 BarOrder)
+void LRenderViewsLibrary::AddMode(MRegistries& Registries, FRenderViewDesc Desc, int32 MenuOrder)
 {
     ENGINE_CHECKF(Desc.Labels.Num() <= Desc.Look.Ramp.Num(),
         "The view mode '{}' has {} labels but only {} colors. Give each label its color in the ramp.", Desc.Label,
         Desc.Labels.Num(), Desc.Look.Ramp.Num());
     FDebugCategory Category(Desc.Name, Desc.Label, MRenderViewRegistry::Group);
     Category.bMode = true;
-    Category.BarOrder = BarOrder;
+    Category.MenuOrder = MenuOrder;
     Category.Legend = GetLegend(Desc);
     Registries.GetRegistry<MDebugCategoryRegistry>().Register(MoveTemp(Category));
     Registries.GetRegistry<MRenderViewRegistry>().Register(MoveTemp(Desc));

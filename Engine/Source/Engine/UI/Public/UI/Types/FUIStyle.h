@@ -329,6 +329,18 @@ struct FUIMetrics final
     MPROPERTY()
     float GroupSpacing = 10.0f;
 
+    /** Room inside the edges of a menu */
+    MPROPERTY()
+    FVector2 MenuPadding = FVector2(6.0f, 5.0f);
+
+    /** Height of a row of a menu */
+    MPROPERTY()
+    float MenuRowHeight = 20.0f;
+
+    /** Width of the gap between docked panels, which a drag moves */
+    MPROPERTY()
+    float PanelGap = 4.0f;
+
     /** Corner radius of buttons, fields and tabs */
     MPROPERTY()
     float Rounding = 3.0f;

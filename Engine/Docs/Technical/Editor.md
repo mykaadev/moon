@@ -67,7 +67,7 @@ A command that needs a value waits for it: type the value and press `Enter`. Wit
 
 ## Look around
 
-The view button in the viewport toolbar changes between the perspective view and **Look at 2D Plane**. Both show the same scene: the 2D view looks straight at it and never turns.
+The view menu, with the film camera at the right of the viewport toolbar, changes between the perspective view and **Look at 2D Plane**. Both show the same scene: the 2D view looks straight at it and never turns.
 
 ### In 3D
 
@@ -95,11 +95,11 @@ The view button in the viewport toolbar changes between the perspective view and
 
 - The layout button of the toolbar divides the viewport into two or four panes. Keys go to the pane that you clicked last.
 - A bookmark keeps a view. Press `Ctrl Shift 1` to set one, and `Shift 1` to go back to it.
-- The menu of view modes, which says **Lit**, and the **Show** menu help you find problems of light and speed. Refer to [View Modes](Views.md).
+- The **Show** menu, with the eye, has the view modes and overlays that help you find problems of light and speed. Refer to [View Modes](Views.md).
 
 ## Change the mode
 
-A mode gives the viewport tools for one kind of work. The buttons are at the top left of the viewport. Put the mouse on one to read its name.
+A mode gives the viewport tools for one kind of work. The menu at the top left of the viewport shows the mode that is on, and lists all of them. It is blue while a mode other than **Select** is on.
 
 | Mode | Keys | What you do in it |
 | --- | --- | --- |
@@ -160,12 +160,13 @@ If you select more than one entity, a move, a turn or a scale changes all of the
 
 To take back a drag, press `Esc` before you release the mouse button. This also works for a number that you drag in **Details**.
 
-The toolbar also has these controls:
+The toolbar also has these controls. Rest the mouse on one to see its name and what it is set to:
 
 | Control | Use |
 | --- | --- |
-| **1**, **1°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale. Right-click one to choose its size |
-| **World** or **Local** | Use the axes of the world or of the entity |
+| The globe or the cube | Use the axes of the world or of the entity |
+| The magnet | Turn the snap of the tool on or off. Moves, turns and scales each have a snap of their own, and the button switches the one of the tool in use |
+| The arrow beside the magnet | Change the three snaps. The arrows go to the next usual size, or type one of your own |
 
 Press `End` to put the selected entity on the floor below it.
 
@@ -351,7 +352,7 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 | `Ctrl ,` | Settings |
 | **Viewport** | |
 | `Q`, `W`, `E`, `R` | Select, move, rotate, scale |
-| `[`, `]` | Smaller or larger snap size |
+| `[`, `]` | Smaller or larger snap size of the tool in use |
 | `F` | Show the selected entity |
 | `End` | Put the selected entity on the floor |
 | `5` | Perspective view |
@@ -598,7 +599,7 @@ To let scripts and AI programs read your graph, register an `FGraphViewDesc` in 
 
 ### Add a mode
 
-A mode is a button in the viewport that opens a panel. Register it beside the tool that makes the panel:
+A mode is an entry in the menu at the top left of the viewport. It opens a panel. Register it beside the tool that makes the panel:
 
 ```cpp
 #include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
@@ -633,9 +634,9 @@ public: // Functions
 MEditorMode* GetMode() override { return &Mode; }
 ```
 
-The editor calls `Enter` and `Leave` when the mode begins and ends. While it is on, the editor calls `Update`, `HandleViewInput` and `AddViewShapes` in each frame. Use the same id for the button: `Mode.Id = MWeatherMode::ModeId;`.
+The editor calls `Enter` and `Leave` when the mode begins and ends. While it is on, the editor calls `Update`, `HandleViewInput` and `AddViewShapes` in each frame. Use the same id for the menu: `Mode.Id = MWeatherMode::ModeId;`.
 
-`Icon` is the picture on the button, here `Resources/Icons/Rain.png` in the module `Weather`. See [icons](ToolUI.md#icons). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
+`Icon` is the picture in the menu, here `Resources/Icons/Rain.png` in the module `Weather`. See [icons](ToolUI.md#icons). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
 
 ### Give a component an icon, a badge and lines
 

@@ -280,8 +280,8 @@ bool SWaterSubsystem::FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMa
 
 void SWaterSubsystem::RegisterCategories(MDebugCategoryRegistry& Categories)
 {
-    Categories.Register(FDebugCategory(FName::FromRuntime(SurfaceCategory), "Water Surfaces", "Water", SurfaceColor));
-    Categories.Register(FDebugCategory(FName::FromRuntime(FloatingCategory), "Floating Bodies", "Water", FloatingColor));
+    Categories.Register(FDebugCategory(FName::FromRuntime(SurfaceCategory), "Water Surfaces", "World", SurfaceColor));
+    Categories.Register(FDebugCategory(FName::FromRuntime(FloatingCategory), "Floating Bodies", "World", FloatingColor));
 }
 
 void SWaterSubsystem::AddDebugShapes(MWorld&, const SDebugDrawSubsystem& Debug, float, TArray<FDebugShape>& Out) const

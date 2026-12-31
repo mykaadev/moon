@@ -65,17 +65,20 @@ private:
     /** Draws the strip that names the piloted camera, with the way out */
     void DrawPilotStrip(const FSceneStripView& Strip);
 
-    /** Draws the switch between the editor's modes, such as Select and Terrain */
+    /** Draws the menu of the editor's modes, such as Select and Terrain */
     void DrawModes();
 
-    /** Draws the bar of modes, tools, snaps, gizmo space, view, view modes and the Show menu */
+    /** Draws the bar over the picture: at the left what a drag does, at the right how the view looks */
     void DrawToolBar();
 
-    /** Draws the location, rotation and scale snaps, each with a menu of sizes */
+    /** Draws the switch of the snap in use, and the menu of all of them */
     void DrawSnaps();
 
-    /** Draws the view modes, the Show menu and the layout button, right-aligned */
-    void DrawModeBar();
+    /** Draws Snap in the menu of snaps: its switch and its sizes */
+    void DrawSnap(EViewportSnap Snap);
+
+    /** Draws the menus of the view, the view modes, the shown things and the panes, right-aligned */
+    void DrawViewMenus();
 
 private: // Variables
     /** The editor */
@@ -92,6 +95,10 @@ private: // Variables
 
     /** The marks every pane draws in this frame, made once for all of them */
     FViewportOverlayView& Marks;
+
+    /** The size being typed or dragged in the menu of snaps, and whose it is */
+    TOptional<float> SnapDraft;
+    EViewportSnap DraftedSnap = EViewportSnap::Location;
 
     /** True while a tool, such as a brush, takes the left button over the active pane */
     bool bToolMouse = false;

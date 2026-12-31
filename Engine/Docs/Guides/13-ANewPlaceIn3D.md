@@ -27,7 +27,7 @@ You do not need the CoinPilot project.
 
 An empty scene shows the flat view of a 2D game. Change that first.
 
-1. Click **2D Plane** in the Viewport's toolbar and select **Perspective**.
+1. Click the film camera at the right of the Viewport's toolbar and select **Perspective**.
 2. Try these ways to move the view:
 
 | To | Do this |
@@ -80,7 +80,7 @@ A block is 1 m wide. The ground is now 40 m wide and 1 m thick, and its top is a
 ## 6. Add a camera
 
 1. Move the view until you like the picture.
-2. Click **Perspective** in the toolbar and select **Add Camera Here**.
+2. Click the film camera in the toolbar and select **Add Camera Here**.
 
 The new camera sees what you see. The game shows the scene through it.
 

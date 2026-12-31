@@ -28,7 +28,7 @@ The line beside the search tells how many lights there are, and how many are off
 
 ## Find out why it is dark or slow
 
-- Set the view from **Lit** to **Lighting** at the top right of the viewport. It shows the light alone, without the colors of the surfaces.
+- Click the eye at the top right of the viewport and select **Lighting**. It shows the light alone, without the colors of the surfaces.
 - Give a lamp the smallest **Range** that looks right. A lamp costs time only where its range reaches.
 - Turn off **Cast Shadows** for small lamps that nothing stands in front of.
 

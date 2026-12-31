@@ -44,7 +44,7 @@ void SSoundPlayerSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 
 void SSoundPlayerSubsystem::RegisterCategory(MDebugCategoryRegistry& Categories)
 {
-    FDebugCategory Sounds(FName::FromRuntime(Category), "Sounds", "Sound", FColor(120, 210, 255));
+    FDebugCategory Sounds(FName::FromRuntime(Category), "Sounds", "World", FColor(120, 210, 255));
     Sounds.Legend.Emplace(FColor(120, 210, 255), "How far it carries");
     Sounds.Legend.Emplace(FColor(120, 230, 130), "Its way to the listener");
     Sounds.Legend.Emplace(FColor(255, 110, 90), "Muffled by a wall");

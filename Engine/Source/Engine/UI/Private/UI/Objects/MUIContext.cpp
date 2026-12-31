@@ -105,7 +105,13 @@ void MUIContext::BeginFrame(float DeltaTime)
         }
         Frame.InputEventsQueue.resize(Press);
     }
+
+    // The gaps between docked panels, which ImGui draws with the color of borders, show what is behind the panels
+    ImVec4& Border = ImGui::GetStyle().Colors[ImGuiCol_Border];
+    const ImVec4 Line = Border;
+    Border = ImGui::GetStyle().Colors[ImGuiCol_Separator];
     ImGui::NewFrame();
+    Border = Line;
     if (bPressWaits)
     {
         ImGui::ClearActiveID();

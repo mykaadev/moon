@@ -249,30 +249,21 @@ void WAssetViewerPanelWidget::DrawBar()
 
     // At the right: the Show menu of an editor that has one, then the asset's own ⋯ menu
     const bool bShowMenu = Data.AssetEditor.IsValid() && Data.AssetEditor->HasShowMenu();
-    const FString ShowLabel = FString::Format("Show  {}", LUILibrary::IconText(EUIIcon::ChevronDown));
     const float MoreWidth = LUILibrary::GetButtonWidth({}, EUIIcon::Ellipsis);
     LUILibrary::SameLine();
-    LUILibrary::AlignRight(bShowMenu ? LUILibrary::GetButtonWidth(ShowLabel) + LUILibrary::Scaled(4.0f) + MoreWidth : MoreWidth);
+    LUILibrary::AlignRight(bShowMenu ? LUILibrary::GetMenuButtonWidth("", EUIIcon::Eye) + LUILibrary::Scaled(4.0f) + MoreWidth : MoreWidth);
     if (bShowMenu)
     {
-        if (LUILibrary::Button(ShowLabel, EUIButton::Ghost))
+        if (LUILibrary::BeginMenuButton("AssetViewer.Show", "", EUIIcon::Eye, "Show\nWhat the preview draws."))
         {
-            LUILibrary::OpenPopupMenu("AssetViewer.Show");
+            Data.AssetEditor->DrawShowMenu();
+            LUILibrary::EndPopupMenu();
         }
-        LUILibrary::Tooltip("Show\nOpens a menu of what the preview draws.");
         LUILibrary::SameLine(4.0f);
     }
     if (LUILibrary::IconButton(EUIIcon::Ellipsis, "More\nShow in Content Browser, Copy Path, Show in File Manager and Open in Default App.", EUIButton::Ghost))
     {
         LUILibrary::OpenPopupMenu("AssetViewer.More");
-    }
-    if (LUILibrary::BeginPopupMenu("AssetViewer.Show"))
-    {
-        if (bShowMenu)
-        {
-            Data.AssetEditor->DrawShowMenu();
-        }
-        LUILibrary::EndPopupMenu();
     }
     if (LUILibrary::BeginPopupMenu("AssetViewer.More"))
     {

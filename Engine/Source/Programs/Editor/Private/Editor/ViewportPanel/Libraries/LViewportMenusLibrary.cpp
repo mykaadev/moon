@@ -16,6 +16,7 @@
 #include "Editor/ViewportPanel/Libraries/LViewportCommandsLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportNavigationLibrary.h"
+#include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
 #include "EditorFramework/EditorSettings/Types/FEditorSettings.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
@@ -39,10 +40,10 @@ struct FViewportShownThing
 // The shown things, in the Show menu's order
 static constexpr FViewportShownThing ShownThings[] = {
     {"Grid", "Grid", &FViewportData::bShowGrid},
+    {"CameraFrames", "Camera Frames", &FViewportData::bShowCameraFrames},
+    {"Bounds", "Bounds", &FViewportData::bShowBounds},
     {"Sprites", "Sprites", &FViewportData::bShowSprites},
     {"Icons", "Icons", &FViewportData::bShowIcons},
-    {"CameraFrames", "Camera frames", &FViewportData::bShowCameraFrames},
-    {"Bounds", "Bounds", &FViewportData::bShowBounds},
 };
 
 // A layout of the Layout menu
@@ -112,7 +113,7 @@ TArray<const FDebugCategory*> LViewportMenusLibrary::GetModes(const SDebugDrawSu
     TArray<const FDebugCategory*> Modes;
     for (const FDebugCategory& Category : Debug.GetCategories())
     {
-        if (Category.bMode && (Category.BarOrder > 0) == bCommon)
+        if (Category.bMode && (Category.MenuOrder > 0) == bCommon)
         {
             Modes.Add(&Category);
         }
@@ -121,42 +122,42 @@ TArray<const FDebugCategory*> LViewportMenusLibrary::GetModes(const SDebugDrawSu
     {
         Modes.Sort([](const FDebugCategory* Left, const FDebugCategory* Right)
         {
-            return Left->BarOrder < Right->BarOrder;
+            return Left->MenuOrder < Right->MenuOrder;
         });
     }
     return Modes;
 }
 
-TArray<FMenuItem> LViewportMenusLibrary::BuildModeMenu(MEditor& Editor)
+void LViewportMenusLibrary::AddModeItems(TArray<FMenuItem>& Items, MEditor& Editor)
 {
-    TArray<FMenuItem> Items;
     const SDebugDrawSubsystem* const Debug = Editor.GetDebugDraw();
     if (Debug == nullptr)
     {
-        return Items;
+        return;
     }
     for (const bool bCommon : {true, false})
     {
         const TArray<const FDebugCategory*> Modes = GetModes(*Debug, bCommon);
         if (!bCommon && !Modes.IsEmpty())
         {
-            Items.Add(LMenusLibrary::Separator());
-            Items.Add(LMenusLibrary::SubmenuBegin("More"));
+            // Its name shows on the row, so that a rare mode is never on unseen
+            const bool bOther = Modes.ContainsByPredicate([Debug](const FDebugCategory* Mode) { return Mode->Name.GetText() == Debug->GetMode(); });
+            Items.Add(LMenusLibrary::FoldBegin("Other Modes", bOther ? GetModeLabel(Editor) : FString()));
         }
         for (const FDebugCategory* const Mode : Modes)
         {
             const FStringView Name = Mode->Name.GetText();
             FMenuItem Item = LMenusLibrary::Command(Editor, "view.mode", FCommandArguments().SetArgument("mode", Name), Mode->Label);
             Item.bChecked = Debug->IsShown(Name);
+            Item.Pick = EMenuItemPick::Choice;
             Item.Tooltip = FString::Format("In the console: show {}", Name);
             Items.Add(MoveTemp(Item));
         }
         if (!bCommon && !Modes.IsEmpty())
         {
-            Items.Add(LMenusLibrary::SubmenuEnd());
+            Items.Add(LMenusLibrary::FoldEnd());
         }
     }
-    return Items;
 }
 
 bool LViewportMenusLibrary::IsCollisionShown(const SDebugDrawSubsystem* Debug)
@@ -191,6 +192,24 @@ void LViewportMenusLibrary::ToggleCollision(SDebugDrawSubsystem* Debug)
     }
 }
 
+TArray<FMenuItem> LViewportMenusLibrary::BuildEditorModeMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    const auto Add = [&Items, &Editor](FName Id, FStringView Command, FStringView Name, FUIIcon Icon)
+    {
+        FMenuItem Item = LMenusLibrary::Command(Editor, Command, {}, Name);
+        Item.bChecked = Editor.GetMode() == Id;
+        Item.Icon = Icon;
+        Items.Add(MoveTemp(Item));
+    };
+    Add(FName(), "mode.select", "Select", EUIIcon::MousePointer);
+    for (const FEditorModeDesc* const Desc : Editor.GetApplication().GetRegistries().GetRegistry<MEditorModeRegistry>().GetOrdered())
+    {
+        Add(Desc->Id, FString::Format("mode.{}", FString(Desc->Id.GetText()).ToLower()), Desc->Name, Desc->Icon);
+    }
+    return Items;
+}
+
 TArray<FMenuItem> LViewportMenusLibrary::BuildLayoutMenu(const FViewportData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
@@ -205,11 +224,15 @@ TArray<FMenuItem> LViewportMenusLibrary::BuildLayoutMenu(const FViewportData& Da
 
 TArray<FMenuItem> LViewportMenusLibrary::BuildShowMenu(const FViewportData& Data, MEditor& Editor)
 {
+    // What people switch every day shows at once, and the rest is in folds
     TArray<FMenuItem> Items;
+    AddModeItems(Items, Editor);
+    Items.Add(LMenusLibrary::Separator());
     for (const FViewportShownThing& Thing : ShownThings)
     {
-        Items.Add(LMenusLibrary::Action(Thing.Label, EViewportAction::ToggleShow, Data.*Thing.Flag, true, Thing.Name));
+        Items.Add(LMenusLibrary::Switch(Thing.Label, EViewportAction::ToggleShow, Data.*Thing.Flag, Thing.Name));
     }
+    Items.Add(LMenusLibrary::Separator());
     AddDebugItems(Items, Editor);
     return Items;
 }
@@ -224,20 +247,23 @@ void LViewportMenusLibrary::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Edi
 
     for (const FString& Group : LDebugTogglesLibrary::GetGroups(*Debug))
     {
-        bool bHeaderAdded = false;
+        TArray<FMenuItem> Switches;
+        int32 On = 0;
         for (const FDebugCategory& Category : Debug->GetCategories())
         {
-            if (Category.Group != Group || Category.bMode)
+            if (Category.Group == Group && !Category.bMode)
             {
-                continue;
+                const FStringView Name = Category.Name.GetText();
+                const bool bShown = Debug->IsShown(Name);
+                On += bShown ? 1 : 0;
+                Switches.Add(LMenusLibrary::Switch(Category.Label, EViewportAction::ToggleDebug, bShown, Name, FString::Format("In the console: show {}", Name)));
             }
-            if (!bHeaderAdded)
-            {
-                Items.Add(LMenusLibrary::Header(Group));
-                bHeaderAdded = true;
-            }
-            const FStringView Name = Category.Name.GetText();
-            Items.Add(LMenusLibrary::Action(Category.Label, EViewportAction::ToggleDebug, Debug->IsShown(Name), true, Name, FString::Format("In the console: show {}", Name)));
+        }
+        if (!Switches.IsEmpty())
+        {
+            Items.Add(LMenusLibrary::FoldBegin(Group, On > 0 ? FString::Format("{} on", On) : FString()));
+            Items.Append(Switches);
+            Items.Add(LMenusLibrary::FoldEnd());
         }
     }
 }

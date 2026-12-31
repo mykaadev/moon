@@ -466,6 +466,14 @@ public: // Functions
     /** Starts the popup menu Id while it is open; true when MenuItem calls can follow */
     [[nodiscard]] static bool BeginPopupMenu(FStringView Id, FUISite Site = FUISite::Here());
 
+    /** Draws a button with Icon, Label and an arrow, which opens the menu Id under itself; bOn lights it, such as when a choice other
+     * than the usual one is made. True while the menu is open: add items, then call EndPopupMenu */
+    [[nodiscard]] static bool BeginMenuButton(FStringView Id, FStringView Label, FUIIcon Icon = EUIIcon::None, FStringView Tooltip = "",
+        bool bOn = false, FUISite Site = FUISite::Here());
+
+    /** The width of a menu button, in pixels */
+    [[nodiscard]] static float GetMenuButtonWidth(FStringView Label, FUIIcon Icon = EUIIcon::None);
+
     /** True in the first frame of the popup menu being drawn, so what it lists can be made once */
     [[nodiscard]] static bool IsPopupAppearing();
 
@@ -481,12 +489,28 @@ public: // Functions
     /** Ends BeginMenu */
     static void EndMenu();
 
-    /** Draws a menu item with optional shortcut, check mark and Badge; true when chosen */
+    /** Draws a menu item with optional shortcut, check mark, Badge and Icon; true when chosen */
     [[nodiscard]] static bool MenuItem(FStringView Label, FStringView Shortcut = "", bool bChecked = false, bool bEnabled = true,
-        FStringView Badge = FStringView(), FUISite Site = FUISite::Here());
+        FStringView Badge = FStringView(), FUIIcon Icon = EUIIcon::None, FUISite Site = FUISite::Here());
+
+    /** Draws a menu item that switches something on and off, with a box that shows bOn; true when clicked. The menu stays open */
+    [[nodiscard]] static bool MenuSwitch(FStringView Label, bool bOn, bool bEnabled = true, FUISite Site = FUISite::Here());
+
+    /** Draws a menu item that is one choice among several, with a circle that is full when bChosen; true when clicked. The menu stays open */
+    [[nodiscard]] static bool MenuChoice(FStringView Label, bool bChosen, bool bEnabled = true, FUISite Site = FUISite::Here());
 
     /** Draws a menu item labeled in Tone's color, such as Error for a destructive action */
     [[nodiscard]] static bool ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bool bEnabled = true);
+
+    /** Draws a small heading over the items of a menu that follow it */
+    static void MenuSection(FStringView Text);
+
+    /** Draws a row that shows or hides the rows after it in the same menu, with State at its right, such as "2 on". True while they show:
+     * add them, then call EndMenuFold. The menu remembers which folds were open */
+    [[nodiscard]] static bool BeginMenuFold(FStringView Label, FStringView State = "", FUISite Site = FUISite::Here());
+
+    /** Ends BeginMenuFold */
+    static void EndMenuFold();
 
     /** Draws a check item per registered panel, grouped; a click opens or closes it */
     static void PanelMenuItems();

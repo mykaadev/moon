@@ -80,7 +80,7 @@ A **Mountain**, a **Hill** or **Flat Ground** needs one click. The list under **
 
 | You see | Do this |
 | --- | --- |
-| A click does not select entities | You are still in Terrain mode. Click the arrow at the left of the mode buttons |
+| A click does not select entities | You are still in Terrain mode. Select **Select** in the menu at the top left of the viewport |
 | Hills have corners | The points are too far apart for them. In **Details**, set **Ground Detail** to `50` or so: the ground then bends between its points |
 | The brush does nothing on one terrain | Another terrain is selected, and the brush keeps to it. Select this one in the **Outliner** |
 | A brush does not change a road or a mountain | They are pieces and come after the brushes. Move the piece, or turn it off |

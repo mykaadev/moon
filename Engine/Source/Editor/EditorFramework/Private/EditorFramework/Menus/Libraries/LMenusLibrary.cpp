@@ -81,6 +81,18 @@ FMenuItem LMenusLibrary::Section(FStringView Text)
     return FMenuItem(EMenuItemType::Section, Text);
 }
 
+FMenuItem LMenusLibrary::FoldBegin(FStringView Label, FStringView State)
+{
+    FMenuItem Item = FMenuItem(EMenuItemType::FoldBegin, Label);
+    Item.Value = FString(State);
+    return Item;
+}
+
+FMenuItem LMenusLibrary::FoldEnd()
+{
+    return FMenuItem(EMenuItemType::FoldEnd);
+}
+
 FMenuItem LMenusLibrary::Separator()
 {
     return FMenuItem(EMenuItemType::Separator);

@@ -25,7 +25,7 @@ The picture shows the scene `Audio/Rooms` of the project Sandbox. Open it and pr
 
 ## See what you hear
 
-In the viewport, open **Show** and turn on **Sounds**. Then press **Play**.
+In the viewport, open **Show > World** and turn on **Sounds**. Then press **Play**.
 
 ![The lines of the sounds between the bell, the walls and the character](Images/Sound-Lines.png)
 

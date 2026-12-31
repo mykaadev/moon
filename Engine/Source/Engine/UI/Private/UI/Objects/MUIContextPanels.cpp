@@ -211,7 +211,9 @@ void MUIContext::DrawPanels()
     const ImGuiID DockSpaceId = GetDockSpaceId();
     BuildPendingLayout(DockSpaceId);
     PlacePanels(DockSpaceId);
+    ImGui::PushStyleColor(ImGuiCol_Border, ImGui::GetStyleColorVec4(ImGuiCol_Separator));
     ImGui::DockSpaceOverViewport(DockSpaceId, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+    ImGui::PopStyleColor();
     UpdateMiddle();
 
     // By index: a panel's drawing may register more panels
@@ -307,8 +309,14 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y));
     }
+
+    // A tab behind another one is muted; ImGui takes the color of its name here
+    const FUIColors& Colors = GetStyle().Colors;
+    const bool bFrontTab = Last == nullptr || !Last->DockIsActive || Last->DockTabIsVisible;
+    ImGui::PushStyleColor(ImGuiCol_Text, LUIImGuiLibrary::ToVec4(bFrontTab ? Colors.Text : Colors.TextMuted));
     bool bOpen = true;
     const bool bVisible = ImGui::Begin(Name.GetCStr(), Desc.bDocument && !bFloats ? &bOpen : nullptr, Flags);
+    ImGui::PopStyleColor();
     if (Desc.bEdgeToEdge)
     {
         ImGui::PopStyleVar();

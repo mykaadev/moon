@@ -138,12 +138,7 @@ void WEditorToolbarWidget::DrawPlayControls(float EndWidth)
     LUILibrary::Tooltip(Play.PlayTooltip);
     LUILibrary::SameLine(2.0f);
     LUILibrary::AlignMiddle(LUILibrary::GetFieldHeight());
-    if (LUILibrary::ToolButton("", EUIIcon::ChevronDown, EUITone::Muted))
-    {
-        LUILibrary::OpenPopupMenu("Toolbar.PlayOptions");
-    }
-    LUILibrary::Tooltip("Play options");
-    if (LUILibrary::BeginPopupMenu("Toolbar.PlayOptions"))
+    if (LUILibrary::BeginMenuButton("Toolbar.PlayOptions", "", EUIIcon::None, "Play options"))
     {
         DrawMenu(Editor.GetTool<MMainWindowTool>().BuildPlayOptions());
         LUILibrary::EndPopupMenu();

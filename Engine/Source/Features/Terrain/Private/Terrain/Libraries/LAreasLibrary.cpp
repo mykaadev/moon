@@ -6,7 +6,7 @@
 
 void LAreasLibrary::RegisterCategory(MDebugCategoryRegistry& Categories)
 {
-    Categories.Register(FDebugCategory(FName::FromRuntime(Category), "Areas", "Terrain", Color));
+    Categories.Register(FDebugCategory(FName::FromRuntime(Category), "Areas", "World", Color));
 }
 
 TArray<FAreaCapsule> LAreasLibrary::GatherHoles(FEntity Terrain)
